@@ -9,6 +9,7 @@ Checklist manual untuk mencoba semua alur di laptop sebelum membuat production b
 ./vendor/bin/sail artisan migrate          # migration Fase 2 (backup DB dulu, lihat CLAUDE.md)
 ./vendor/bin/sail artisan db:seed          # role + akun admin@example.com / password
 ./vendor/bin/sail artisan optimize:clear
+./vendor/bin/sail npm install && ./vendor/bin/sail npm run build   # CSS/JS halaman baru (Vite)
 ```
 
 Isi `.env`:
@@ -25,6 +26,7 @@ Isi `.env`:
 ### Akun untuk mencoba
 
 - **Admin:** `admin@example.com` / `password` → `http://localhost:8080/admin`
+- **Customer demo (lokal):** `demo.customer@example.com` / `Lokal12345`
 - **Customer, seller, partner:** pakai akun yang ada di DB lokal. Password asli tidak diketahui, jadi set password lokal lewat tinker (hanya mengubah DB lokal):
 
 ```bash
@@ -108,3 +110,13 @@ Kartu test: sukses `4242 4242 4242 4242`, butuh 3DS `4000 0025 0000 3155`, ditol
 
 - Log: `storage/logs/laravel.log`
 - Kembalikan DB: import file di `../db-backups/` atau dump asli `~/Downloads/rasaindonesia.dump` (lihat [DATABASE.md](DATABASE.md)).
+
+## 7. Alur & tampilan baru (Fase 4)
+
+- [ ] Home: pencarian → direktori; tombol *Use my location* menampilkan toko terdekat (izinkan lokasi di browser).
+- [ ] Direktori: filter tipe/kategori/kota/"Order online", *Top rated*, pagination; URL bisa dibagikan.
+- [ ] Halaman toko: tab Menu / Info / Ulasan; `/business/{slug}/menu` lama → tab Menu. Pesan yang jelas bila toko belum bisa order online / sedang tutup.
+- [ ] Tambah produk dengan opsi (wajib/maks pilihan) → cart drawer per toko → *Checkout*.
+- [ ] Seller: dashboard menampilkan checklist sampai profil, lokasi, pengiriman dan produk lengkap; produk baru langsung dijual.
+- [ ] Seller menerima order delivery: *Accept & deliver myself* atau *Accept & request a courier*. Kurir: admin → Orders → filter *Waiting for a courier* → Assign partner → partner login → tombol *Picked up* / *Delivered*.
+- [ ] Mobile (lebar ~390px): navbar, toko, cart drawer.

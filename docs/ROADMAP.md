@@ -54,13 +54,22 @@ Setiap fix disertai **feature test** yang membuktikan celahnya sudah tertutup. I
 - [x] Hapus dead code (daftar lengkap di KNOWN-ISSUES §5), termasuk paket `laravel-snappy` kalau tidak dipakai.
 - [x] Ganti nama yang janggal secara bertahap: `TestimonialAuthController` → `Auth\LoginController`/`RegisterController`, route `/testimonial/login` → `/login` (dengan redirect dari URL lama).
 
-## Fase 4 — Frontend
+## Fase 4 — Alur & frontend 🟨 (sebagian, 4 Des 2026)
 
-- [ ] Satu layout Blade (`<x-layouts.app>`) + komponen (`<x-navbar>`, `<x-business-card>`, `<x-rating>`) menggantikan 3 navbar 500–800 baris.
-- [ ] Pindahkan CSS/JS inline ke `resources/` dan bundling lewat **Vite + Tailwind** (sudah terpasang). Buang Tailwind CDN dan jQuery/Bootstrap kalau bisa, atau minimal satu versi ionicons dan satu set font.
-- [ ] Cart/checkout: Alpine.js (sudah ikut Livewire) atau Livewire component menggantikan `public/js/cart.js` 640 baris.
-- [ ] Optimasi gambar (`public/assets` 15 MB → WebP, `loading="lazy"`), pagination di `/store-and-restaurant` & `/news`.
-- [ ] SEO dasar: `robots.txt` + sitemap, meta OG konsisten (sudah ada sebagian di news/events/business).
+Keputusan alur dari pemilik project (lihat KNOWN-ISSUES §6, Fase 4):
+
+- [x] Onboarding seller: satu persetujuan admin + checklist di dashboard.
+- [x] Pengiriman: seller memilih antar sendiri / minta kurir; kurir update status dari portal partner.
+- [x] Ulasan: hanya dari pembeli (label Verified / Google / Community).
+- [x] Halaman toko + menu digabung, cart drawer di semua halaman baru.
+- [x] Sesi seller: logout setelah idle 2 jam; order tidak bisa dihapus dari admin.
+- [x] Design system Tailwind via Vite (token warna/font dari desain lama, font self-hosted, Font Awesome dari npm), layout publik, navbar tunggal + `NavbarComposer`, footer, flash, komponen kartu/form.
+- [x] Halaman baru: home, direktori (filter server + pagination), toko, login/register/profil, berita (index/detail), event.
+- [x] Gambar hero/about → WebP (1,7 MB → 120 KB); 81 aset lama tak terpakai dihapus (9,8 MB).
+- [ ] **Belum:** checkout, halaman pembayaran, order sukses, My Orders + tracking, notifikasi, chat, daftar/klaim bisnis, Prosperity Expo → pindah ke layout publik.
+- [ ] **Belum:** dashboard seller & portal partner masih Bootstrap (konsisten di dalam areanya); restyle ke design system.
+- [ ] **Belum:** cast enum di model (setelah semua view yang membandingkan string status ditulis ulang).
+- [ ] SEO dasar: sitemap.xml; `robots.txt` masih kosong.
 
 ## Fase 5 — Testing
 

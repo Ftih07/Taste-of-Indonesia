@@ -232,3 +232,16 @@ Catatan: `OrderResource` (admin) masih punya bulk delete untuk order. Penghapusa
 | `refactor(auth)…` | `/login`, `/register`, `/logout`, `ProfileController`; URL `/testimonial/*` lama di-redirect 301. |
 
 Hasil: **134 test / 454 assertion**, baseline Larastan 104.
+
+### Fase 4 (4 Des 2026, sebagian)
+
+| Commit | Isi |
+|---|---|
+| `feat(flows)…` | Onboarding satu persetujuan (klaim juga memverifikasi bisnis), `orders.fulfilled_by` + `OrderStatusFlow`, portal partner bisa update status, testimoni bebas dihapus, `LogoutWhenIdle` (2 jam idle), order tidak bisa dihapus dari admin. Ditemukan: status `assigned` berarti "Assigned to Chef", "Preparing" **dan** kurir di tiga tempat; validasi `Rule::enum()->only([])` meloloskan semua nilai (lubang otorisasi dari Fase 3, sudah ditutup). |
+| `feat(frontend): Tailwind design system…` | Design system + halaman toko gabungan + cart drawer. Ditemukan & diperbaiki: jam buka dibandingkan dalam **UTC** (toko di Melbourne terlihat tutup di siang hari), bisnis tanpa jam buka dianggap **selalu tutup** sehingga tidak pernah bisa menerima order, format jam yang aneh → 500, deskripsi produk admin tampil sebagai HTML mentah. |
+| `feat(frontend): server-side directory…` | Direktori dengan filter di server + pagination. `Business::takes_online_orders` jadi satu definisi "bisa order online" (kartu sebelumnya bilang "Order online" untuk toko yang belum mengatur pickup/delivery). |
+| `feat(frontend): rebuild the home page…` | Home baru; widget Google Maps (butuh API key) diganti "Near me" berbasis lokasi browser; API nearby divalidasi. |
+| `feat(frontend): rebuild sign in…`, `…news and event pages` | Halaman auth, profil, berita, event pada layout baru dengan JSON-LD. |
+| `perf`, `chore(frontend)` | Gambar WebP; 81 aset lama dihapus. |
+
+Hasil: **173 test / 589 assertion**, baseline Larastan 72.
