@@ -2,22 +2,24 @@
 
 namespace App\Filament\Resources;
 
-use App\Models\Order;
 use App\Models\Business;
+use App\Models\Order;
 use Filament\Forms;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
 
 class RevenueReportResource extends Resource
 {
     protected static ?string $model = Order::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-chart-bar';
+
     protected static ?string $navigationGroup = 'Reports & Finance';
+
     protected static ?string $pluralLabel = 'Order Business Revenue';
 
     public static function form(Forms\Form $form): Forms\Form
@@ -44,7 +46,6 @@ class RevenueReportResource extends Resource
                     ->with('business')
                     ->groupBy('business_id');
             })
-
 
             ->columns([
                 Tables\Columns\TextColumn::make('business.name')
@@ -100,9 +101,9 @@ class RevenueReportResource extends Resource
                     ])
                     ->query(function (Builder $query, array $data) {
                         return $query
-                            ->when($data['from'], fn($q, $date) => $q->whereDate('order_date', '>=', $date))
-                            ->when($data['until'], fn($q, $date) => $q->whereDate('order_date', '<=', $date))
-                            ->when($data['business_id'], fn($q, $biz) => $q->where('business_id', $biz));
+                            ->when($data['from'], fn ($q, $date) => $q->whereDate('order_date', '>=', $date))
+                            ->when($data['until'], fn ($q, $date) => $q->whereDate('order_date', '<=', $date))
+                            ->when($data['business_id'], fn ($q, $biz) => $q->where('business_id', $biz));
                     }),
             ])
             ->headerActions([
@@ -119,13 +120,13 @@ class RevenueReportResource extends Resource
                     ])
                     ->action(function (array $data) {
                         $params = [];
-                        if (!empty($data['from'])) {
+                        if (! empty($data['from'])) {
                             $params['from'] = \Illuminate\Support\Carbon::parse($data['from'])->format('Y-m-d');
                         }
-                        if (!empty($data['until'])) {
+                        if (! empty($data['until'])) {
                             $params['until'] = \Illuminate\Support\Carbon::parse($data['until'])->format('Y-m-d');
                         }
-                        if (!empty($data['business_id'])) {
+                        if (! empty($data['business_id'])) {
                             $params['business_id'] = $data['business_id'];
                         }
 
@@ -135,7 +136,7 @@ class RevenueReportResource extends Resource
             ->actions([
                 Tables\Actions\Action::make('view_orders')
                     ->label('View Orders')
-                    ->url(fn($record) => route('filament.admin.resources.orders.index', [
+                    ->url(fn ($record) => route('filament.admin.resources.orders.index', [
                         'tableFilters[business_id][value]' => $record->business_id,
                     ]))
                     ->openUrlInNewTab(),

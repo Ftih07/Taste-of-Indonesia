@@ -11,8 +11,6 @@ use Illuminate\Database\Eloquent\Model;              // Base Eloquent Model clas
  * This Eloquent Model represents a `food_categories` table in the database.
  * It is used to define and manage different categories of food (e.g., "Italian", "Japanese", "Fast Food")
  * that can be associated with various businesses.
- *
- * @package App\Models
  */
 class FoodCategory extends Model
 {
@@ -58,6 +56,7 @@ class FoodCategory extends Model
     /**
      * The attributes that should be hidden for serialization.
      * (e.g., 'password', 'remember_token')
+     *
      * @var array
      */
     // protected $hidden = [];
@@ -65,6 +64,7 @@ class FoodCategory extends Model
     /**
      * The attributes that should be cast.
      * (e.g., 'email_verified_at' => 'datetime')
+     *
      * @var array
      */
     // protected $casts = [];
@@ -72,6 +72,7 @@ class FoodCategory extends Model
     /**
      * Default attribute values.
      * (e.g., ['status' => 'active'])
+     *
      * @var array
      */
     // protected $attributes = [];

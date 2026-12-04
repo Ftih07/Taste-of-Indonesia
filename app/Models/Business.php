@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Support\Str; // Facade for string manipulation, used here for slug generation.
+use Carbon\Carbon; // Facade for string manipulation, used here for slug generation.
 use Illuminate\Database\Eloquent\Model; // Base Eloquent Model class.
-use Illuminate\Database\Eloquent\SoftDeletes; // Trait to enable soft deletion functionality.
-use Carbon\Carbon;
+// Trait to enable soft deletion functionality.
+use Illuminate\Support\Str;
 
 /**
  * Class Business
@@ -34,7 +34,7 @@ class Business extends Model
         'country',          // Country where the business is located.
         'city',             // City where the business is located.
         'description',      // Detailed description of the business.
-        'meta_keywords',    // 
+        'meta_keywords',    //
         'logo',             // Path or URL to the business logo.
         'address',          // Physical address of the business.
         'iframe_url',       // URL for an embedded iframe (e.g., Google Maps).
@@ -75,12 +75,12 @@ class Business extends Model
      * @var array
      */
     protected $casts = [
-        'open_hours'   => 'array',    // Casts 'open_hours' JSON string to a PHP array.
-        'services'     => 'array',    // Casts 'services' JSON string to a PHP array.
+        'open_hours' => 'array',    // Casts 'open_hours' JSON string to a PHP array.
+        'services' => 'array',    // Casts 'services' JSON string to a PHP array.
         'media_social' => 'array',    // Casts 'media_social' JSON string to a PHP array.
-        'contact'      => 'array',    // Casts 'contact' JSON string to a PHP array.
-        'order'        => 'array',    // Casts 'order' JSON string to a PHP array.
-        'reserve'      => 'array',    // Casts 'reserve' JSON string to a PHP array.
+        'contact' => 'array',    // Casts 'contact' JSON string to a PHP array.
+        'order' => 'array',    // Casts 'order' JSON string to a PHP array.
+        'reserve' => 'array',    // Casts 'reserve' JSON string to a PHP array.
     ];
 
     protected $appends = ['is_open'];
@@ -106,7 +106,7 @@ class Business extends Model
         $schedule = $this->open_hours[$today] ?? null;
 
         if (
-            !$schedule ||
+            ! $schedule ||
             stripos($schedule, 'closed') !== false ||
             stripos($schedule, 'tutup') !== false
         ) {
@@ -118,7 +118,7 @@ class Business extends Model
         $open = str_replace('.', ':', $open);
         $close = str_replace('.', ':', $close);
 
-        $openTime  = Carbon::parse($open, $timezone)->format('H:i');
+        $openTime = Carbon::parse($open, $timezone)->format('H:i');
         $closeTime = Carbon::parse($close, $timezone)->format('H:i');
 
         return $currentTime >= $openTime && $currentTime <= $closeTime;
@@ -212,8 +212,6 @@ class Business extends Model
      * this method will be automatically called to calculate and return the value.
      * It sums up all 'rating' values from related testimonials and divides by the count.
      * Returns 0 if there are no testimonials to avoid division by zero.
-     *
-     * @return float
      */
     public function getAverageRatingAttribute(): float
     {
@@ -232,13 +230,13 @@ class Business extends Model
     protected static function booted(): void
     {
         static::creating(function ($business) {
-            $business->slug = Str::slug($business->name . '-' . uniqid());
+            $business->slug = Str::slug($business->name.'-'.uniqid());
         });
 
         static::updating(function ($business) {
             // Cek kalau nama berubah
             if ($business->isDirty('name')) {
-                $business->slug = Str::slug($business->name . '-' . uniqid());
+                $business->slug = Str::slug($business->name.'-'.uniqid());
             }
         });
     }

@@ -3,25 +3,24 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\BusinessClaimResource\Pages;
-use App\Filament\Resources\BusinessClaimResource\RelationManagers;
 use App\Models\BusinessClaim;
-use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class BusinessClaimResource extends Resource
 {
     protected static ?string $model = BusinessClaim::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-check-circle';
+
     protected static ?string $navigationLabel = 'Business Claim';
 
     protected static ?string $navigationGroup = 'Business Management';
+
     protected static ?int $navigationSort = 100;
+
     protected static ?string $slug = 'business-claim';
 
     public static function getNavigationBadge(): ?string
@@ -56,7 +55,7 @@ class BusinessClaimResource extends Resource
             ->actions([
                 Tables\Actions\Action::make('Approve')
                     ->action(function (BusinessClaim $record) {
-                        if (!$record->user->business && !$record->business->user_id) {
+                        if (! $record->user->business && ! $record->business->user_id) {
                             $record->business->user_id = $record->user_id;
                             $record->business->save();
 
@@ -66,7 +65,7 @@ class BusinessClaimResource extends Resource
                             \App\Helpers\NotificationHelper::send(
                                 $record->user_id,
                                 'Klaim bisnis disetujui',
-                                'Selamat! Klaim bisnis "' . $record->business->name . '" telah disetujui.',
+                                'Selamat! Klaim bisnis "'.$record->business->name.'" telah disetujui.',
                                 route('dashboard')
                             );
 
@@ -84,8 +83,7 @@ class BusinessClaimResource extends Resource
                                 ->send();
                         }
                     })
-                    ->visible(fn(BusinessClaim $record) => $record->status === 'pending'),
-
+                    ->visible(fn (BusinessClaim $record) => $record->status === 'pending'),
 
                 Tables\Actions\Action::make('Reject')
                     ->action(function (BusinessClaim $record) {
@@ -98,7 +96,7 @@ class BusinessClaimResource extends Resource
                         \App\Helpers\NotificationHelper::send(
                             $userId,
                             'Klaim bisnis kamu ditolak',
-                            'Klaim atas bisnis "' . $businessName . '" telah ditolak oleh admin.',
+                            'Klaim atas bisnis "'.$businessName.'" telah ditolak oleh admin.',
                             route('dashboard')
                         );
 
@@ -111,14 +109,13 @@ class BusinessClaimResource extends Resource
                     ->requiresConfirmation()
                     ->color('danger')
                     ->icon('heroicon-o-x-circle')
-                    ->visible(fn(BusinessClaim $record) => $record->status === 'pending'),
+                    ->visible(fn (BusinessClaim $record) => $record->status === 'pending'),
             ]);
     }
 
-
     public static function approveClaim(BusinessClaim $claim)
     {
-        if (!$claim->user->business && !$claim->business->user_id) {
+        if (! $claim->user->business && ! $claim->business->user_id) {
             $claim->business->user_id = $claim->user_id;
             $claim->business->save();
 

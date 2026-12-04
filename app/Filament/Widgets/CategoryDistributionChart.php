@@ -18,23 +18,17 @@ class CategoryDistributionChart extends ChartWidget
     /**
      * The heading for the chart widget displayed in the Filament dashboard.
      * Includes an emoji for visual appeal.
-     *
-     * @var string|null
      */
     protected static ?string $heading = '🍽️ Food Category Distribution';
 
     /**
      * A brief description displayed below the chart heading.
-     *
-     * @var string|null
      */
     protected static ?string $description = 'Distribution of businesses by food category.';
 
     /**
      * The sort order for this widget on the dashboard.
      * Lower numbers appear higher on the page.
-     *
-     * @var int|null
      */
     protected static ?int $sort = 4;
 
@@ -42,8 +36,6 @@ class CategoryDistributionChart extends ChartWidget
      * The polling interval for the chart data in seconds.
      * This defines how frequently the chart data will automatically refresh.
      * Set to 120 seconds (2 minutes).
-     *
-     * @var string|null
      */
     protected static ?string $pollingInterval = '120s';
 
@@ -65,7 +57,7 @@ class CategoryDistributionChart extends ChartWidget
         // Then, take only the top 8 categories to keep the chart readable and prevent clutter.
         // `values()` re-indexes the collection to ensure continuous numeric keys.
         $categories = $categories
-            ->sortByDesc(fn($cat) => $cat->businesses->count()) // Sort by the number of businesses
+            ->sortByDesc(fn ($cat) => $cat->businesses->count()) // Sort by the number of businesses
             ->take(8) // Limit to top 8 categories
             ->values(); // Reset array keys after sorting and taking a subset
 
@@ -73,7 +65,7 @@ class CategoryDistributionChart extends ChartWidget
         $labels = $categories->pluck('title')->toArray();
 
         // Map each category to the count of its associated businesses.
-        $data = $categories->map(fn($cat) => $cat->businesses->count())->toArray();
+        $data = $categories->map(fn ($cat) => $cat->businesses->count())->toArray();
 
         // Define a set of background colors for the doughnut chart slices.
         // These colors will be used sequentially for each category.
@@ -112,7 +104,7 @@ class CategoryDistributionChart extends ChartWidget
                     'borderWidth' => 2,        // Thickness of the border around each slice.
                     'hoverBorderWidth' => 3,   // Thicker border on hover.
                     'hoverOffset' => 10,       // Pushes the slice out slightly on hover for visual effect.
-                ]
+                ],
             ],
             'labels' => $labels, // Labels for each slice (food category titles).
         ];
@@ -148,9 +140,9 @@ class CategoryDistributionChart extends ChartWidget
                         'padding' => 20,       // Padding between legend items.
                         'usePointStyle' => true, // Use a small colored circle/square for each legend item.
                         'font' => [
-                            'size' => 12       // Font size for legend labels.
-                        ]
-                    ]
+                            'size' => 12,       // Font size for legend labels.
+                        ],
+                    ],
                 ],
                 'tooltip' => [             // Tooltip (popup on hover) configuration.
                     'backgroundColor' => 'rgba(0, 0, 0, 0.8)', // Dark background for tooltips.
@@ -168,16 +160,16 @@ class CategoryDistributionChart extends ChartWidget
                             // Calculate percentage and format to one decimal place.
                             const percentage = ((value / total) * 100).toFixed(1);
                             return label + ': ' + value + ' (' + percentage + '%)';
-                        }"
-                    ]
-                ]
+                        }",
+                    ],
+                ],
             ],
             'cutout' => '60%',             // Sets the size of the inner hole for the doughnut chart (60% of radius).
             'elements' => [                // Configuration for individual chart elements.
                 'arc' => [                 // Arc (slice) specific configurations.
                     'borderWidth' => 2,    // Border width for each doughnut slice.
-                ]
-            ]
+                ],
+            ],
         ];
     }
 }

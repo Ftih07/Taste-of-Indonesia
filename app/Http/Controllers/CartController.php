@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Business;
 use App\Models\Cart;
-use Illuminate\Http\Request;
 use App\Models\CartItem;
 use App\Models\Product;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class CartController extends Controller
@@ -31,7 +31,7 @@ class CartController extends Controller
                 'product' => [
                     'name' => $item->product->name,
                     'image_url' => $item->product->image
-                        ? asset('storage/' . $item->product->image) // kalau disimpan di storage/app/public
+                        ? asset('storage/'.$item->product->image) // kalau disimpan di storage/app/public
                         : asset('assets/images/logo/logo.png'), // fallback kalau kosong
                 ],
             ];
@@ -46,10 +46,10 @@ class CartController extends Controller
 
     public function add(Request $request)
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return response()->json([
                 'success' => false,
-                'message' => 'You must be logged in to add items to the cart.'
+                'message' => 'You must be logged in to add items to the cart.',
             ], 401);
         }
 
@@ -65,10 +65,10 @@ class CartController extends Controller
 
         // Cek is_sell produk
         $product = Product::find($request->product_id);
-        if (!$product || !$product->is_sell) {
+        if (! $product || ! $product->is_sell) {
             return response()->json([
                 'success' => false,
-                'message' => 'This product is not available for sale.'
+                'message' => 'This product is not available for sale.',
             ], 400);
         }
 
@@ -76,7 +76,7 @@ class CartController extends Controller
         if ($product->stock !== null && $product->stock < $request->quantity) {
             return response()->json([
                 'success' => false,
-                'message' => "Only {$product->stock} stock left for {$product->name}."
+                'message' => "Only {$product->stock} stock left for {$product->name}.",
             ], 400);
         }
 
@@ -187,7 +187,7 @@ class CartController extends Controller
             if ($product->stock !== null && $product->stock < $validated['quantity']) {
                 return response()->json([
                     'success' => false,
-                    'message' => "Only {$product->stock} stock left for {$product->name}."
+                    'message' => "Only {$product->stock} stock left for {$product->name}.",
                 ], 400);
             }
 
@@ -222,7 +222,7 @@ class CartController extends Controller
 
         // Tambahin URL gambar (fallback kalau kosong)
         $product->image_url = $product->image
-            ? asset('storage/' . $product->image) // kalau disimpan di storage/app/public
+            ? asset('storage/'.$product->image) // kalau disimpan di storage/app/public
             : asset('images/default-food.png');
 
         // Format all option groups with options sesuai kebutuhan frontend
@@ -264,7 +264,7 @@ class CartController extends Controller
             'message' => 'Item removed from cart',
             'cart_count' => CartItem::whereHas('cart', function ($q) {
                 $q->where('user_id', Auth::id());
-            })->count()
+            })->count(),
         ]);
     }
 
@@ -273,10 +273,10 @@ class CartController extends Controller
         $business = Business::findOrFail($businessId);
 
         // Cek apakah bisnis sedang buka
-        if (!$business->is_open) {
+        if (! $business->is_open) {
             return response()->json([
                 'success' => false,
-                'message' => 'This business is currently closed.'
+                'message' => 'This business is currently closed.',
             ], 400);
         }
 
@@ -289,23 +289,23 @@ class CartController extends Controller
         if ($cartItems->isEmpty()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Your cart is empty.'
+                'message' => 'Your cart is empty.',
             ], 400);
         }
 
         // Cek apakah semua produk masih dijual
         foreach ($cartItems as $item) {
-            if (!$item->product->is_sell) {
+            if (! $item->product->is_sell) {
                 return response()->json([
                     'success' => false,
-                    'message' => "Product {$item->product->name} is no longer available."
+                    'message' => "Product {$item->product->name} is no longer available.",
                 ], 400);
             }
         }
 
         return response()->json([
             'success' => true,
-            'message' => 'Cart is valid.'
+            'message' => 'Cart is valid.',
         ]);
     }
 }

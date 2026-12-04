@@ -17,8 +17,6 @@ return new class extends Migration
      * Run the migrations.
      * This method is executed when the migration is run (e.g., `php artisan migrate`).
      * It defines the schema for the `traffic_logs` table.
-     *
-     * @return void
      */
     public function up(): void
     {
@@ -49,8 +47,6 @@ return new class extends Migration
      * Reverse the migrations.
      * This method is executed when the migration is rolled back (e.g., `php artisan migrate:rollback`).
      * It defines the actions to undo the `up` method, typically dropping the table.
-     *
-     * @return void
      */
     public function down(): void
     {

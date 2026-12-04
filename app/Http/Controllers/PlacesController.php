@@ -14,7 +14,7 @@ class PlacesController extends Controller
         $longitude = $request->input('longitude');
 
         $apiKey = env('GOOGLE_API_KEY');
-        $url = "https://maps.googleapis.com/maps/api/place/nearbysearch/json";
+        $url = 'https://maps.googleapis.com/maps/api/place/nearbysearch/json';
 
         $response = Http::get($url, [
             'location' => "$latitude,$longitude",

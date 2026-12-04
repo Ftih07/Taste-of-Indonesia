@@ -23,7 +23,7 @@ class EditReviewScrapper extends EditRecord
                     $scraper = app(GoogleMapsScraper::class);
                     $updatedRecord = $scraper->scrapeFromUrl($this->record->maps_url);
 
-                    if (!$updatedRecord) {
+                    if (! $updatedRecord) {
                         Notification::make()
                             ->title('Re-scraping failed')
                             ->body('Could not scrape data from the provided URL.')
@@ -59,10 +59,10 @@ class EditReviewScrapper extends EditRecord
                         'updated_at' => $this->record->updated_at,
                     ];
 
-                    $filename = \Illuminate\Support\Str::slug($this->record->name) . '-' . date('Y-m-d') . '.json';
-                    $path = 'downloads/' . $filename;
+                    $filename = \Illuminate\Support\Str::slug($this->record->name).'-'.date('Y-m-d').'.json';
+                    $path = 'downloads/'.$filename;
 
-                    if (!\Illuminate\Support\Facades\Storage::exists('downloads')) {
+                    if (! \Illuminate\Support\Facades\Storage::exists('downloads')) {
                         \Illuminate\Support\Facades\Storage::makeDirectory('downloads');
                     }
 

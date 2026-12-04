@@ -3,15 +3,15 @@
 namespace App\Exports; // Defines the namespace for the export class.
 
 use App\Models\Business; // Imports the Business Eloquent model.
-use Maatwebsite\Excel\Concerns\FromCollection; // Trait to specify that the export gets its data from a collection.
-use Maatwebsite\Excel\Concerns\WithHeadings; // Trait to add a header row to the export.
-use Maatwebsite\Excel\Concerns\WithMapping; // Trait to map data from the collection to the export row.
-use Maatwebsite\Excel\Concerns\WithStyles; // Trait to apply styles to the export.
-use Maatwebsite\Excel\Concerns\WithTitle; // Trait to set the title of the worksheet.
-use Maatwebsite\Excel\Concerns\ShouldAutoSize; // Trait to automatically size columns.
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet; // Imports the Worksheet class for styling.
+use Carbon\Carbon; // Trait to specify that the export gets its data from a collection.
+use Maatwebsite\Excel\Concerns\FromCollection; // Trait to add a header row to the export.
+use Maatwebsite\Excel\Concerns\ShouldAutoSize; // Trait to map data from the collection to the export row.
+use Maatwebsite\Excel\Concerns\WithHeadings; // Trait to apply styles to the export.
+use Maatwebsite\Excel\Concerns\WithMapping; // Trait to set the title of the worksheet.
+use Maatwebsite\Excel\Concerns\WithStyles; // Trait to automatically size columns.
+use Maatwebsite\Excel\Concerns\WithTitle; // Imports the Worksheet class for styling.
 use PhpOffice\PhpSpreadsheet\Style\Fill; // Imports Fill class for background colors in styles.
-use Carbon\Carbon; // Imports Carbon for date and time formatting.
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet; // Imports Carbon for date and time formatting.
 
 /**
  * Class BusinessesExport
@@ -21,13 +21,12 @@ use Carbon\Carbon; // Imports Carbon for date and time formatting.
  * the export process, including fetching data, defining headings, mapping data to rows,
  * applying styles, setting the worksheet title, and auto-sizing columns.
  */
-class BusinessesExport implements
-    FromCollection,   // Specifies that the export will gather data from a Laravel collection.
+class BusinessesExport implements FromCollection,        // Allows setting the title of the Excel worksheet tab.
+    ShouldAutoSize,   // Specifies that the export will gather data from a Laravel collection.
     WithHeadings,     // Indicates that the export will include a header row.
     WithMapping,      // Allows for custom formatting and selection of data for each row.
     WithStyles,       // Enables applying custom styles to cells/rows/columns.
-    WithTitle,        // Allows setting the title of the Excel worksheet tab.
-    ShouldAutoSize    // Automatically adjusts column widths based on content.
+    WithTitle    // Automatically adjusts column widths based on content.
 {
     /**
      * Retrieves the data collection for the export.
@@ -48,8 +47,6 @@ class BusinessesExport implements
      *
      * These headings will appear in the first row of the exported spreadsheet,
      * providing labels for each column of data. The order here dictates the column order.
-     *
-     * @return array
      */
     public function headings(): array
     {
@@ -84,8 +81,7 @@ class BusinessesExport implements
      * This method specifies exactly what data from each business object will be included
      * in the spreadsheet and how it should be formatted. It also handles related data.
      *
-     * @param mixed $business The Business model instance to map.
-     * @return array
+     * @param  mixed  $business  The Business model instance to map.
      */
     public function map($business): array
     {
@@ -94,7 +90,7 @@ class BusinessesExport implements
             $business->name,
             $business->type->title ?? '', // Accesses the title of the related 'type' model, defaults to empty string if not set.
             $business->updated_at
-                ? 'Updated On: ' . Carbon::parse($business->updated_at)->format('D F d, Y \a\t gA')
+                ? 'Updated On: '.Carbon::parse($business->updated_at)->format('D F d, Y \a\t gA')
                 : '', // Formats the updated_at timestamp or returns empty if null.
             $business->unique_code,
             $business->qrLink->name ?? '', // Accesses the name of the related 'qrLink' model, defaults to empty string.
@@ -123,8 +119,7 @@ class BusinessesExport implements
      * This method is used to define visual styles for cells, rows, or columns,
      * such as bolding headers or setting background colors.
      *
-     * @param Worksheet $sheet The PhpOffice\PhpSpreadsheet\Worksheet\Worksheet instance.
-     * @return array
+     * @param  Worksheet  $sheet  The PhpOffice\PhpSpreadsheet\Worksheet\Worksheet instance.
      */
     public function styles(Worksheet $sheet): array
     {
@@ -137,7 +132,7 @@ class BusinessesExport implements
             // Sets the background fill color to a specific blue (RGB: 4F81BD).
             'A1:Y1' => ['fill' => [
                 'fillType' => Fill::FILL_SOLID,
-                'startColor' => ['rgb' => '4F81BD']
+                'startColor' => ['rgb' => '4F81BD'],
             ]],
         ];
     }
@@ -146,8 +141,6 @@ class BusinessesExport implements
      * Sets the title of the Excel worksheet tab.
      *
      * This string will be displayed as the name of the sheet tab in the Excel file.
-     *
-     * @return string
      */
     public function title(): string
     {

@@ -5,7 +5,6 @@ namespace App\Filament\Widgets;
 use App\Models\TrafficLog;
 use Carbon\Carbon;
 use Filament\Widgets\ChartWidget;
-use Filament\Forms\Components\Select;
 
 /**
  * Enhanced TrafficChart
@@ -96,7 +95,7 @@ class TrafficChart extends ChartWidget
 
             $hourlyTraffic = TrafficLog::whereBetween('created_at', [
                 $hour->startOfHour(),
-                $hour->copy()->endOfHour()
+                $hour->copy()->endOfHour(),
             ])->count();
 
             $data[] = $hourlyTraffic;
@@ -122,7 +121,7 @@ class TrafficChart extends ChartWidget
             $date = Carbon::today()->subDays($i);
             $dayName = $date->format('D');
             $dateFormatted = $date->format('d/m');
-            $labels[] = $dayName . "\n" . $dateFormatted;
+            $labels[] = $dayName."\n".$dateFormatted;
 
             $dailyTraffic = TrafficLog::whereDate('created_at', $date)->count();
             $data[] = $dailyTraffic;
@@ -181,7 +180,7 @@ class TrafficChart extends ChartWidget
             $weekStart = Carbon::today()->subWeeks($i)->startOfWeek();
             $weekEnd = Carbon::today()->subWeeks($i)->endOfWeek();
 
-            $labels[] = $weekStart->format('d/m') . '-' . $weekEnd->format('d/m');
+            $labels[] = $weekStart->format('d/m').'-'.$weekEnd->format('d/m');
 
             $weeklyTraffic = TrafficLog::whereBetween('created_at', [$weekStart, $weekEnd])->count();
             $data[] = $weeklyTraffic;
@@ -210,22 +209,22 @@ class TrafficChart extends ChartWidget
         if ($volume > $threshold['high']) {
             return [
                 'background' => 'rgba(16, 185, 129, 0.2)', // Emerald green
-                'border' => 'rgb(16, 185, 129)'
+                'border' => 'rgb(16, 185, 129)',
             ];
         } elseif ($volume > $threshold['medium']) {
             return [
                 'background' => 'rgba(59, 130, 246, 0.2)', // Blue
-                'border' => 'rgb(59, 130, 246)'
+                'border' => 'rgb(59, 130, 246)',
             ];
         } elseif ($volume > 0) {
             return [
                 'background' => 'rgba(245, 158, 11, 0.2)', // Amber
-                'border' => 'rgb(245, 158, 11)'
+                'border' => 'rgb(245, 158, 11)',
             ];
         } else {
             return [
                 'background' => 'rgba(156, 163, 175, 0.2)', // Gray
-                'border' => 'rgb(156, 163, 175)'
+                'border' => 'rgb(156, 163, 175)',
             ];
         }
     }
@@ -260,7 +259,7 @@ class TrafficChart extends ChartWidget
                     'borderWidth' => 3,
                     'borderJoinStyle' => 'round',
                     'borderCapStyle' => 'round',
-                ]
+                ],
             ],
             'labels' => $labels,
             // Store statistics for potential use in custom tooltips or other components
@@ -269,8 +268,8 @@ class TrafficChart extends ChartWidget
                 'average' => $avgTraffic,
                 'maximum' => $maxTraffic,
                 'minimum' => $minTraffic,
-                'trend' => $trend
-            ]
+                'trend' => $trend,
+            ],
         ];
     }
 
@@ -279,7 +278,9 @@ class TrafficChart extends ChartWidget
      */
     private function calculateTrend(array $data): string
     {
-        if (count($data) < 2) return 'stable';
+        if (count($data) < 2) {
+            return 'stable';
+        }
 
         $firstHalf = array_slice($data, 0, ceil(count($data) / 2));
         $secondHalf = array_slice($data, floor(count($data) / 2));
@@ -287,8 +288,13 @@ class TrafficChart extends ChartWidget
         $firstAvg = array_sum($firstHalf) / count($firstHalf);
         $secondAvg = array_sum($secondHalf) / count($secondHalf);
 
-        if ($secondAvg > $firstAvg * 1.1) return 'increasing';
-        if ($secondAvg < $firstAvg * 0.9) return 'decreasing';
+        if ($secondAvg > $firstAvg * 1.1) {
+            return 'increasing';
+        }
+        if ($secondAvg < $firstAvg * 0.9) {
+            return 'decreasing';
+        }
+
         return 'stable';
     }
 
@@ -327,10 +333,10 @@ class TrafficChart extends ChartWidget
                         'font' => [
                             'size' => 13,
                             'weight' => 'bold',
-                            'family' => "'Inter', sans-serif"
+                            'family' => "'Inter', sans-serif",
                         ],
-                        'color' => '#374151'
-                    ]
+                        'color' => '#374151',
+                    ],
                 ],
                 'tooltip' => [
                     'enabled' => true,
@@ -344,11 +350,11 @@ class TrafficChart extends ChartWidget
                     'displayColors' => true,
                     'titleFont' => [
                         'size' => 14,
-                        'weight' => 'bold'
+                        'weight' => 'bold',
                     ],
                     'bodyFont' => [
                         'size' => 13,
-                        'weight' => 'normal'
+                        'weight' => 'normal',
                     ],
                     'callbacks' => [
                         'title' => "function(context) {
@@ -368,9 +374,9 @@ class TrafficChart extends ChartWidget
                             if (value > 50) return '✨ Good traffic';
                             if (value > 0) return '💡 Room for growth';
                             return '🔍 No visitors';
-                        }"
-                    ]
-                ]
+                        }",
+                    ],
+                ],
             ],
             'scales' => [
                 'x' => [
@@ -383,12 +389,12 @@ class TrafficChart extends ChartWidget
                         'font' => [
                             'size' => 11,
                             'weight' => '600',
-                            'family' => "'Inter', sans-serif"
+                            'family' => "'Inter', sans-serif",
                         ],
                         'color' => '#6b7280',
                         'maxRotation' => 0,
-                        'padding' => 10
-                    ]
+                        'padding' => 10,
+                    ],
                 ],
                 'y' => [
                     'display' => true,
@@ -401,7 +407,7 @@ class TrafficChart extends ChartWidget
                     'ticks' => [
                         'font' => [
                             'size' => 11,
-                            'family' => "'Inter', sans-serif"
+                            'family' => "'Inter', sans-serif",
                         ],
                         'color' => '#6b7280',
                         'padding' => 10,
@@ -410,9 +416,9 @@ class TrafficChart extends ChartWidget
                                 return (value / 1000).toFixed(1) + 'k';
                             }
                             return value;
-                        }"
-                    ]
-                ]
+                        }",
+                    ],
+                ],
             ],
             'elements' => [
                 'point' => [
@@ -422,16 +428,16 @@ class TrafficChart extends ChartWidget
                 'line' => [
                     'borderJoinStyle' => 'round',
                     'borderCapStyle' => 'round',
-                ]
+                ],
             ],
             'layout' => [
                 'padding' => [
                     'top' => 20,
                     'right' => 20,
                     'bottom' => 20,
-                    'left' => 20
-                ]
-            ]
+                    'left' => 20,
+                ],
+            ],
         ];
     }
 
@@ -448,7 +454,7 @@ class TrafficChart extends ChartWidget
     /**
      * Customize the widget's appearance and behavior.
      */
-    public function getColumnSpan(): int | string | array
+    public function getColumnSpan(): int|string|array
     {
         return 'full'; // Make widget span full width for better visibility
     }
@@ -460,7 +466,7 @@ class TrafficChart extends ChartWidget
     {
         return [
             'class' => 'traffic-chart-widget',
-            'style' => 'background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-radius: 12px; padding: 1rem;'
+            'style' => 'background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-radius: 12px; padding: 1rem;',
         ];
     }
 }

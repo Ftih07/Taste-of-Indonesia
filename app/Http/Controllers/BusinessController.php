@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\NotificationHelper;
 use App\Models\Business;
 use App\Models\Testimonial;
 use App\Models\Type;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use App\Helpers\NotificationHelper; // tambahkan di atas
+use Illuminate\Http\Request; // tambahkan di atas
 use Illuminate\Support\Facades\DB;
 
 class BusinessController extends Controller
@@ -70,13 +69,13 @@ class BusinessController extends Controller
             ->map(function ($menu) {
                 $menu->option_data = $menu->optionGroups->map(function ($group) {
                     return [
-                        'group_name'    => $group->name,
+                        'group_name' => $group->name,
                         'max_selection' => $group->max_selection,
-                        'is_required'   => (bool) $group->is_required,
-                        'options'       => $group->options->map(function ($option) {
+                        'is_required' => (bool) $group->is_required,
+                        'options' => $group->options->map(function ($option) {
                             return [
-                                'id'    => $option->id,
-                                'name'  => $option->name,
+                                'id' => $option->id,
+                                'name' => $option->name,
                                 'price' => $option->price,
                             ];
                         }),
@@ -107,7 +106,6 @@ class BusinessController extends Controller
         ));
     }
 
-
     public function menu($slug)
     {
         $business = Business::with([
@@ -124,7 +122,7 @@ class BusinessController extends Controller
                     return [
                         'group_name' => $group->name,
                         'max_selection' => $group->max_selection,
-                        'is_required'   => (bool) $group->is_required,
+                        'is_required' => (bool) $group->is_required,
                         'options' => $group->options->map(function ($option) {
                             return [
                                 'id' => $option->id,
@@ -148,6 +146,7 @@ class BusinessController extends Controller
     public function create()
     {
         $types = Type::all();
+
         return view('business.register', compact('types'));
     }
 
@@ -162,7 +161,6 @@ class BusinessController extends Controller
             'address' => 'nullable|string',
             'location' => 'nullable|string',
         ]);
-
 
         $logoPath = $request->hasFile('logo')
             ? $request->file('logo')->store('logos', 'public')
@@ -194,7 +192,7 @@ class BusinessController extends Controller
     {
         $business = auth()->user()->business;
 
-        if (!$business) {
+        if (! $business) {
             return redirect()->back()->with('error', 'You don\'t have a business to delete.');
         }
 

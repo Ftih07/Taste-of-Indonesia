@@ -2,8 +2,8 @@
 
 namespace App\Models; // Defines the namespace of this model, following Laravel's MVC structure
 
-use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract; // Imports the contract for authentication
-use Illuminate\Auth\Authenticatable; // Implements authentication features
+use Illuminate\Auth\Authenticatable; // Imports the contract for authentication
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract; // Implements authentication features
 use Illuminate\Database\Eloquent\Model; // Imports the base Eloquent Model class
 
 class TestimonialUser extends Model implements AuthenticatableContract

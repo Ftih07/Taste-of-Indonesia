@@ -2,10 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Carbon\Carbon;
 
 class LoginThrottle
 {
@@ -22,7 +22,7 @@ class LoginThrottle
     public function handle(Request $request, Closure $next)
     {
         $ip = $request->ip();
-        $blockKey = 'login_block_until_' . $ip;
+        $blockKey = 'login_block_until_'.$ip;
 
         // Kalau masih diblokir
         if (Cache::has($blockKey)) {
@@ -30,8 +30,9 @@ class LoginThrottle
 
             if (now()->lt($blockUntil)) {
                 $remaining = $blockUntil->diffForHumans(null, true);
+
                 return back()->withErrors([
-                    'error' => "Too many login attempts. Try again in $remaining."
+                    'error' => "Too many login attempts. Try again in $remaining.",
                 ]);
             } else {
                 // Reset blokir dan lanjutkan
@@ -45,8 +46,8 @@ class LoginThrottle
     public static function recordFailedAttempt(Request $request)
     {
         $ip = $request->ip();
-        $attemptsKey = 'login_attempts_' . $ip;
-        $blockKey = 'login_block_until_' . $ip;
+        $attemptsKey = 'login_attempts_'.$ip;
+        $blockKey = 'login_block_until_'.$ip;
 
         $attempts = Cache::get($attemptsKey, 0) + 1;
         Cache::put($attemptsKey, $attempts, now()->addDays(1)); // Simpan 1 hari
@@ -68,7 +69,7 @@ class LoginThrottle
     public static function resetAttempts(Request $request)
     {
         $ip = $request->ip();
-        Cache::forget('login_attempts_' . $ip);
-        Cache::forget('login_block_until_' . $ip);
+        Cache::forget('login_attempts_'.$ip);
+        Cache::forget('login_block_until_'.$ip);
     }
 }

@@ -2,20 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\RevenueExport;
 use App\Models\Activity;
-use App\Models\Business;
-use App\Models\Type;
-use App\Models\FoodCategory;
 use App\Models\Order;
 use App\Models\OrderItem;
-use App\Models\QrLink;
 use App\Models\Testimonial;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Exports\RevenueExport;
 
 class DashboardController extends Controller
 {
@@ -24,7 +19,7 @@ class DashboardController extends Controller
         $user = auth()->user();
         $business = $user->business;
 
-        if (!$business) {
+        if (! $business) {
             return redirect()->route('home')->with('error', 'You don\'t have a business yet.');
         }
 
@@ -187,18 +182,18 @@ class DashboardController extends Controller
         $user = auth()->user();
         $business = $user->business;
 
-        if (!$business) {
+        if (! $business) {
             return redirect()->route('home')->with('error', "You don't have a business yet.");
         }
 
         // Ambil filter: bisa kirim ?from=YYYY-MM-DD&until=YYYY-MM-DD (opsional)
-        $year  = (int) $request->input('year', now()->year);
-        $from  = $request->input('from');
+        $year = (int) $request->input('year', now()->year);
+        $from = $request->input('from');
         $until = $request->input('until');
 
         // Fallback: kalau from/until kosong, pakai full year
-        if (!$from || !$until) {
-            $from  = Carbon::create($year, 1, 1)->toDateString();
+        if (! $from || ! $until) {
+            $from = Carbon::create($year, 1, 1)->toDateString();
             $until = Carbon::create($year, 12, 31)->toDateString();
         }
 

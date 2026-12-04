@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Http\Middleware\LoginThrottle;
 use App\Models\Role;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Cache;
-use App\Http\Middleware\LoginThrottle;
 
 class TestimonialAuthController extends Controller
 {
@@ -54,19 +53,19 @@ class TestimonialAuthController extends Controller
             ->orWhere('name', $request->username)
             ->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if (! $user || ! Hash::check($request->password, $user->password)) {
             $seconds = LoginThrottle::recordFailedAttempt($request);
 
             $message = 'Incorrect username or password.';
             if ($seconds !== null) {
-                $message .= ' Try again in ' . now()->addSeconds($seconds)->diffForHumans(null, true) . '.';
+                $message .= ' Try again in '.now()->addSeconds($seconds)->diffForHumans(null, true).'.';
             }
 
             return back()->withErrors(['error' => $message]);
         }
 
         // Cek role
-        if (!$user->roles()->whereIn('name', ['customer', 'seller'])->exists()) {
+        if (! $user->roles()->whereIn('name', ['customer', 'seller'])->exists()) {
             return back()->withErrors(['error' => 'You do not have access.']);
         }
 
@@ -91,6 +90,7 @@ class TestimonialAuthController extends Controller
     public function editProfile()
     {
         $user = auth()->user();
+
         return view('auth.testimonial-profile-edit', compact('user'));
     }
 

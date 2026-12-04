@@ -8,9 +8,9 @@ use App\Models\FoodCategory; // Import the FoodCategory Eloquent model.
 use App\Models\News;     // Import the News Eloquent model.
 use App\Models\TrafficLog; // Import the TrafficLog Eloquent model.
 use App\Models\User;
-use Filament\Widgets\StatsOverviewWidget as BaseWidget; // Base class for Filament Stats Overview widgets.
-use Filament\Widgets\StatsOverviewWidget\Stat; // Stat class to define individual statistics.
-use Carbon\Carbon; // Carbon library for date and time manipulation.
+use Carbon\Carbon; // Base class for Filament Stats Overview widgets.
+use Filament\Widgets\StatsOverviewWidget as BaseWidget; // Stat class to define individual statistics.
+use Filament\Widgets\StatsOverviewWidget\Stat; // Carbon library for date and time manipulation.
 
 /**
  * DashboardOverview
@@ -26,8 +26,6 @@ class DashboardOverview extends BaseWidget
      * The polling interval for the widget data in seconds.
      * This defines how frequently the stats will automatically refresh.
      * Set to 30 seconds.
-     *
-     * @var string|null
      */
     protected static ?string $pollingInterval = '30s';
 
@@ -79,9 +77,9 @@ class DashboardOverview extends BaseWidget
                 ->description(
                     $businessGrowth >= 0 ?
                         // Add '+' prefix for positive growth.
-                        '+' . number_format($businessGrowth, 1) . '% from last month' :
+                        '+'.number_format($businessGrowth, 1).'% from last month' :
                         // No '+' prefix for negative growth.
-                        number_format($businessGrowth, 1) . '% from last month'
+                        number_format($businessGrowth, 1).'% from last month'
                 )
                 // Set description icon based on growth direction (trending up/down).
                 ->descriptionIcon($businessGrowth >= 0 ? 'heroicon-m-arrow-trending-up' : 'heroicon-m-arrow-trending-down')
@@ -93,13 +91,13 @@ class DashboardOverview extends BaseWidget
                 ->color($businessGrowth >= 0 ? 'success' : 'danger')
                 // Extra CSS attributes for custom styling.
                 ->extraAttributes([
-                    'class' => 'relative overflow-hidden bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900/20 dark:to-indigo-800/20 border-l-4 border-blue-500'
+                    'class' => 'relative overflow-hidden bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900/20 dark:to-indigo-800/20 border-l-4 border-blue-500',
                 ]),
 
             // Stat for Upcoming Events
             Stat::make('Upcoming Events', $upcomingEvents)
                 // Description showing number of events this month.
-                ->description($eventsThisMonth . ' events this month')
+                ->description($eventsThisMonth.' events this month')
                 // Icon for the description.
                 ->descriptionIcon('heroicon-m-calendar-days')
                 // Example chart data.
@@ -110,7 +108,7 @@ class DashboardOverview extends BaseWidget
                 ->color('warning')
                 // Extra CSS attributes for custom styling.
                 ->extraAttributes([
-                    'class' => 'relative overflow-hidden bg-gradient-to-br from-amber-50 to-orange-100 dark:from-amber-900/20 dark:to-orange-800/20 border-l-4 border-amber-500'
+                    'class' => 'relative overflow-hidden bg-gradient-to-br from-amber-50 to-orange-100 dark:from-amber-900/20 dark:to-orange-800/20 border-l-4 border-amber-500',
                 ]),
 
             // Stat for Food Categories
@@ -125,7 +123,7 @@ class DashboardOverview extends BaseWidget
                 ->color('info')
                 // Extra CSS attributes for custom styling.
                 ->extraAttributes([
-                    'class' => 'relative overflow-hidden bg-gradient-to-br from-cyan-50 to-blue-100 dark:from-cyan-900/20 dark:to-blue-800/20 border-l-4 border-cyan-500'
+                    'class' => 'relative overflow-hidden bg-gradient-to-br from-cyan-50 to-blue-100 dark:from-cyan-900/20 dark:to-blue-800/20 border-l-4 border-cyan-500',
                 ]),
 
             // Stat for News Articles
@@ -140,7 +138,7 @@ class DashboardOverview extends BaseWidget
                 ->color('gray')
                 // Extra CSS attributes for custom styling.
                 ->extraAttributes([
-                    'class' => 'relative overflow-hidden bg-gradient-to-br from-gray-50 to-slate-100 dark:from-gray-900/20 dark:to-slate-800/20 border-l-4 border-gray-500'
+                    'class' => 'relative overflow-hidden bg-gradient-to-br from-gray-50 to-slate-100 dark:from-gray-900/20 dark:to-slate-800/20 border-l-4 border-gray-500',
                 ]),
 
             // Stat for Active Users
@@ -148,8 +146,8 @@ class DashboardOverview extends BaseWidget
                 // Dynamically set description based on user growth.
                 ->description(
                     $userGrowth >= 0 ?
-                        '+' . number_format($userGrowth, 1) . '% growth' :
-                        number_format($userGrowth, 1) . '% growth'
+                        '+'.number_format($userGrowth, 1).'% growth' :
+                        number_format($userGrowth, 1).'% growth'
                 )
                 // Set description icon based on growth direction.
                 ->descriptionIcon($userGrowth >= 0 ? 'heroicon-m-arrow-trending-up' : 'heroicon-m-arrow-trending-down')
@@ -161,7 +159,7 @@ class DashboardOverview extends BaseWidget
                 ->color($userGrowth >= 0 ? 'success' : 'danger')
                 // Extra CSS attributes for custom styling.
                 ->extraAttributes([
-                    'class' => 'relative overflow-hidden bg-gradient-to-br from-emerald-50 to-green-100 dark:from-emerald-900/20 dark:to-green-800/20 border-l-4 border-emerald-500'
+                    'class' => 'relative overflow-hidden bg-gradient-to-br from-emerald-50 to-green-100 dark:from-emerald-900/20 dark:to-green-800/20 border-l-4 border-emerald-500',
                 ]),
 
             // Stat for Daily Traffic
@@ -169,8 +167,8 @@ class DashboardOverview extends BaseWidget
                 // Dynamically set description based on traffic growth.
                 ->description(
                     $trafficGrowth >= 0 ?
-                        '+' . number_format($trafficGrowth, 1) . '% from yesterday' :
-                        number_format($trafficGrowth, 1) . '% from yesterday'
+                        '+'.number_format($trafficGrowth, 1).'% from yesterday' :
+                        number_format($trafficGrowth, 1).'% from yesterday'
                 )
                 // Set description icon based on growth direction.
                 ->descriptionIcon($trafficGrowth >= 0 ? 'heroicon-m-arrow-trending-up' : 'heroicon-m-arrow-trending-down')
@@ -184,7 +182,7 @@ class DashboardOverview extends BaseWidget
                 ->color($trafficGrowth >= 0 ? 'success' : 'warning')
                 // Extra CSS attributes for custom styling.
                 ->extraAttributes([
-                    'class' => 'relative overflow-hidden bg-gradient-to-br from-purple-50 to-pink-100 dark:from-purple-900/20 dark:to-pink-800/20 border-l-4 border-purple-500'
+                    'class' => 'relative overflow-hidden bg-gradient-to-br from-purple-50 to-pink-100 dark:from-purple-900/20 dark:to-pink-800/20 border-l-4 border-purple-500',
                 ]),
         ];
     }

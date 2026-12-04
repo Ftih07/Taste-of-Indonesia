@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\EventsResource\Pages;
 
-use Filament\Resources\Pages\ViewRecord;
-use App\Filament\Resources\EventsResource; // Import the main EventsResource class
+use App\Filament\Resources\EventsResource;
+use Filament\Resources\Pages\ViewRecord; // Import the main EventsResource class
 
 // This class defines the "View Event" page in the Filament admin panel.
 // Its purpose is to display a single event's details in a read-only format.

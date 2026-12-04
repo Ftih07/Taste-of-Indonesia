@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::table('businesses', function (Blueprint $table) {
             //
-            $table->string('country')->nullable()->after('slug'); 
-            $table->string('city')->nullable()->after('country'); 
+            $table->string('country')->nullable()->after('slug');
+            $table->string('city')->nullable()->after('country');
         });
     }
 

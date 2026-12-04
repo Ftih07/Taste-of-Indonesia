@@ -18,17 +18,17 @@ use Illuminate\Database\Eloquent\SoftDeletes; // Imports the `SoftDeletes` trait
  */
 class QnA extends Model
 {
-    // Use the SoftDeletes trait.
-    // This enables the "soft delete" feature for this model. Instead of permanently
-    // removing a record from the database, it sets a timestamp in the 'deleted_at' column.
-    // This allows for easy restoration of records and maintaining historical data.
-    use SoftDeletes;
-
     // Use the HasFactory trait.
     // This trait provides a convenient way to generate new model instances for testing
     // and database seeding purposes using model factories. It simplifies the creation
     // of dummy data for development environments.
     use HasFactory;
+
+    // Use the SoftDeletes trait.
+    // This enables the "soft delete" feature for this model. Instead of permanently
+    // removing a record from the database, it sets a timestamp in the 'deleted_at' column.
+    // This allows for easy restoration of records and maintaining historical data.
+    use SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -42,6 +42,6 @@ class QnA extends Model
      */
     protected $fillable = [
         'question', // The text of the question.
-        'answer'    // The text of the answer corresponding to the question.
+        'answer',    // The text of the answer corresponding to the question.
     ];
 }

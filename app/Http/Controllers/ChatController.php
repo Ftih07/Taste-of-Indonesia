@@ -1,5 +1,7 @@
 <?php
+
 // app/Http/Controllers/ChatController.php
+
 namespace App\Http\Controllers;
 
 use App\Models\Chat;
@@ -13,10 +15,12 @@ class ChatController extends Controller
     {
         return $this->renderChatPage($request);
     }
+
     public function sellerIndex(Request $request)
     {
         return $this->renderChatPage($request);
     }
+
     public function partnerIndex(Request $request)
     {
         return $this->renderChatPage($request);
@@ -46,10 +50,16 @@ class ChatController extends Controller
             ->get();
 
         $selectedChat = null;
-        if ($request->filled('chat_id')) $selectedChat = $chats->firstWhere('id', (int)$request->chat_id);
-        if (!$selectedChat) $selectedChat = $chats->first();
+        if ($request->filled('chat_id')) {
+            $selectedChat = $chats->firstWhere('id', (int) $request->chat_id);
+        }
+        if (! $selectedChat) {
+            $selectedChat = $chats->first();
+        }
 
-        if ($selectedChat) $this->markMessagesAsRead($selectedChat->id, $userId);
+        if ($selectedChat) {
+            $this->markMessagesAsRead($selectedChat->id, $userId);
+        }
 
         $messages = $selectedChat
             ? $selectedChat->messages()->with('sender:id,name')->oldest()->get()
@@ -64,7 +74,7 @@ class ChatController extends Controller
 
         $validated = $request->validate([
             'message' => 'nullable|string',
-            'image'   => 'nullable|image|max:2048',
+            'image' => 'nullable|image|max:2048',
         ]);
 
         $imagePath = $request->hasFile('image')
@@ -82,7 +92,9 @@ class ChatController extends Controller
         $chat->touch(); // jaga-jaga kalau booted() ke-skip
 
         // Kalau dipanggil dari AJAX/Livewire bisa balikin JSON
-        if ($request->wantsJson()) return response()->json(['ok' => true]);
+        if ($request->wantsJson()) {
+            return response()->json(['ok' => true]);
+        }
 
         return back();
     }

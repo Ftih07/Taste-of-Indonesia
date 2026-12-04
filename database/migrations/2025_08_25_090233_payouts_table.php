@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('business_id')->constrained()->cascadeOnDelete();
             $table->decimal('amount', 12, 2);
-            $table->text('description')->nullable(); 
+            $table->text('description')->nullable();
             $table->enum('status', ['pending', 'paid'])->default('pending');
             $table->date('payout_date')->nullable();
             $table->timestamps();

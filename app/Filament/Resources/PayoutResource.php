@@ -3,23 +3,24 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\PayoutResource\Pages;
-use App\Models\Payout;
 use App\Models\Business;
-use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Tables;
-use Filament\Tables\Table;
-use Filament\Resources\Resource;
+use App\Models\Payout;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
 use Filament\Tables\Actions\Action;
+use Filament\Tables\Table;
 
 class PayoutResource extends Resource
 {
     protected static ?string $model = Payout::class;
+
     protected static ?string $navigationIcon = 'heroicon-o-banknotes';
+
     protected static ?string $navigationGroup = 'Reports & Finance';
 
     public static function form(Form $form): Form
@@ -77,10 +78,10 @@ class PayoutResource extends Resource
                     ->action(function (array $data) {
                         $params = [];
 
-                        if (!empty($data['from'])) {
+                        if (! empty($data['from'])) {
                             $params['from'] = \Illuminate\Support\Carbon::parse($data['from'])->format('Y-m-d');
                         }
-                        if (!empty($data['to'])) {
+                        if (! empty($data['to'])) {
                             $params['to'] = \Illuminate\Support\Carbon::parse($data['to'])->format('Y-m-d');
                         }
 

@@ -1,6 +1,7 @@
 <?php
 
 // app/Models/ProsperityExpoSentEmail.php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;

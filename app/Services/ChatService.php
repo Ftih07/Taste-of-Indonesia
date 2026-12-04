@@ -11,7 +11,7 @@ class ChatService
 
     public static function getOrCreateChat($userOneId, $userTwoId = null, $businessId = null)
     {
-        if (!$userTwoId) {
+        if (! $userTwoId) {
             $userTwoId = self::$defaultSuperadminId;
         }
 
@@ -25,12 +25,12 @@ class ChatService
     public static function sendMessage($chatId, $senderId, $message, $type = 'text', $imagePath = null)
     {
         $msg = Message::create([
-            'chat_id'    => $chatId,
-            'sender_id'  => $senderId,
-            'message'    => $message,
-            'type'       => $type,
+            'chat_id' => $chatId,
+            'sender_id' => $senderId,
+            'message' => $message,
+            'type' => $type,
             'image_path' => $imagePath,
-            'is_read'    => false,
+            'is_read' => false,
         ]);
 
         // update updated_at supaya chat naik ke atas

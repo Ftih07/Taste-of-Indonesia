@@ -15,12 +15,11 @@ return new class extends Migration
             $table->text('iframe')->nullable()->after('contact_organizer'); // Atur posisinya sesuai kebutuhan
         });
     }
-    
+
     public function down(): void
     {
         Schema::table('events', function (Blueprint $table) {
             $table->dropColumn('iframe');
         });
     }
-    
 };

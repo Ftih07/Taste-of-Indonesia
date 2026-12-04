@@ -18,23 +18,17 @@ class EventsCalendarChart extends ChartWidget
     /**
      * The heading for the chart widget displayed in the Filament dashboard.
      * Includes an emoji for visual appeal.
-     *
-     * @var string|null
      */
     protected static ?string $heading = '📅 Events Schedule Overview';
 
     /**
      * A brief description displayed below the chart heading.
-     *
-     * @var string|null
      */
     protected static ?string $description = 'Event schedule for the next 30 days.';
 
     /**
      * The sort order for this widget on the dashboard.
      * Lower numbers appear higher on the page.
-     *
-     * @var int|null
      */
     protected static ?int $sort = 5;
 
@@ -42,8 +36,6 @@ class EventsCalendarChart extends ChartWidget
      * The polling interval for the chart data in seconds.
      * This defines how frequently the chart data will automatically refresh.
      * Set to 300 seconds (5 minutes).
-     *
-     * @var string|null
      */
     protected static ?string $pollingInterval = '300s';
 
@@ -95,7 +87,7 @@ class EventsCalendarChart extends ChartWidget
                     'borderColor' => 'rgba(59, 130, 246, 0.8)', // Border color for the bars (Blue).
                     'borderWidth' => 1,           // Thickness of the bar borders.
                     'borderRadius' => 4,          // Rounded corners for the bars.
-                ]
+                ],
             ],
             'labels' => $labels, // Labels for the x-axis (day numbers).
         ];
@@ -147,16 +139,16 @@ class EventsCalendarChart extends ChartWidget
                             if (value === 0) return 'No events';     // Custom text for 0 events.
                             if (value === 1) return '1 event';       // Custom text for 1 event.
                             return value + ' events';                // Plural text for multiple events.
-                        }"
-                    ]
-                ]
+                        }",
+                    ],
+                ],
             ],
             'scales' => [                  // Axis configuration.
                 'x' => [                   // X-axis (horizontal) configuration.
                     'display' => true,     // Show the x-axis.
                     'title' => [           // X-axis title configuration.
                         'display' => true, // Show the title.
-                        'text' => 'Date (Next 30 Days)' // Title text.
+                        'text' => 'Date (Next 30 Days)', // Title text.
                     ],
                     'grid' => [
                         'display' => false, // Do not display grid lines for the x-axis.
@@ -166,7 +158,7 @@ class EventsCalendarChart extends ChartWidget
                     'beginAtZero' => true, // Ensure the Y-axis starts at zero.
                     'title' => [           // Y-axis title configuration.
                         'display' => true, // Show the title.
-                        'text' => 'Number of Events' // Title text.
+                        'text' => 'Number of Events', // Title text.
                     ],
                     'ticks' => [
                         'stepSize' => 1,   // Ensure Y-axis ticks are whole numbers (for event counts).
@@ -174,8 +166,8 @@ class EventsCalendarChart extends ChartWidget
                     'grid' => [
                         'color' => 'rgba(0, 0, 0, 0.1)', // Light gray color for Y-axis grid lines.
                     ],
-                ]
-            ]
+                ],
+            ],
         ];
     }
 }

@@ -3,28 +3,24 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProsperityExpoSentEmailResource\Pages;
-use App\Filament\Resources\ProsperityExpoSentEmailResource\RelationManagers;
+use App\Mail\ProsperityExpoMail;
 use App\Models\ProsperityExpoSentEmail;
-use Filament\Forms;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-use App\Mail\ProsperityExpoMail;
 use Filament\Tables\Filters\TernaryFilter;
-use Illuminate\Support\Facades\Mail;
+use Filament\Tables\Table;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Mail;
 
 class ProsperityExpoSentEmailResource extends Resource
 {
     protected static ?string $model = ProsperityExpoSentEmail::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
     protected static ?string $navigationGroup = 'Prosperity Expo';
 
     public static function form(Form $form): Form
@@ -64,9 +60,9 @@ class ProsperityExpoSentEmailResource extends Resource
                     ->falseLabel('Not Sent')
                     ->nullable()
                     ->queries(
-                        true: fn($query) => $query->whereNotNull('sent_at'),
-                        false: fn($query) => $query->whereNull('sent_at'),
-                        blank: fn($query) => $query,
+                        true: fn ($query) => $query->whereNotNull('sent_at'),
+                        false: fn ($query) => $query->whereNull('sent_at'),
+                        blank: fn ($query) => $query,
                     ),
             ])
             ->bulkActions([
@@ -105,8 +101,6 @@ class ProsperityExpoSentEmailResource extends Resource
     /**
      * Get navigation badge (show count of participants)
      * This method displays the total number of participants next to the navigation item in the sidebar.
-     *
-     * @return string|null
      */
     public static function getNavigationBadge(): ?string
     {

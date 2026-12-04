@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model; // Base Eloquent Model class.
-use Illuminate\Support\Carbon; // Carbon library for date and time manipulation.
-use Illuminate\Support\Str; // Facade for string manipulation, used here for slug generation.
-use Illuminate\Database\Eloquent\SoftDeletes; // Trait to enable soft deletion functionality.
+use Illuminate\Database\Eloquent\SoftDeletes; // Carbon library for date and time manipulation.
+use Illuminate\Support\Carbon; // Facade for string manipulation, used here for slug generation.
+use Illuminate\Support\Str; // Trait to enable soft deletion functionality.
 
 /**
  * Class Events
@@ -39,7 +39,7 @@ class Events extends Model
         'type_events',       // The type or category of the event (e.g., concert, workshop).
         'image_events',      // Path or URL to the event's promotional image.
         'desc',              // A detailed description of the event.
-        'meta_keywords',     // 
+        'meta_keywords',     //
         'contact_organizer', // Contact information for the event organizer.
         'iframe',            // URL for an embedded iframe (e.g., Google Maps, video).
         'start_time',        // The official start date and time of the event.
@@ -57,8 +57,8 @@ class Events extends Model
      */
     protected $casts = [
         'contact_organizer' => 'array',    // Casts 'contact_organizer' JSON string to a PHP array.
-        'start_time'        => 'datetime', // Casts 'start_time' to a Carbon datetime object.
-        'end_time'          => 'datetime', // Casts 'end_time' to a Carbon datetime object.
+        'start_time' => 'datetime', // Casts 'start_time' to a Carbon datetime object.
+        'end_time' => 'datetime', // Casts 'end_time' to a Carbon datetime object.
     ];
 
     /**
@@ -67,8 +67,6 @@ class Events extends Model
      * This "Accessor" automatically formats and returns a human-readable string
      * representing the event's start and end times whenever `$event->date_events` is accessed.
      * It leverages the Carbon instances from `start_time` and `end_time`.
-     *
-     * @return string
      */
     public function getDateEventsAttribute(): string
     {
@@ -81,7 +79,7 @@ class Events extends Model
         $endTimeFormatted = $this->end_time?->format('gA');
 
         // Concatenates the formatted start and end times.
-        return $startTimeFormatted . ' to ' . $endTimeFormatted;
+        return $startTimeFormatted.' to '.$endTimeFormatted;
     }
 
     /**

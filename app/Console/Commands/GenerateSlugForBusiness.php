@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands; // Defines the namespace for this Artisan command.
 
-use Illuminate\Console\Command; // Imports the base class for Artisan commands.
-use App\Models\Business; // Imports the Business Eloquent model.
+use App\Models\Business; // Imports the base class for Artisan commands.
+use Illuminate\Console\Command; // Imports the Business Eloquent model.
 use Illuminate\Support\Str; // Imports the Str facade for string manipulation, specifically for slug generation.
 
 /**
@@ -35,8 +35,6 @@ class GenerateSlugForBusiness extends Command
     /**
      * Execute the console command.
      * This method contains the core logic that runs when the command is executed.
-     *
-     * @return void
      */
     public function handle(): void
     {
@@ -50,7 +48,7 @@ class GenerateSlugForBusiness extends Command
             // `Str::slug()` converts the string to a URL-friendly format (lowercase, hyphens instead of spaces).
             // `uniqid()` is appended to ensure uniqueness, especially if multiple businesses have the same name,
             // preventing slug collisions.
-            $b->slug = Str::slug($b->name . '-' . uniqid());
+            $b->slug = Str::slug($b->name.'-'.uniqid());
 
             // Save the business model, which persists the newly generated slug to the database.
             $b->save();
@@ -60,6 +58,6 @@ class GenerateSlugForBusiness extends Command
         }
 
         // Output a final success message to the console once all slugs have been processed.
-        $this->info("✅ Slug generation complete!");
+        $this->info('✅ Slug generation complete!');
     }
 }

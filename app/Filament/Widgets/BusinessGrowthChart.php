@@ -19,31 +19,23 @@ class BusinessGrowthChart extends ChartWidget
     /**
      * The heading for the chart widget displayed in the Filament dashboard.
      * Includes an emoji for visual appeal.
-     *
-     * @var string|null
      */
     protected static ?string $heading = '🚀 Business Registration Growth';
 
     /**
      * A brief description displayed below the chart heading.
-     *
-     * @var string|null
      */
     protected static ?string $description = 'Business registration growth over the last 6 months.';
 
     /**
      * The sort order for this widget on the dashboard.
      * Lower numbers appear higher on the page.
-     *
-     * @var int|null
      */
     protected static ?int $sort = 3;
 
     /**
      * The polling interval for the chart data in seconds.
      * This defines how frequently the chart data will automatically refresh.
-     *
-     * @var string|null
      */
     protected static ?string $pollingInterval = '60s';
 
@@ -104,7 +96,7 @@ class BusinessGrowthChart extends ChartWidget
                     'borderWidth' => 2,          // Thickness of the bar borders.
                     'borderRadius' => 8,         // Rounded corners for the bars.
                     'borderSkipped' => false,    // Prevents borders from being skipped on certain sides of bars.
-                ]
+                ],
             ],
             'labels' => $labels, // Labels for the x-axis (e.g., "Jan 2023", "Feb 2023").
         ];
@@ -144,7 +136,7 @@ class BusinessGrowthChart extends ChartWidget
                     'borderColor' => '#6366f1',                // Border color for tooltips (Indigo).
                     'borderWidth' => 1,                        // Border width for tooltips.
                     'cornerRadius' => 8,                       // Rounded corners for tooltips.
-                ]
+                ],
             ],
             'scales' => [                  // Axis configuration.
                 'x' => [                   // X-axis (horizontal) configuration.
@@ -157,8 +149,8 @@ class BusinessGrowthChart extends ChartWidget
                     'grid' => [
                         'color' => 'rgba(0, 0, 0, 0.1)', // Light gray color for Y-axis grid lines.
                     ],
-                ]
-            ]
+                ],
+            ],
         ];
     }
 }

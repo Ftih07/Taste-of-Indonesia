@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\BusinessResource\RelationManagers;
 
-use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Forms;
+use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 
 class ProductOptionGroupsRelationManager extends RelationManager
@@ -29,7 +29,7 @@ class ProductOptionGroupsRelationManager extends RelationManager
                     ->relationship('options') // relasi group -> options
                     ->collapsed() // default collapse untuk option
                     ->cloneable() // tombol duplicate untuk option
-                    ->itemLabel(fn(array $state): string => $state['name'] ?? 'New Option')
+                    ->itemLabel(fn (array $state): string => $state['name'] ?? 'New Option')
                     ->schema([
                         Forms\Components\TextInput::make('name')->required(),
                         Forms\Components\TextInput::make('price')
@@ -66,7 +66,7 @@ class ProductOptionGroupsRelationManager extends RelationManager
                     ->afterReplicaSaved(function ($replica, $record) {
                         foreach ($record->options as $option) {
                             $replica->options()->create([
-                                'name'  => $option->name,
+                                'name' => $option->name,
                                 'price' => $option->price,
                             ]);
                         }

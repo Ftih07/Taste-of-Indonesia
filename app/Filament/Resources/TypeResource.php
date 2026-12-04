@@ -12,7 +12,7 @@ use Filament\Tables\Table;
 
 /**
  * TypeResource Class
- * 
+ *
  * This resource handles CRUD operations for the `Type` model using Filament.
  */
 class TypeResource extends Resource
@@ -44,9 +44,6 @@ class TypeResource extends Resource
 
     /**
      * Define the form schema for creating and editing records.
-     *
-     * @param Form $form
-     * @return Form
      */
     public static function form(Form $form): Form
     {
@@ -62,9 +59,6 @@ class TypeResource extends Resource
 
     /**
      * Define the table schema for listing records.
-     *
-     * @param Table $table
-     * @return Table
      */
     public static function table(Table $table): Table
     {
@@ -97,8 +91,6 @@ class TypeResource extends Resource
 
     /**
      * Define related resources or models.
-     *
-     * @return array
      */
     public static function getRelations(): array
     {
@@ -109,8 +101,6 @@ class TypeResource extends Resource
 
     /**
      * Define the pages for this resource.
-     *
-     * @return array
      */
     public static function getPages(): array
     {

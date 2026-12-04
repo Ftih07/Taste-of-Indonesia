@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
-use App\Models\Role;
 
 class GoogleController extends Controller
 {
@@ -28,7 +28,7 @@ class GoogleController extends Controller
         );
 
         // Assign role if belum ada
-        if (!$user->roles()->where('name', 'customer')->exists()) {
+        if (! $user->roles()->where('name', 'customer')->exists()) {
             $role = Role::where('name', 'customer')->first();
             $user->roles()->attach($role);
         }

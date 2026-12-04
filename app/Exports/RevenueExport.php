@@ -1,47 +1,43 @@
 <?php
+
 // app/Exports/RevenueExport.php
 
 namespace App\Exports;
 
 use App\Models\Order;
-use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\FromCollection;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
 use Maatwebsite\Excel\Concerns\WithCustomStartCell;
-use Maatwebsite\Excel\Events\BeforeSheet;
+use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithMapping;
+use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Events\AfterSheet;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
-use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
+use Maatwebsite\Excel\Events\BeforeSheet;
 use PhpOffice\PhpSpreadsheet\Style\Border;
-use Carbon\Carbon;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class RevenueExport implements
-    FromCollection,
-    WithHeadings,
-    WithMapping,
-    WithColumnFormatting,
-    ShouldAutoSize,
-    WithStyles,
-    WithEvents,
-    WithCustomStartCell
+class RevenueExport implements FromCollection, ShouldAutoSize, WithColumnFormatting, WithCustomStartCell, WithEvents, WithHeadings, WithMapping, WithStyles
 {
     protected int $businessId;
+
     protected string $from;
+
     protected string $until;
+
     protected ?string $businessName;
+
     protected $rows;
 
     public function __construct(int $businessId, string $from, string $until, ?string $businessName = null)
     {
-        $this->businessId   = $businessId;
-        $this->from         = $from;
-        $this->until        = $until;
+        $this->businessId = $businessId;
+        $this->from = $from;
+        $this->until = $until;
         $this->businessName = $businessName;
     }
 
@@ -135,8 +131,8 @@ class RevenueExport implements
             BeforeSheet::class => function (BeforeSheet $event) {
                 $sheet = $event->sheet->getDelegate();
 
-                $title  = 'Revenue Report';
-                $biz    = $this->businessName ? "Business: {$this->businessName}" : '';
+                $title = 'Revenue Report';
+                $biz = $this->businessName ? "Business: {$this->businessName}" : '';
                 $period = "Period: {$this->from} to {$this->until}";
 
                 $sheet->setCellValue('A1', $title);
@@ -158,11 +154,11 @@ class RevenueExport implements
             },
 
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet      = $event->sheet->getDelegate();
+                $sheet = $event->sheet->getDelegate();
                 $highestRow = $sheet->getHighestRow(); // termasuk header
                 // Data mulai baris 5 (karena header di baris 4)
-                $dataStart  = 5;
-                $dataEnd    = max($dataStart, $highestRow);
+                $dataStart = 5;
+                $dataEnd = max($dataStart, $highestRow);
 
                 // Freeze header
                 $sheet->freezePane('A5');
@@ -175,7 +171,7 @@ class RevenueExport implements
                     'borders' => [
                         'allBorders' => [
                             'borderStyle' => Border::BORDER_THIN,
-                            'color'       => ['argb' => 'FFDDDDDD'],
+                            'color' => ['argb' => 'FFDDDDDD'],
                         ],
                     ],
                 ]);

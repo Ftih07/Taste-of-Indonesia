@@ -18,27 +18,29 @@ class ChatMessagesWidget extends Widget
     public ?Chat $record = null;
 
     public $message = '';
+
     public $image;
 
     public function send()
     {
         $this->validate([
             'message' => 'nullable|string|max:1000',
-            'image'   => 'nullable|image|max:2048',
+            'image' => 'nullable|image|max:2048',
         ]);
 
         $imagePath = $this->image ? $this->image->store('chat-images', 'public') : null;
 
         Message::create([
-            'chat_id'    => $this->record->id,
-            'sender_id'  => auth()->id(),
-            'message'    => $this->message,
+            'chat_id' => $this->record->id,
+            'sender_id' => auth()->id(),
+            'message' => $this->message,
             'image_path' => $imagePath,
-            'type'       => $imagePath ? 'image' : 'text',
+            'type' => $imagePath ? 'image' : 'text',
         ]);
 
         $this->reset(['message', 'image']);
     }
+
     public function getMessagesProperty()
     {
         $messages = Message::where('chat_id', $this->record->id)

@@ -27,8 +27,8 @@ class ViewChat extends ViewRecord
             ->where('is_read', false)
             ->where('sender_id', '!=', auth()->id())
             ->update([
-                'is_read'  => true,
-                'read_at'  => now(),
+                'is_read' => true,
+                'read_at' => now(),
             ]);
     }
 }

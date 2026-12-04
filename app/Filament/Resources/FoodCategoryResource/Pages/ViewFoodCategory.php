@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\FoodCategoryResource\Pages;
 
-use Filament\Resources\Pages\ViewRecord;
-use App\Filament\Resources\FoodCategoryResource; // Import the main FoodCategoryResource class
+use App\Filament\Resources\FoodCategoryResource;
+use Filament\Resources\Pages\ViewRecord; // Import the main FoodCategoryResource class
 
 // This class defines the "View Food Category" page in the Filament admin panel.
 // Its purpose is to display a single food category's details in a read-only format.

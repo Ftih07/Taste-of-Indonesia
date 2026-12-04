@@ -3,7 +3,6 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ChatResource\Pages;
-use App\Filament\Resources\ChatResource\RelationManagers;
 use App\Models\Chat;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -11,15 +10,18 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ChatResource extends Resource
 {
     protected static ?string $model = Chat::class;
+
     protected static ?string $navigationIcon = 'heroicon-o-chat-bubble-left-right';
+
     protected static ?string $navigationLabel = 'Chats';
+
     protected static ?string $pluralLabel = 'Chats';
+
     protected static ?string $navigationGroup = 'Orders';
 
     public static function getNavigationBadge(): ?string
@@ -40,7 +42,7 @@ class ChatResource extends Resource
         return $form
             ->schema([
                 Forms\Components\Placeholder::make('Detail Chat')
-                    ->content('Gunakan tab Messages untuk melihat isi chat.')
+                    ->content('Gunakan tab Messages untuk melihat isi chat.'),
             ]);
     }
 
@@ -63,7 +65,7 @@ class ChatResource extends Resource
                 Tables\Columns\TextColumn::make('unread_count')
                     ->label('Unread')
                     ->badge()
-                    ->color(fn($state) => $state > 0 ? 'danger' : 'gray')
+                    ->color(fn ($state) => $state > 0 ? 'danger' : 'gray')
                     ->sortable()
                     ->default(0),
                 Tables\Columns\TextColumn::make('updated_at')
@@ -116,11 +118,11 @@ class ChatResource extends Resource
                         return $query
                             ->when(
                                 $data['from'],
-                                fn(Builder $q, $date) => $q->whereDate('updated_at', '>=', $date),
+                                fn (Builder $q, $date) => $q->whereDate('updated_at', '>=', $date),
                             )
                             ->when(
                                 $data['until'],
-                                fn(Builder $q, $date) => $q->whereDate('updated_at', '<=', $date),
+                                fn (Builder $q, $date) => $q->whereDate('updated_at', '<=', $date),
                             );
                     }),
             ])

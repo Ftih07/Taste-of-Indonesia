@@ -8,8 +8,6 @@ use Illuminate\Database\Eloquent\Model;
  * Class GalleryBusiness
  *
  * Represents a gallery item associated with a specific business.
- *
- * @package App\Models
  */
 class GalleryBusiness extends Model
 {

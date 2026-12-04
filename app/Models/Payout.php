@@ -16,8 +16,8 @@ class Payout extends Model
 
     protected $casts = [
         'payout_date' => 'datetime',
-        'created_at'  => 'datetime',
-        'updated_at'  => 'datetime',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
     ];
 
     public function business()

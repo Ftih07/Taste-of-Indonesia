@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use App\Models\GalleryBusiness; // Ganti model ke GalleryBusiness
+use App\Models\GalleryBusiness;
+use Illuminate\Database\Seeder; // Ganti model ke GalleryBusiness
 use Illuminate\Support\Facades\File;
 
 class GallerySeeder extends Seeder
@@ -12,8 +12,9 @@ class GallerySeeder extends Seeder
     {
         $filePath = public_path('business/google_images.json'); // Pastikan file ada di `public/`
 
-        if (!file_exists($filePath)) {
-            $this->command->error("File google_images.json tidak ditemukan di public!");
+        if (! file_exists($filePath)) {
+            $this->command->error('File google_images.json tidak ditemukan di public!');
+
             return;
         }
 
@@ -24,10 +25,10 @@ class GallerySeeder extends Seeder
             GalleryBusiness::create([
                 'business_id' => 14, // Sesuaikan dengan ID bisnis yang benar
                 'title' => $row['name'],
-                'image' => $row['original_photo_url'], 
+                'image' => $row['original_photo_url'],
             ]);
         }
 
-        $this->command->info("Seeder GalleryBusiness berhasil dijalankan!");
+        $this->command->info('Seeder GalleryBusiness berhasil dijalankan!');
     }
 }

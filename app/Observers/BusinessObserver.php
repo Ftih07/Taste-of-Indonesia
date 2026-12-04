@@ -2,19 +2,19 @@
 
 namespace App\Observers;
 
+use App\Helpers\NotificationHelper;
 use App\Models\Business;
 use App\Models\Role;
-use App\Helpers\NotificationHelper;
 
 class BusinessObserver
 {
     public function updating(Business $business): void
     {
         // Case: bisnis baru diverifikasi
-        if (!$business->getOriginal('is_verified') && $business->is_verified) {
+        if (! $business->getOriginal('is_verified') && $business->is_verified) {
             $user = $business->user;
 
-            if ($user && !$user->roles()->where('name', 'seller')->exists()) {
+            if ($user && ! $user->roles()->where('name', 'seller')->exists()) {
                 $role = Role::where('name', 'seller')->first();
                 if ($role) {
                     $user->roles()->attach($role->id);
@@ -48,7 +48,7 @@ class BusinessObserver
             NotificationHelper::send(
                 $business->user_id,
                 'Your business has been deleted',
-                'The business "' . $business->name . '" has been deleted by an admin.',
+                'The business "'.$business->name.'" has been deleted by an admin.',
                 route('dashboard') // direct to seller dashboard
             );
         }

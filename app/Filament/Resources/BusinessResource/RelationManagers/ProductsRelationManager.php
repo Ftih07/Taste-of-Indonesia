@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\BusinessResource\RelationManagers;
 
 use Filament\Forms;
-use Filament\Tables;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Tables;
 
 class ProductsRelationManager extends RelationManager
 {

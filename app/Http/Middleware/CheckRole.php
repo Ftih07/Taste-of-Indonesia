@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Illuminate\Support\Facades\Log;
 
 class CheckRole
 {
@@ -18,7 +17,7 @@ class CheckRole
     {
         // If user is not authenticated, deny access
         // return response()->json(['message' => $roles]);
-        if (!$request->user()) {
+        if (! $request->user()) {
             return response()->json(['message' => 'Unauthorized'], 401);
         }
 

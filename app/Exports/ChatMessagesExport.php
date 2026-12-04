@@ -3,30 +3,33 @@
 namespace App\Exports;
 
 use App\Models\Message;
-use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\Exportable;
+use Maatwebsite\Excel\Concerns\FromQuery;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class ChatMessagesExport implements FromQuery, WithHeadings, WithMapping, WithStyles, ShouldAutoSize, WithEvents
+class ChatMessagesExport implements FromQuery, ShouldAutoSize, WithEvents, WithHeadings, WithMapping, WithStyles
 {
     use Exportable;
 
     protected $businessId;
+
     protected $startDate;
+
     protected $endDate;
+
     protected $messages;
 
     public function __construct($businessId = null, $startDate = null, $endDate = null)
     {
         $this->businessId = $businessId;
-        $this->startDate  = $startDate;
-        $this->endDate    = $endDate;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
     public function query()
@@ -64,7 +67,7 @@ class ChatMessagesExport implements FromQuery, WithHeadings, WithMapping, WithSt
     public function map($message): array
     {
         // generate full URL (pastikan sudah php artisan storage:link)
-        $url = $message->image_path ? asset('storage/' . $message->image_path) : '';
+        $url = $message->image_path ? asset('storage/'.$message->image_path) : '';
 
         return [
             $message->chat->business->name ?? '-',
@@ -95,9 +98,9 @@ class ChatMessagesExport implements FromQuery, WithHeadings, WithMapping, WithSt
         return [
             AfterSheet::class => function (AfterSheet $event) {
                 foreach ($this->messages as $index => $msg) {
-                    if (!empty($msg->image_path)) {
-                        $url = asset('storage/' . $msg->image_path);
-                        $cell = 'F' . ($index + 2);
+                    if (! empty($msg->image_path)) {
+                        $url = asset('storage/'.$msg->image_path);
+                        $cell = 'F'.($index + 2);
 
                         // set cell jadi hyperlink
                         $event->sheet->getDelegate()->getCell($cell)->getHyperlink()->setUrl($url);

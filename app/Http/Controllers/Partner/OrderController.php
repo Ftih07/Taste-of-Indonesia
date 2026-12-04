@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Partner;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Order;
 use App\Models\ProductOption;
 use Illuminate\Support\Facades\Auth;
@@ -42,7 +41,7 @@ class OrderController extends Controller
 
         if ($productName = request('product')) {
             $ordersQuery->whereHas('items.product', function ($q) use ($productName) {
-                $q->where('name', 'like', '%' . $productName . '%');
+                $q->where('name', 'like', '%'.$productName.'%');
             });
         }
 
@@ -61,12 +60,12 @@ class OrderController extends Controller
                 foreach ($options as $group) {
                     $groupItems = [];
 
-                    if (!empty($group['selected']) && is_array($group['selected'])) {
+                    if (! empty($group['selected']) && is_array($group['selected'])) {
                         foreach ($group['selected'] as $selected) {
                             $option = ProductOption::find($selected['id']);
                             if ($option) {
                                 $groupItems[] = [
-                                    'name'  => $option->name,
+                                    'name' => $option->name,
                                     'price' => $selected['price'] ?? $option->price,
                                 ];
                             }
@@ -106,12 +105,12 @@ class OrderController extends Controller
             foreach ($options as $group) {
                 $groupItems = [];
 
-                if (!empty($group['selected']) && is_array($group['selected'])) {
+                if (! empty($group['selected']) && is_array($group['selected'])) {
                     foreach ($group['selected'] as $selected) {
                         $option = ProductOption::find($selected['id']);
                         if ($option) {
                             $groupItems[] = [
-                                'name'  => $option->name,
+                                'name' => $option->name,
                                 'price' => $selected['price'] ?? $option->price,
                             ];
                         }

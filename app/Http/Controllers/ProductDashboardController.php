@@ -3,12 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Activity;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductOptionGroup;
-use App\Models\ProductOption;
-use App\Models\ProductCategory;
-use App\Models\Business;
-use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -24,7 +21,7 @@ class ProductDashboardController extends Controller
 
         // Filter by name
         if ($request->filled('name')) {
-            $query->where('name', 'like', '%' . $request->name . '%');
+            $query->where('name', 'like', '%'.$request->name.'%');
         }
 
         // Filter by category
@@ -76,14 +73,14 @@ class ProductDashboardController extends Controller
             return response()->json(['success' => false, 'message' => 'Bisnis belum disetujui'], 403);
         }
 
-        $product->is_sell = !$product->is_sell;
+        $product->is_sell = ! $product->is_sell;
         $product->save();
 
         Activity::create([
             'business_id' => $business->id,
             'type' => 'product',
             'title' => $product->is_sell ? 'Product Enabled' : 'Product Disabled',
-            'description' => "{$product->name} has been " . ($product->is_sell ? 'enabled for selling' : 'disabled'),
+            'description' => "{$product->name} has been ".($product->is_sell ? 'enabled for selling' : 'disabled'),
         ]);
 
         return response()->json(['success' => true, 'is_sell' => $product->is_sell]);
@@ -206,7 +203,6 @@ class ProductDashboardController extends Controller
         return redirect()->route('dashboard.product')->with('success', 'Product updated successfully.');
     }
 
-
     public function destroy($id)
     {
         $product = Product::findOrFail($id);
@@ -263,6 +259,7 @@ class ProductDashboardController extends Controller
     {
         $group = ProductOptionGroup::findOrFail($id);
         $group->delete();
+
         return back()->with('success', 'Option group deleted.');
     }
 
@@ -292,7 +289,7 @@ class ProductDashboardController extends Controller
 
         // Simpan atau update option yang dikirim
         foreach ($request->options as $option) {
-            if (!empty($option['id'])) {
+            if (! empty($option['id'])) {
                 // Update option yang sudah ada
                 $group->options()->where('id', $option['id'])->update([
                     'name' => $option['name'],
@@ -307,7 +304,7 @@ class ProductDashboardController extends Controller
             }
         }
 
-        return redirect()->to(route('dashboard.product') . '#option-groups')
+        return redirect()->to(route('dashboard.product').'#option-groups')
             ->with('success', 'Option group updated.');
     }
 
@@ -329,6 +326,7 @@ class ProductDashboardController extends Controller
     {
         $category = Category::findOrFail($id);
         $category->delete();
+
         return back()->with('success', 'Category deleted.');
     }
 

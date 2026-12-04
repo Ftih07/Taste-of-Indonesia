@@ -25,12 +25,12 @@ class AuthController extends Controller
             ->orWhere('name', $request->username)
             ->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if (! $user || ! Hash::check($request->password, $user->password)) {
             return back()->withErrors(['error' => 'Username atau password salah.'])->withInput();
         }
 
         // Cek role partner
-        if (!$user->roles()->where('name', 'partner')->exists()) {
+        if (! $user->roles()->where('name', 'partner')->exists()) {
             return back()->withErrors(['error' => 'Anda tidak memiliki akses partner.']);
         }
 

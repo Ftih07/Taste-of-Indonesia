@@ -12,9 +12,9 @@ class GoogleMapsScraper
     public function scrapeFromUrl(string $mapsUrl): ?ReviewScrapper
     {
         try {
-            $tempFile = storage_path('app/temp/scraper_' . Str::random(10) . '.js');
+            $tempFile = storage_path('app/temp/scraper_'.Str::random(10).'.js');
 
-            if (!is_dir(storage_path('app/temp'))) {
+            if (! is_dir(storage_path('app/temp'))) {
                 mkdir(storage_path('app/temp'), 0755, true);
             }
 
@@ -22,11 +22,12 @@ class GoogleMapsScraper
             file_put_contents($tempFile, $this->getScraperScript($mapsUrl));
 
             // Execute the Node.js script
-            $result = Process::run('node ' . $tempFile);
+            $result = Process::run('node '.$tempFile);
 
             if ($result->failed()) {
-                Log::error('Scraper script failed: ' . $result->errorOutput());
+                Log::error('Scraper script failed: '.$result->errorOutput());
                 unlink($tempFile);
+
                 return null;
             }
 
@@ -39,8 +40,9 @@ class GoogleMapsScraper
             // Clean up temp file
             unlink($tempFile);
 
-            if (!$scrapedData || empty($scrapedData['name'])) {
+            if (! $scrapedData || empty($scrapedData['name'])) {
                 Log::error('No valid data scraped or missing name field');
+
                 return null;
             }
 
@@ -56,7 +58,8 @@ class GoogleMapsScraper
                 'additional_data' => json_encode($scrapedData['additionalData'] ?? []),
             ]);
         } catch (\Exception $e) {
-            Log::error('Google Maps scraping error: ' . $e->getMessage());
+            Log::error('Google Maps scraping error: '.$e->getMessage());
+
             return null;
         }
     }
@@ -276,4 +279,3 @@ const puppeteer = require('puppeteer');
 JS;
     }
 }
-

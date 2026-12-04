@@ -1,35 +1,31 @@
 <?php
 
+use App\Exports\BusinessesExport;
 use App\Http\Controllers\Api\ReviewScrapperController;
-use Illuminate\Http\Request;
-
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\BusinessClaimController;
 use App\Http\Controllers\BusinessController;
+use App\Http\Controllers\BusinessExportController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\Dashboard\TestimonialController;
+use App\Http\Controllers\DashboardBusinessController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventsController;
-use App\Http\Controllers\MenuController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\QrLinkDownloadController;
 use App\Http\Controllers\TestimonialAuthController;
-use App\Exports\BusinessesExport;
-use App\Http\Controllers\BusinessClaimController;
-use App\Http\Controllers\BusinessExportController;
-use App\Http\Controllers\DashboardController;
-use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Middleware\CheckRole;
-use App\Http\Controllers\DashboardBusinessController;
-
-use App\Http\Controllers\CartController;
-use App\Http\Controllers\CheckoutController;
-
-use App\Http\Controllers\Auth\GoogleController;
-use App\Http\Controllers\Dashboard\TestimonialController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Maatwebsite\Excel\Facades\Excel;
 
 Route::get('auth/google', [GoogleController::class, 'redirectToGoogle'])->name('google.redirect');
 Route::get('auth/google/callback', [GoogleController::class, 'handleGoogleCallback']);
 
-Route::middleware(['auth', CheckRole::class . ':admin,superadmin'])->group(function () {
-    Route::get('/admin/dashboard', fn() => view('admin.dashboard'));
+Route::middleware(['auth', CheckRole::class.':admin,superadmin'])->group(function () {
+    Route::get('/admin/dashboard', fn () => view('admin.dashboard'));
 });
 
 Route::get('/dashboard', [DashboardController::class, 'dashboard'])->middleware(['auth', 'token.expired', 'check.role:seller'])->name('dashboard');
@@ -122,7 +118,6 @@ Route::middleware(['auth', 'check.role:partner'])->group(function () {
         ->name('chat.partner');
 });
 
-
 // Untuk customer
 Route::middleware(['auth', 'check.role:customer'])->group(function () {
     Route::post('/testimonial/{testimonial}/like', [TestimonialController::class, 'like'])->name('testimonial.like');
@@ -148,11 +143,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/notifications/{notification}', [\App\Http\Controllers\NotificationController::class, 'destroy'])->name('notifications.destroy');
 });
 
-
 // Import the controller class that will handle these routes.
 // This line ensures that Laravel knows where to find the `ProsperityExpoRegistrationController`.
 use App\Http\Controllers\ProsperityExpoRegistrationController;
-
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
@@ -219,7 +212,6 @@ Route::get('/profile/edit', [TestimonialAuthController::class, 'editProfile'])
 
 Route::post('/profile/update', [TestimonialAuthController::class, 'updateProfile'])
     ->name('testimonial.profile.update');
-
 
 Route::get('/news', [NewsController::class, 'index'])->name('news.index');
 

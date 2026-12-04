@@ -20,8 +20,8 @@ class TrackTraffic
      * Handle an incoming request.
      * This method is executed for every HTTP request that passes through this middleware.
      *
-     * @param  \Illuminate\Http\Request  $request The incoming HTTP request.
-     * @param  \Closure  $next The next middleware or the request handler in the application's pipeline.
+     * @param  \Illuminate\Http\Request  $request  The incoming HTTP request.
+     * @param  \Closure  $next  The next middleware or the request handler in the application's pipeline.
      * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
      */
     public function handle(Request $request, Closure $next)

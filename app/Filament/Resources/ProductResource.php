@@ -3,15 +3,12 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProductResource\Pages;
-use App\Filament\Resources\ProductResource\RelationManagers;
 use App\Models\Product;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class ProductResource extends Resource
 {
@@ -24,6 +21,7 @@ class ProductResource extends Resource
     }
 
     protected static ?string $navigationGroup = 'Business Operations';
+
     protected static ?int $navigationSort = 2;
 
     // Defines the navigation icon for the Filament admin panel
@@ -31,9 +29,6 @@ class ProductResource extends Resource
 
     /**
      * Defines the form schema for creating or editing a product.
-     *
-     * @param Form $form
-     * @return Form
      */
     public static function form(Form $form): Form
     {
@@ -104,9 +99,6 @@ class ProductResource extends Resource
 
     /**
      * Defines the table schema for displaying products.
-     *
-     * @param Table $table
-     * @return Table
      */
     public static function table(Table $table): Table
     {
@@ -223,8 +215,6 @@ class ProductResource extends Resource
                             }
                         }),
 
-
-
                     // 🔄 Bulk update status "is_sell"
                     Tables\Actions\BulkAction::make('setSellStatus')
                         ->label('Update Selling Status')
@@ -266,8 +256,6 @@ class ProductResource extends Resource
 
     /**
      * Defines relationships for the resource.
-     *
-     * @return array
      */
     public static function getRelations(): array
     {
@@ -278,8 +266,6 @@ class ProductResource extends Resource
 
     /**
      * Defines the pages available for the resource.
-     *
-     * @return array
      */
     public static function getPages(): array
     {

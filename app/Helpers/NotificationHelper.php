@@ -1,5 +1,7 @@
 <?php
+
 // app/Helpers/NotificationHelper.php
+
 namespace App\Helpers;
 
 use App\Models\Notification;

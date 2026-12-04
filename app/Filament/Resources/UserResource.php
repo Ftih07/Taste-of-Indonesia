@@ -4,19 +4,20 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\User;
-use Filament\Forms;
-use Filament\Tables;
-use Filament\Resources\Resource;
-use Filament\Tables\Table;
-use Filament\Tables\Actions\Action;
 use App\Services\ChatService;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Actions\Action;
+use Filament\Tables\Table;
 
 class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-user-group';
+
     protected static ?string $navigationGroup = 'User Management';
+
     protected static ?string $navigationLabel = 'Users';
 
     public static function getNavigationBadge(): ?string
@@ -59,8 +60,7 @@ class UserResource extends Resource
                     ->color('success')
                     ->requiresConfirmation()
                     ->visible(
-                        fn(User $record) =>
-                        $record->hasRole('customer') &&
+                        fn (User $record) => $record->hasRole('customer') &&
                             ! $record->hasRole('seller') &&
                             ! $record->hasRole('partner')
                     )
@@ -75,7 +75,7 @@ class UserResource extends Resource
                         ChatService::sendMessage(
                             $chat->id,
                             $superadminId,
-                            "Selamat! Kamu sudah di-assign sebagai partner. Silakan cek dashboard kamu.",
+                            'Selamat! Kamu sudah di-assign sebagai partner. Silakan cek dashboard kamu.',
                             'system'
                         );
                     }),
@@ -85,7 +85,7 @@ class UserResource extends Resource
                     ->icon('heroicon-o-user-minus')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->visible(fn(User $record) => $record->hasRole('partner'))
+                    ->visible(fn (User $record) => $record->hasRole('partner'))
                     ->action(function (User $record) {
                         $record->removeRole('partner');
                         $record->addRole('customer'); // opsional

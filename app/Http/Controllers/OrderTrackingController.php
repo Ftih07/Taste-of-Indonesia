@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Activity;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use App\Models\Order;
 use App\Models\ProductOption;
 use App\Models\Testimonial;
 use App\Models\TestimonialImage;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class OrderTrackingController extends Controller
 {
@@ -86,12 +86,12 @@ class OrderTrackingController extends Controller
             foreach ($options as $group) {
                 $groupItems = [];
 
-                if (!empty($group['selected']) && is_array($group['selected'])) {
+                if (! empty($group['selected']) && is_array($group['selected'])) {
                     foreach ($group['selected'] as $selected) {
                         $option = ProductOption::find($selected['id']);
                         if ($option) {
                             $groupItems[] = [
-                                'name'  => $option->name,
+                                'name' => $option->name,
                                 'price' => $selected['price'] ?? $option->price,
                             ];
                         }
@@ -147,8 +147,8 @@ class OrderTrackingController extends Controller
 
         Activity::create([
             'business_id' => $request->business_id,
-            'type'        => 'testimonial',
-            'title'       => 'New Verified Review',
+            'type' => 'testimonial',
+            'title' => 'New Verified Review',
             'description' => "{$request->user()->name} reviewed order #{$order->order_number} with rating {$request->rating}.",
         ]);
 

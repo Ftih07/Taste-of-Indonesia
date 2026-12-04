@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\NewsResource\Pages;
 
-use Filament\Resources\Pages\ViewRecord; // Imports the base class for viewing a single record
-use App\Filament\Resources\NewsResource; // Import the main NewsResource class
+use App\Filament\Resources\NewsResource; // Imports the base class for viewing a single record
+use Filament\Resources\Pages\ViewRecord; // Import the main NewsResource class
 
 // This class defines the "View News Article" page in the Filament admin panel.
 // Its primary purpose is to display a single news article's details (like its title, content, and image)

@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\NotificationHelper;
 use App\Models\Business;
 use App\Models\BusinessClaim;
-use Illuminate\Http\Request;
-use App\Helpers\NotificationHelper; // tambahkan di atas
+use Illuminate\Http\Request; // tambahkan di atas
 
 class BusinessClaimController extends Controller
 {

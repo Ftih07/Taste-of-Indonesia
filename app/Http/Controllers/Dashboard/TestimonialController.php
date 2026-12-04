@@ -2,19 +2,18 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\Testimonial;
 use App\Helpers\NotificationHelper;
+use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Models\Business;
+use App\Models\Testimonial;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class TestimonialController extends Controller
 {
-
     use AuthorizesRequests;
 
     public function index()
@@ -22,7 +21,7 @@ class TestimonialController extends Controller
         $user = auth()->user();
         $business = $user->business;
 
-        if (!$business) {
+        if (! $business) {
             return redirect()->route('dashboard')->with('error', 'Business not found.');
         }
 
@@ -47,8 +46,8 @@ class TestimonialController extends Controller
 
         Activity::create([
             'business_id' => $testimonial->business_id,
-            'type'        => 'testimonial',
-            'title'       => 'Replied to Testimonial',
+            'type' => 'testimonial',
+            'title' => 'Replied to Testimonial',
             'description' => "{$user->name} replied to {$testimonial->name}'s testimonial.",
         ]);
 
@@ -57,7 +56,7 @@ class TestimonialController extends Controller
             $testimonial->user_id,
             'Response from business owner',
             'Your testimonial has been replied to by the business owner. Click to view the details.',
-            url('/business/' . $testimonial->business->slug) // atau route detail testimoni jika ada
+            url('/business/'.$testimonial->business->slug) // atau route detail testimoni jika ada
         );
 
         return back()->with('success', 'Reply sent successfully and notification has been sent to the user.');
@@ -79,8 +78,8 @@ class TestimonialController extends Controller
 
         Activity::create([
             'business_id' => $testimonial->business_id,
-            'type'        => 'testimonial',
-            'title'       => 'Testimonial Liked',
+            'type' => 'testimonial',
+            'title' => 'Testimonial Liked',
             'description' => "{$user->name} liked testimonial from {$testimonial->name}.",
         ]);
 
@@ -89,8 +88,8 @@ class TestimonialController extends Controller
             NotificationHelper::send(
                 $testimonial->user_id,
                 'Your comment is liked',
-                $user->name . ' likes your comment/testimonial.',
-                url('/business/' . $testimonial->business->slug) // atau link detail testimoni
+                $user->name.' likes your comment/testimonial.',
+                url('/business/'.$testimonial->business->slug) // atau link detail testimoni
             );
         }
 
@@ -100,7 +99,7 @@ class TestimonialController extends Controller
     // TestimonialController.php (dashboard namespace atau pindah ke general namespace jika untuk frontend user)
     public function store(Request $request, $slug)
     {
-        if (!auth()->check()) {
+        if (! auth()->check()) {
             return redirect()->route('login')->with('error', 'You must login to submit a testimonial.');
         }
 
@@ -113,8 +112,8 @@ class TestimonialController extends Controller
 
         Activity::create([
             'business_id' => $business->id,
-            'type'        => 'testimonial',
-            'title'       => 'New Testimonial',
+            'type' => 'testimonial',
+            'title' => 'New Testimonial',
             'description' => "{$request->user()->name} added a testimonial with rating {$request->rating}.",
         ]);
 
@@ -147,8 +146,8 @@ class TestimonialController extends Controller
 
         Activity::create([
             'business_id' => $testimonial->business_id,
-            'type'        => 'testimonial',
-            'title'       => 'Testimonial Updated',
+            'type' => 'testimonial',
+            'title' => 'Testimonial Updated',
             'description' => "{$testimonial->name} updated their testimonial (rating: {$request->rating}).",
         ]);
 
@@ -162,8 +161,8 @@ class TestimonialController extends Controller
 
         Activity::create([
             'business_id' => $testimonial->business_id,
-            'type'        => 'testimonial',
-            'title'       => 'Testimonial Deleted',
+            'type' => 'testimonial',
+            'title' => 'Testimonial Deleted',
             'description' => "{$testimonial->name}'s testimonial was removed.",
         ]);
 

@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\GalleryResource\Pages;
 
-use Filament\Resources\Pages\ViewRecord; // Imports the base class for viewing a single record
-use App\Filament\Resources\GalleryResource; // Import the main GalleryResource class (correcting the previous comment)
+use App\Filament\Resources\GalleryResource; // Imports the base class for viewing a single record
+use Filament\Resources\Pages\ViewRecord; // Import the main GalleryResource class (correcting the previous comment)
 
 // This class defines the "View Gallery Item" page in the Filament admin panel.
 // Its primary purpose is to display a single gallery item's details (like an image and its title)

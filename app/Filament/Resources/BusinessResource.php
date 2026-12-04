@@ -6,24 +6,22 @@ use App\Filament\Resources\BusinessResource\Pages;
 use App\Filament\Resources\BusinessResource\RelationManagers;
 use App\Http\Controllers\StickerController; // Unused import: StickerController is not directly used in this Filament Resource.
 use App\Models\Business;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Resources\Resource;
-use Filament\Tables;
-use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope; // Unused import: SoftDeletingScope is not directly applied in the table query here.
-use Filament\Tables\Filters\SelectFilter;
-use Barryvdh\DomPDF\Facade\Pdf; // Unused import: Pdf facade is not directly used for PDF generation within this class.
-use Filament\Tables\Actions\Action;
-use Filament\Tables\Filters\TrashedFilter;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Tabs;
 use Filament\Forms\Components\Tabs\Tab;
-use Filament\Tables\Filters\Filter;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\MultiSelect;
+use Filament\Forms\Form; // Unused import: SoftDeletingScope is not directly applied in the table query here.
 use Filament\Notifications\Notification;
-use Filament\Forms\Components\Select;
+use Filament\Resources\Resource; // Unused import: Pdf facade is not directly used for PDF generation within this class.
+use Filament\Tables;
+use Filament\Tables\Actions\Action;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 /**
  * BusinessResource
@@ -40,8 +38,6 @@ class BusinessResource extends Resource
      * The Eloquent model associated with this resource.
      *
      * This property tells Filament which database model this resource will manage.
-     *
-     * @var string|null
      */
     protected static ?string $model = Business::class;
 
@@ -63,8 +59,6 @@ class BusinessResource extends Resource
      * The navigation group for this resource.
      * Resources within the same group will be displayed together in the navigation
      * sidebar, helping to organize the admin panel.
-     *
-     * @var string|null
      */
     protected static ?string $navigationGroup = 'Business Operations';
 
@@ -72,8 +66,6 @@ class BusinessResource extends Resource
      * The sort order for this resource in the navigation.
      * Lower numbers appear higher in the navigation menu, allowing for custom ordering
      * of resources in the sidebar.
-     *
-     * @var int|null
      */
     protected static ?int $navigationSort = 2;
 
@@ -81,8 +73,6 @@ class BusinessResource extends Resource
      * The navigation icon for the resource.
      * Uses a Heroicons icon to visually represent the Business resource in the sidebar.
      * You can find available icons at https://heroicons.com.
-     *
-     * @var string|null
      */
     protected static ?string $navigationIcon = 'heroicon-o-building-office';
 
@@ -93,7 +83,7 @@ class BusinessResource extends Resource
      * validation rules, relationships) that users will interact with when adding
      * or modifying business information. It uses Filament's Form Builder.
      *
-     * @param Form $form The form instance to configure.
+     * @param  Form  $form  The form instance to configure.
      * @return Form The configured form instance with defined fields.
      */
     public static function form(Form $form): Form
@@ -151,7 +141,7 @@ class BusinessResource extends Resource
 
                                         Forms\Components\TextInput::make('is_open')
                                             ->label('Current Status')
-                                            ->default(fn($record) => $record?->is_open ? 'Open' : 'Closed')
+                                            ->default(fn ($record) => $record?->is_open ? 'Open' : 'Closed')
                                             ->disabled(),
 
                                         // Multi-select field for 'Food Categories', related to 'food_categories'.
@@ -307,7 +297,7 @@ class BusinessResource extends Resource
                                         Forms\Components\KeyValue::make('open_hours')
                                             ->label('Business Hours')
                                             ->keyLabel('Day') // Label for the key column (e.g., "Monday").
-                                            ->valueLabel('Hours') // Label for the value column (e.g., "9:00 AM - 6:00 PM").
+                                            ->valueLabel('Hours'), // Label for the value column (e.g., "9:00 AM - 6:00 PM").
                                     ]),
 
                                 // Section for 'Services'.
@@ -365,23 +355,24 @@ class BusinessResource extends Resource
                                             ->label('QR Code Preview')
                                             ->content(function ($record) {
                                                 // Checks if a QR code is assigned and has a path.
-                                                if (!$record || !$record->qrLink || !$record->qrLink->qr_path) {
+                                                if (! $record || ! $record->qrLink || ! $record->qrLink->qr_path) {
                                                     // Displays a message if no QR code is assigned.
                                                     return new \Illuminate\Support\HtmlString(
                                                         '<div class="text-center p-4 border border-gray-300 rounded-lg bg-gray-50">'
-                                                            . '<p class="text-gray-500">No QR Code Assigned</p>'
-                                                            . '</div>'
+                                                            .'<p class="text-gray-500">No QR Code Assigned</p>'
+                                                            .'</div>'
                                                     );
                                                 }
 
                                                 // Generates the full URL for the QR code image.
-                                                $url = asset('storage/' . $record->qrLink->qr_path);
+                                                $url = asset('storage/'.$record->qrLink->qr_path);
+
                                                 // Displays the QR code image and its URL.
                                                 return new \Illuminate\Support\HtmlString(
                                                     '<div class="text-center p-4 border border-gray-300 rounded-lg">'
-                                                        . '<img src="' . $url . '" style="width:150px; height:150px; margin: 0 auto;" class="rounded" />'
-                                                        . '<p class="text-sm text-gray-600 mt-2">' . $url . '</p>'
-                                                        . '</div>'
+                                                        .'<img src="'.$url.'" style="width:150px; height:150px; margin: 0 auto;" class="rounded" />'
+                                                        .'<p class="text-sm text-gray-600 mt-2">'.$url.'</p>'
+                                                        .'</div>'
                                                 );
                                             })
                                             ->reactive(), // Updates when `qr_link_id` changes.
@@ -539,7 +530,6 @@ class BusinessResource extends Resource
                     ->columnSpanFull() // Makes the tabs span the full width of the form.
                     ->persistTabInQueryString(), // Retains the active tab across page loads via URL query string.
 
-
                 Forms\Components\Tabs::make('Business Product Management')
                     ->tabs([
                         // Tab Kategori
@@ -550,12 +540,12 @@ class BusinessResource extends Resource
                                         Forms\Components\Repeater::make('categories')
                                             ->relationship('categories') // relasi business -> categories
                                             ->collapsed() // default tertutup
-                                            ->itemLabel(fn(array $state): string => $state['name'] ?? 'New Category')
+                                            ->itemLabel(fn (array $state): string => $state['name'] ?? 'New Category')
                                             ->schema([
                                                 Forms\Components\TextInput::make('name')
                                                     ->required()
                                                     ->label('Category Name'),
-                                            ])
+                                            ]),
                                     ]),
                             ]),
 
@@ -578,21 +568,21 @@ class BusinessResource extends Resource
                                             ->label('Flat Rate (AUD)')
                                             ->numeric()
                                             ->prefix('$')
-                                            ->visible(fn($get) => in_array($get('shipping_type'), ['flat', 'flat_plus_per_km']))
+                                            ->visible(fn ($get) => in_array($get('shipping_type'), ['flat', 'flat_plus_per_km']))
                                             ->default(0),
 
                                         Forms\Components\TextInput::make('per_km_rate')
                                             ->label('Rate per Unit Distance (AUD)')
                                             ->numeric()
                                             ->prefix('$')
-                                            ->visible(fn($get) => in_array($get('shipping_type'), ['per_km', 'flat_plus_per_km']))
+                                            ->visible(fn ($get) => in_array($get('shipping_type'), ['per_km', 'flat_plus_per_km']))
                                             ->default(0),
 
                                         Forms\Components\TextInput::make('per_km_unit')
                                             ->label('Distance Unit (km)')
                                             ->numeric()
                                             ->minValue(1)
-                                            ->visible(fn($get) => in_array($get('shipping_type'), ['per_km', 'flat_plus_per_km']))
+                                            ->visible(fn ($get) => in_array($get('shipping_type'), ['per_km', 'flat_plus_per_km']))
                                             ->default(1)
                                             ->helperText('Contoh: isi 2 berarti tiap 2 km akan dihitung 1 unit ongkir'),
 
@@ -602,7 +592,7 @@ class BusinessResource extends Resource
                                             ->prefix('$')
                                             ->helperText('Leave empty or 0 to disable weight-based pricing'),
                                     ])
-                                    ->columns(2)
+                                    ->columns(2),
                             ]),
 
                         Forms\Components\Tabs\Tab::make('Delivery Setting')
@@ -627,11 +617,11 @@ class BusinessResource extends Resource
                                     ->relationship(
                                         name: 'pickupLocations',
                                         titleAttribute: 'name',
-                                        modifyQueryUsing: fn($query) => $query->where('is_virtual', false)
+                                        modifyQueryUsing: fn ($query) => $query->where('is_virtual', false)
                                     )
                                     ->preload()
                                     ->searchable()
-                                    ->hidden(fn($get) => ! $get('is_virtual')),
+                                    ->hidden(fn ($get) => ! $get('is_virtual')),
 
                             ]),
 
@@ -645,7 +635,7 @@ class BusinessResource extends Resource
      * Defines the table structure for displaying business records.
      * This method configures all columns, actions, filters, and other table behaviors.
      *
-     * @param Table $table The table instance provided by Filament.
+     * @param  Table  $table  The table instance provided by Filament.
      * @return Table The configured table instance.
      */
     public static function table(Table $table): Table
@@ -655,10 +645,10 @@ class BusinessResource extends Resource
                 Tables\Columns\BadgeColumn::make('is_open')
                     ->label('Current Status')
                     ->colors([
-                        'success' => fn($state) => $state === true,
-                        'danger' => fn($state) => $state === false,
+                        'success' => fn ($state) => $state === true,
+                        'danger' => fn ($state) => $state === false,
                     ])
-                    ->formatStateUsing(fn($state) => $state ? 'Open' : 'Closed'),
+                    ->formatStateUsing(fn ($state) => $state ? 'Open' : 'Closed'),
 
                 Tables\Columns\BadgeColumn::make('orders_status')
                     ->label('Orders Status')
@@ -674,7 +664,7 @@ class BusinessResource extends Resource
                         'heroicon-o-check-circle' => 'approved',
                         'heroicon-o-x-circle' => 'rejected',
                     ])
-                    ->formatStateUsing(fn(string $state): string => ucfirst(str_replace('_', ' ', $state))),
+                    ->formatStateUsing(fn (string $state): string => ucfirst(str_replace('_', ' ', $state))),
                 // Displays the business ID.
                 Tables\Columns\TextColumn::make('id')
                     ->label('ID')
@@ -694,7 +684,7 @@ class BusinessResource extends Resource
                 Tables\Columns\TextColumn::make('owner.name')
                     ->label('Pemilik')
                     ->default('-')
-                    ->formatStateUsing(fn($state, $record) => $record->owner ? $record->owner->name : 'Belum diklaim')
+                    ->formatStateUsing(fn ($state, $record) => $record->owner ? $record->owner->name : 'Belum diklaim')
                     ->sortable(),
 
                 // Displays the business logo.
@@ -727,7 +717,7 @@ class BusinessResource extends Resource
                         }
 
                         // Implode parts with ' • ' separator, or show 'No additional info' if empty.
-                        return !empty($parts) ? implode(' • ', $parts) : 'No additional info';
+                        return ! empty($parts) ? implode(' • ', $parts) : 'No additional info';
                     }),
 
                 // Displays the business location (City, Country).
@@ -739,6 +729,7 @@ class BusinessResource extends Resource
                         $location = collect([$record->city, $record->country])
                             ->filter() // Remove empty strings or nulls
                             ->implode(', '); // Join with comma and space
+
                         return $location ?: 'No Location'; // Show 'No Location' if both are empty
                     })
                     ->icon('heroicon-o-map-pin') // Adds a map pin icon next to the location
@@ -762,7 +753,7 @@ class BusinessResource extends Resource
                     ->label('Services') // Column header label
                     ->badge() // Renders service(s) as a badge
                     // Dynamically sets badge color based on service types.
-                    ->color(fn($state) => match (true) {
+                    ->color(fn ($state) => match (true) {
                         // If both Delivery and Dine In are present.
                         str_contains($state, 'Delivery') && str_contains($state, 'Dine In') => 'success',
                         // If only Delivery is present.
@@ -776,6 +767,7 @@ class BusinessResource extends Resource
                         if (is_array($state)) {
                             return implode(', ', $state); // Joins array elements with comma and space.
                         }
+
                         return $state ?? 'No Services'; // Returns state or 'No Services' if null.
                     }),
 
@@ -788,9 +780,9 @@ class BusinessResource extends Resource
                     ->trueColor('success') // Color for true (green)
                     ->falseColor('gray') // Color for false (gray)
                     // Tooltip text changes based on QR code assignment.
-                    ->tooltip(fn($record) => $record->qrLink ? 'QR Code Assigned' : 'No QR Code')
+                    ->tooltip(fn ($record) => $record->qrLink ? 'QR Code Assigned' : 'No QR Code')
                     // Determines the boolean state based on the presence of qrLink relationship.
-                    ->state(fn($record) => (bool) $record->qrLink),
+                    ->state(fn ($record) => (bool) $record->qrLink),
 
                 // Displays the count of contact methods.
                 Tables\Columns\TextColumn::make('contact_count')
@@ -800,12 +792,13 @@ class BusinessResource extends Resource
                         // Ensure 'contact' is treated as an array.
                         $contacts = is_array($record->contact) ? $record->contact : [];
                         $count = count($contacts); // Get the count of contact methods.
+
                         // Returns count with proper pluralization, or 'No contact'.
-                        return $count > 0 ? $count . ' method' . ($count > 1 ? 's' : '') : 'No contact';
+                        return $count > 0 ? $count.' method'.($count > 1 ? 's' : '') : 'No contact';
                     })
                     ->icon('heroicon-o-phone') // Adds a phone icon
                     // Sets color based on whether contacts exist.
-                    ->color(fn($state) => str_contains($state, 'No contact') ? 'gray' : 'success'),
+                    ->color(fn ($state) => str_contains($state, 'No contact') ? 'gray' : 'success'),
 
                 // Displays the count of social media platforms.
                 Tables\Columns\TextColumn::make('social_count')
@@ -815,12 +808,13 @@ class BusinessResource extends Resource
                         // Ensure 'media_social' is treated as an array.
                         $socials = is_array($record->media_social) ? $record->media_social : [];
                         $count = count($socials); // Get the count.
+
                         // Returns count with proper pluralization, or 'None'.
-                        return $count > 0 ? $count . ' platform' . ($count > 1 ? 's' : '') : 'None';
+                        return $count > 0 ? $count.' platform'.($count > 1 ? 's' : '') : 'None';
                     })
                     ->icon('heroicon-o-share') // Adds a share icon
                     // Sets color based on whether social media links exist.
-                    ->color(fn($state) => str_contains($state, 'None') ? 'gray' : 'info'),
+                    ->color(fn ($state) => str_contains($state, 'None') ? 'gray' : 'info'),
 
                 // Displays the count of products associated with the business.
                 Tables\Columns\TextColumn::make('products_count')
@@ -835,7 +829,7 @@ class BusinessResource extends Resource
                     ->label('Status') // Column header label
                     ->badge() // Renders the status as a badge
                     // Dynamically sets badge color based on completeness status.
-                    ->color(fn($state) => match ($state) {
+                    ->color(fn ($state) => match ($state) {
                         'Complete' => 'success', // Green for complete
                         'Good' => 'info',       // Blue for good
                         'Incomplete' => 'warning', // Yellow/Orange for incomplete
@@ -857,8 +851,7 @@ class BusinessResource extends Resource
                     ->sortable() // Allows sorting by last updated date
                     ->since() // Also displays relative time (e.g., "2 hours ago")
                     ->tooltip(
-                        fn(Business $record): string =>
-                        'Updated: ' . $record->updated_at->format('l, F d, Y \a\t ga') // Tooltip with full formatted date and time
+                        fn (Business $record): string => 'Updated: '.$record->updated_at->format('l, F d, Y \a\t ga') // Tooltip with full formatted date and time
                     )
                     ->toggleable(isToggledHiddenByDefault: true), // Hidden by default, can be toggled visible.
 
@@ -954,21 +947,21 @@ class BusinessResource extends Resource
                 Filter::make('has_location')
                     ->label('Has Location Info') // Filter label
                     // Query to filter records where both 'city' and 'country' are not null.
-                    ->query(fn($query) => $query->whereNotNull('city')->whereNotNull('country'))
+                    ->query(fn ($query) => $query->whereNotNull('city')->whereNotNull('country'))
                     ->toggle(), // Renders as a toggle switch
 
                 // Filter to show businesses that have a QR code assigned.
                 Filter::make('has_qr_code')
                     ->label('Has QR Code') // Filter label
                     // Query to filter records where 'qr_link_id' is not null.
-                    ->query(fn($query) => $query->whereNotNull('qr_link_id'))
+                    ->query(fn ($query) => $query->whereNotNull('qr_link_id'))
                     ->toggle(), // Renders as a toggle switch
 
                 // Filter to show businesses that have associated products.
                 Filter::make('has_products')
                     ->label('Has Products') // Filter label
                     // Query to filter records that have at least one product.
-                    ->query(fn($query) => $query->has('products'))
+                    ->query(fn ($query) => $query->has('products'))
                     ->toggle(), // Renders as a toggle switch
 
                 // Filter for business profile completeness status.
@@ -988,7 +981,9 @@ class BusinessResource extends Resource
                     // Custom query logic for filtering by completeness status.
                     ->query(function ($query, array $data) {
                         // If no value is selected, return the original query.
-                        if (!isset($data['value']) || !$data['value']) return $query;
+                        if (! isset($data['value']) || ! $data['value']) {
+                            return $query;
+                        }
 
                         // Retrieve all records first, then filter them by the calculated completeness status.
                         // This approach is necessary because 'completeness_status' is a computed attribute,
@@ -1015,9 +1010,9 @@ class BusinessResource extends Resource
                     ->query(function ($query, array $data) {
                         return $query
                             // Apply 'whereDate' condition if 'created_from' is provided.
-                            ->when($data['created_from'], fn($q) => $q->whereDate('created_at', '>=', $data['created_from']))
+                            ->when($data['created_from'], fn ($q) => $q->whereDate('created_at', '>=', $data['created_from']))
                             // Apply 'whereDate' condition if 'created_until' is provided.
-                            ->when($data['created_until'], fn($q) => $q->whereDate('created_at', '<=', $data['created_until']));
+                            ->when($data['created_until'], fn ($q) => $q->whereDate('created_at', '<=', $data['created_until']));
                     }),
             ])
             ->actions([
@@ -1028,7 +1023,7 @@ class BusinessResource extends Resource
                     ->form([
                         Forms\Components\Select::make('user_id')
                             ->label('Pilih Partner')
-                            ->options(\App\Models\User::whereHas('roles', fn($q) => $q->where('name', 'partner'))
+                            ->options(\App\Models\User::whereHas('roles', fn ($q) => $q->where('name', 'partner'))
                                 ->pluck('name', 'id'))
                             ->searchable()
                             ->required(),
@@ -1036,7 +1031,7 @@ class BusinessResource extends Resource
                     ->action(function ($record, array $data) {
                         $record->update(['user_id' => $data['user_id']]);
                     })
-                    ->hidden(fn($record) => $record->user_id !== null), // sembunyi kalau udah ada owner
+                    ->hidden(fn ($record) => $record->user_id !== null), // sembunyi kalau udah ada owner
 
                 Tables\Actions\Action::make('Cabut Kepemilikan')
                     ->color('danger')
@@ -1060,7 +1055,7 @@ class BusinessResource extends Resource
                                 \App\Helpers\NotificationHelper::send(
                                     $userId,
                                     'Kepemilikan Bisnis Dicabut',
-                                    'Kepemilikan Anda atas bisnis "' . $businessName . '" telah dicabut oleh admin.',
+                                    'Kepemilikan Anda atas bisnis "'.$businessName.'" telah dicabut oleh admin.',
                                     route('dashboard')
                                 );
                             }
@@ -1077,7 +1072,7 @@ class BusinessResource extends Resource
                                 ->send();
                         }
                     })
-                    ->visible(fn(Business $record) => $record->user_id !== null),
+                    ->visible(fn (Business $record) => $record->user_id !== null),
 
                 // Action to display a quick view modal of the business.
                 Tables\Actions\ViewAction::make('quick_view')
@@ -1085,7 +1080,7 @@ class BusinessResource extends Resource
                     ->icon('heroicon-o-eye') // Eye icon
                     ->color('info') // Information color
                     // Content of the modal, loading a Blade view for quick view.
-                    ->modalContent(fn($record) => view('filament.modals.business-quick-view', ['business' => $record]))
+                    ->modalContent(fn ($record) => view('filament.modals.business-quick-view', ['business' => $record]))
                     ->modalWidth('4xl'), // Sets the modal width to 4xl
 
                 // Standard edit action for a record.
@@ -1097,21 +1092,21 @@ class BusinessResource extends Resource
                     ->label('QR Code') // Button label
                     ->icon('heroicon-o-qr-code') // QR code icon
                     // Color changes based on whether a QR code is assigned.
-                    ->color(fn($record) => $record->qrLink ? 'success' : 'gray')
+                    ->color(fn ($record) => $record->qrLink ? 'success' : 'gray')
                     // URL to the QR code image if assigned, otherwise '#' (disabled link).
-                    ->url(fn($record) => $record->qrLink ? asset('storage/' . $record->qrLink->qr_path) : '#')
+                    ->url(fn ($record) => $record->qrLink ? asset('storage/'.$record->qrLink->qr_path) : '#')
                     ->openUrlInNewTab() // Opens the QR code image in a new tab.
-                    ->visible(fn($record) => $record->qrLink), // Only visible if a QR code is assigned.
+                    ->visible(fn ($record) => $record->qrLink), // Only visible if a QR code is assigned.
 
                 // Action to generate a sticker for the business.
                 Tables\Actions\Action::make('generate_sticker')
                     ->label('Sticker') // Button label
                     ->icon('heroicon-o-tag') // Tag icon
                     // Calls the generate method on StickerController with the current record.
-                    ->action(fn($record) => app(StickerController::class)->generate($record))
+                    ->action(fn ($record) => app(StickerController::class)->generate($record))
                     ->color('primary') // Primary color
                     // Only visible if the business has a unique_code (required for sticker generation).
-                    ->visible(fn($record) => !empty($record->unique_code)),
+                    ->visible(fn ($record) => ! empty($record->unique_code)),
 
                 // Group of additional actions, shown in a dropdown.
                 Tables\Actions\ActionGroup::make([
@@ -1123,7 +1118,7 @@ class BusinessResource extends Resource
                         ->icon('heroicon-o-document-arrow-down') // Download icon
                         ->color('danger') // Danger color
                         // URL to the single PDF export route.
-                        ->url(fn($record) => route('export-business.pdf.single', $record->id))
+                        ->url(fn ($record) => route('export-business.pdf.single', $record->id))
                         ->openUrlInNewTab(), // Opens in a new tab
 
                     Tables\Actions\DeleteAction::make(), // Standard delete action
@@ -1156,8 +1151,8 @@ class BusinessResource extends Resource
 
                             // Stream the PDF as a download response.
                             return response()->streamDownload(
-                                fn() => print($pdf->output()),
-                                'selected-businesses-' . now()->format('Y-m-d') . '.pdf' // File name
+                                fn () => print ($pdf->output()),
+                                'selected-businesses-'.now()->format('Y-m-d').'.pdf' // File name
                             );
                         }),
 
@@ -1197,8 +1192,6 @@ class BusinessResource extends Resource
     /**
      * Defines the relationships to be managed with this resource.
      * Currently, no relation managers are defined.
-     *
-     * @return array
      */
     public static function getRelations(): array
     {
@@ -1210,8 +1203,6 @@ class BusinessResource extends Resource
 
     /**
      * Defines the pages associated with this resource.
-     *
-     * @return array
      */
     public static function getPages(): array
     {

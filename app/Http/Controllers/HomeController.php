@@ -12,7 +12,6 @@ use App\Models\Type;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
-
 class HomeController extends Controller
 {
     // Display the 'show' view
@@ -70,7 +69,7 @@ class HomeController extends Controller
         }
 
         $events = Events::where('end_time', '>', Carbon::now('Australia/Melbourne'))->get();
-        $news   = News::where('status', 'published')->latest()->take(6)->get();
+        $news = News::where('status', 'published')->latest()->take(6)->get();
 
         return view('home', compact('galleries', 'qna', 'businesses', 'types', 'typeFilter', 'events', 'news'));
     }
@@ -86,12 +85,12 @@ class HomeController extends Controller
 
         // Jika ada lat/lng, filter berdasarkan jarak
         if ($latitude && $longitude) {
-            $query->selectRaw("
+            $query->selectRaw('
             *, (6371 * acos(
                 cos(radians(?)) * cos(radians(latitude)) 
                 * cos(radians(longitude) - radians(?)) 
                 + sin(radians(?)) * sin(radians(latitude))
-            )) AS distance", [$latitude, $longitude, $latitude])
+            )) AS distance', [$latitude, $longitude, $latitude])
                 ->having('distance', '<', $radius) // radius dalam KM
                 ->orderBy('distance');
         }
@@ -111,9 +110,9 @@ class HomeController extends Controller
                 'average_rating' => round($business->testimonials->avg('rating') ?? 0, 1),
                 'total_responses' => $business->testimonials->count(),
                 'orders_status' => $business->orders_status, // << tambahkan ini
-                'galleries' => $business->galleries->map(fn($gallery) => [
+                'galleries' => $business->galleries->map(fn ($gallery) => [
                     'title' => $gallery->title,
-                    'image' => asset('storage/' . $gallery->image),
+                    'image' => asset('storage/'.$gallery->image),
                 ]),
             ];
         });
@@ -158,7 +157,7 @@ class HomeController extends Controller
 
         // Search by name
         if ($request->filled('keyword')) {
-            $query->where('name', 'like', '%' . $request->keyword . '%');
+            $query->where('name', 'like', '%'.$request->keyword.'%');
         }
 
         // Sort businesses

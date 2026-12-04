@@ -3,8 +3,8 @@
 namespace App\Exceptions; // Defines the namespace for the application's custom exception handler.
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler; // Imports Laravel's base exception handler.
-use Throwable; // Imports the Throwable interface, which all exceptions implement.
-use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface; // Imports the interface for HTTP-specific exceptions.
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface; // Imports the Throwable interface, which all exceptions implement.
+use Throwable; // Imports the interface for HTTP-specific exceptions.
 
 /**
  * Class Handler
@@ -54,8 +54,6 @@ class Handler extends ExceptionHandler
      * exception types. For example, you could define a callback to handle
      * a `ModelNotFoundException` and redirect the user to a specific page.
      * By default, it's empty, relying on the parent class's behavior.
-     *
-     * @return void
      */
     public function register(): void
     {
@@ -75,8 +73,8 @@ class Handler extends ExceptionHandler
      * an HTTP response that can be sent back to the user's browser.
      * It's the primary place to customize the error pages your application displays.
      *
-     * @param  \Illuminate\Http\Request  $request The incoming HTTP request.
-     * @param  \Throwable  $exception The exception that occurred.
+     * @param  \Illuminate\Http\Request  $request  The incoming HTTP request.
+     * @param  \Throwable  $exception  The exception that occurred.
      * @return \Symfony\Component\HttpFoundation\Response
      */
     public function render($request, Throwable $exception)

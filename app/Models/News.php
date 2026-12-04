@@ -79,7 +79,7 @@ class News extends Model
             // Check for slug uniqueness in the database.
             // If a duplicate slug exists, append a number (e.g., 'my-article-1', 'my-article-2').
             while (News::where('slug', $slug)->exists()) {
-                $slug = $originalSlug . '-' . $count++;
+                $slug = $originalSlug.'-'.$count++;
             }
 
             // Assign the unique slug to the news article.
@@ -121,13 +121,14 @@ class News extends Model
      * based on the number of words in the provided text. It assumes an average
      * reading speed of 200 words per minute. HTML tags are stripped before counting words.
      *
-     * @param string $text The content whose reading time is to be estimated.
+     * @param  string  $text  The content whose reading time is to be estimated.
      * @return int The estimated reading time in minutes (rounded up).
      */
     protected static function estimateReadingTime(string $text): int
     {
         // Remove HTML tags from the text to get a clean word count.
         $wordCount = str_word_count(strip_tags($text));
+
         // Calculate reading time by dividing word count by 200 (words per minute) and rounding up.
         // E.g., 500 words / 200 = 2.5, ceil(2.5) = 3 minutes.
         return (int) ceil($wordCount / 200);
@@ -140,8 +141,6 @@ class News extends Model
      * representing the news article's publication date and time whenever
      * `$news->published_display` is accessed. It ensures the time is displayed
      * in the 'Australia/Melbourne' timezone.
-     *
-     * @return string
      */
     public function getPublishedDisplayAttribute(): string
     {
@@ -150,6 +149,6 @@ class News extends Model
 
         // Format the date into a readable string including time, timezone, day of week, month, date, and year.
         // E.g., "Published 9:30 AM AEST (Melbourne Time), Mon January 01, 2024"
-        return 'Published ' . $date->format('g:i A') . ' ' . $date->format('T') . ' (Melbourne Time), ' . $date->format('D F d, Y');
+        return 'Published '.$date->format('g:i A').' '.$date->format('T').' (Melbourne Time), '.$date->format('D F d, Y');
     }
 }

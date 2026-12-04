@@ -4,17 +4,17 @@ namespace App\Exports;
 
 use App\Models\ParticipantRegisterProsperityExpo;
 use Maatwebsite\Excel\Concerns\FromCollection;
-use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class ParticipantRegisterProsperityExpoExport implements FromCollection, WithHeadings, ShouldAutoSize, WithStyles
+class ParticipantRegisterProsperityExpoExport implements FromCollection, ShouldAutoSize, WithHeadings, WithStyles
 {
     protected ?array $ids;
 
     // ✅ Tambahkan constructor untuk menerima selected IDs
-    public function __construct(array $ids = null)
+    public function __construct(?array $ids = null)
     {
         $this->ids = $ids;
     }
@@ -38,7 +38,7 @@ class ParticipantRegisterProsperityExpoExport implements FromCollection, WithHea
             ]);
 
         // ✅ Jika ada IDs yang dipilih, filter berdasarkan IDs
-        if (!empty($this->ids)) {
+        if (! empty($this->ids)) {
             $query->whereIn('id', $this->ids);
         }
 

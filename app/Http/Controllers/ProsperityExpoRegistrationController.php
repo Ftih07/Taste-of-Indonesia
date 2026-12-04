@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\ParticipantRegisterProsperityExpo; // Import the Eloquent Model for participants
-use Illuminate\Http\Request; // Import the Request class to handle incoming HTTP requests
-use Illuminate\Support\Str; // Import Laravel's string manipulation helper (for UUID generation)
-use SimpleSoftwareIO\QrCode\Facades\QrCode; // Import the QR Code facade (assuming simple-qrcode package is installed)
-use Barryvdh\DomPDF\Facade\Pdf; // Import the PDF facade (assuming barryvdh/laravel-dompdf package is installed)
-use Illuminate\Support\Facades\Storage; // Import the Storage facade for file operations
+use Barryvdh\DomPDF\Facade\Pdf; // Import the Request class to handle incoming HTTP requests
+use Illuminate\Http\Request; // Import Laravel's string manipulation helper (for UUID generation)
+use Illuminate\Support\Facades\Storage; // Import the QR Code facade (assuming simple-qrcode package is installed)
+use Illuminate\Support\Str; // Import the PDF facade (assuming barryvdh/laravel-dompdf package is installed)
+use SimpleSoftwareIO\QrCode\Facades\QrCode; // Import the Storage facade for file operations
 
 // This class handles all the logic related to participant registration for the Prosperity Expo.
 // It manages showing the registration form, processing submissions, generating QR codes and PDFs,
@@ -33,7 +33,7 @@ class ProsperityExpoRegistrationController extends Controller
      * saves the participant's information to the database, generates a QR code and PDF,
      * and then redirects the user to a thank you page.
      *
-     * @param Request $request The incoming HTTP request containing form data.
+     * @param  Request  $request  The incoming HTTP request containing form data.
      * @return \Illuminate\Http\RedirectResponse Redirects to the thank you page.
      */
     public function store(Request $request)
@@ -79,7 +79,7 @@ class ProsperityExpoRegistrationController extends Controller
         // The QR code content will be the participant's unique UUID.
         $qrImage = QrCode::format('png')->size(300)->generate($participant->qr_code);
         // Define the path where the QR code image will be saved (e.g., storage/app/public/qr-codes/participant-1.png).
-        $qrPath = 'qr-codes/participant-' . $participant->id . '.png';
+        $qrPath = 'qr-codes/participant-'.$participant->id.'.png';
         // Save the generated QR code image to the public disk.
         Storage::disk('public')->put($qrPath, $qrImage);
 
@@ -88,12 +88,12 @@ class ProsperityExpoRegistrationController extends Controller
         // Pass the participant data and the full path to the saved QR image to the view.
         $pdf = Pdf::loadView('exports.registration-pdf', [
             'participant' => $participant,
-            'qrPath' => storage_path('app/public/' . $qrPath), // Full path is needed for PDF embedding
+            'qrPath' => storage_path('app/public/'.$qrPath), // Full path is needed for PDF embedding
         ]);
 
         // 7. Save the generated PDF file.
         // Define the path where the PDF will be stored (e.g., storage/app/pdfs/registration-1.pdf).
-        $filePath = 'pdfs/registration-' . $participant->id . '.pdf';
+        $filePath = 'pdfs/registration-'.$participant->id.'.pdf';
         // Store the PDF content. By default, this uses the 'local' disk (storage/app).
         Storage::put($filePath, $pdf->output());
 
@@ -106,7 +106,7 @@ class ProsperityExpoRegistrationController extends Controller
      * Displays a thank you page after successful registration.
      * It fetches the participant's details using the QR code from the URL.
      *
-     * @param string $qrCode The unique QR code of the participant.
+     * @param  string  $qrCode  The unique QR code of the participant.
      * @return \Illuminate\View\View Returns the 'prosperity-expo.thank-you' Blade view with participant data.
      */
     public function thankYou($qrCode)
@@ -114,6 +114,7 @@ class ProsperityExpoRegistrationController extends Controller
         // Find the participant record using the provided QR code.
         // `firstOrFail()` will retrieve the first matching record or throw a 404 error if not found.
         $participant = ParticipantRegisterProsperityExpo::where('qr_code', $qrCode)->firstOrFail();
+
         // Return the thank you view, passing the found participant's data to it.
         return view('prosperity-expo.thank-you', compact('participant'));
     }
@@ -121,7 +122,7 @@ class ProsperityExpoRegistrationController extends Controller
     /**
      * Allows downloading the generated PDF confirmation for a participant.
      *
-     * @param string $qrCode The unique QR code of the participant.
+     * @param  string  $qrCode  The unique QR code of the participant.
      * @return \Symfony\Component\HttpFoundation\StreamedResponse Downloads the PDF file.
      */
     public function downloadPdf($qrCode)
@@ -129,10 +130,10 @@ class ProsperityExpoRegistrationController extends Controller
         // Find the participant record using the provided QR code.
         $participant = ParticipantRegisterProsperityExpo::where('qr_code', $qrCode)->firstOrFail();
         // Construct the expected file path for the PDF.
-        $filePath = 'pdfs/registration-' . $participant->id . '.pdf';
+        $filePath = 'pdfs/registration-'.$participant->id.'.pdf';
 
         // Check if the PDF file actually exists in storage.
-        if (!Storage::exists($filePath)) {
+        if (! Storage::exists($filePath)) {
             // If the file does not exist, abort with a 404 Not Found error.
             abort(404, 'PDF file not found.');
         }

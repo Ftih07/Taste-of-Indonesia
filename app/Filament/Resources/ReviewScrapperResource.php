@@ -9,11 +9,8 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReviewScrapperResource extends Resource
 {
@@ -73,7 +70,7 @@ class ReviewScrapperResource extends Resource
                 Tables\Columns\TextColumn::make('phone')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('website')
-                    ->url(fn($record) => $record->website)
+                    ->url(fn ($record) => $record->website)
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('rating')
@@ -113,10 +110,10 @@ class ReviewScrapperResource extends Resource
                             'updated_at' => $record->updated_at,
                         ];
 
-                        $filename = Str::slug($record->name) . '-' . date('Y-m-d') . '.json';
-                        $path = 'downloads/' . $filename;
+                        $filename = Str::slug($record->name).'-'.date('Y-m-d').'.json';
+                        $path = 'downloads/'.$filename;
 
-                        if (!Storage::exists('downloads')) {
+                        if (! Storage::exists('downloads')) {
                             Storage::makeDirectory('downloads');
                         }
 
@@ -150,10 +147,10 @@ class ReviewScrapperResource extends Resource
                                 ];
                             }
 
-                            $filename = 'review-scrapper-export-' . date('Y-m-d') . '.json';
-                            $path = 'downloads/' . $filename;
+                            $filename = 'review-scrapper-export-'.date('Y-m-d').'.json';
+                            $path = 'downloads/'.$filename;
 
-                            if (!Storage::exists('downloads')) {
+                            if (! Storage::exists('downloads')) {
                                 Storage::makeDirectory('downloads');
                             }
 

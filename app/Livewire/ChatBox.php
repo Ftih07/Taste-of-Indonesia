@@ -2,39 +2,40 @@
 
 namespace App\Livewire;
 
-use Livewire\Component;
-use Livewire\WithFileUploads;
-use Livewire\Attributes\On; // <— tambahin ini
 use App\Models\Chat;
 use App\Services\ChatService;
+use Livewire\Attributes\On; // <— tambahin ini
+use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class ChatBox extends Component
 {
     use WithFileUploads;
 
     public int $chatId;
+
     public ?string $message = null;
+
     public $image;
 
     protected $rules = [
         'message' => 'nullable|string',
-        'image'   => 'nullable|image|max:2048',
+        'image' => 'nullable|image|max:2048',
     ];
 
     public function getPartnerProperty()
-{
-    $chat = Chat::with(['userOne:id,name', 'userTwo:id,name'])
-        ->find($this->chatId);
+    {
+        $chat = Chat::with(['userOne:id,name', 'userTwo:id,name'])
+            ->find($this->chatId);
 
-    if (! $chat) {
-        return null;
+        if (! $chat) {
+            return null;
+        }
+
+        return $chat->user_one_id === auth()->id()
+            ? $chat->userTwo
+            : $chat->userOne;
     }
-
-    return $chat->user_one_id === auth()->id()
-        ? $chat->userTwo
-        : $chat->userOne;
-}
-
 
     public function insertQuickMessage($message)
     {
@@ -98,12 +99,11 @@ class ChatBox extends Component
         return $chat?->messages()->with('sender:id,name')->oldest()->get() ?? collect();
     }
 
-public function render()
-{
-    return view('livewire.chat-box', [
-        'messages' => $this->messages,
-        'partner'  => $this->partner,
-    ]);
-}
-
+    public function render()
+    {
+        return view('livewire.chat-box', [
+            'messages' => $this->messages,
+            'partner' => $this->partner,
+        ]);
+    }
 }

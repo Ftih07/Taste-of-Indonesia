@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command; // Import the base Command class for Artisan commands.
-use App\Models\TrafficLog;    // Import the TrafficLog Eloquent model.
+use App\Models\TrafficLog; // Import the base Command class for Artisan commands.
+use Illuminate\Console\Command;    // Import the TrafficLog Eloquent model.
 
 /**
  * ClearTrafficLogs

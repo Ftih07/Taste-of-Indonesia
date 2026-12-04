@@ -1,9 +1,9 @@
 <?php
 
-use Illuminate\Foundation\Application; // Import the base Application class for Laravel.
-use Illuminate\Foundation\Configuration\Exceptions; // Import the Exceptions configuration class.
-use Illuminate\Foundation\Configuration\Middleware; // Import the Middleware configuration class.
-use App\Http\Middleware\TrackTraffic; // Import the custom TrackTraffic middleware.
+use App\Http\Middleware\TrackTraffic; // Import the base Application class for Laravel.
+use Illuminate\Foundation\Application; // Import the Exceptions configuration class.
+use Illuminate\Foundation\Configuration\Exceptions; // Import the Middleware configuration class.
+use Illuminate\Foundation\Configuration\Middleware; // Import the custom TrackTraffic middleware.
 
 /**
  * Laravel Application Bootstrap File
@@ -21,15 +21,15 @@ return Application::configure(basePath: dirname(__DIR__)) // Start configuring t
     ->withRouting( // Configure how the application loads its routes.
         // Web routes: Defines routes for browser-based access.
         // Loaded from 'routes/web.php'.
-        web: __DIR__ . '/../routes/web.php',
+        web: __DIR__.'/../routes/web.php',
 
         // API routes: Defines routes for API endpoints.
         // Loaded from 'routes/api.php'.
-        api: __DIR__ . '/../routes/api.php',
+        api: __DIR__.'/../routes/api.php',
 
         // Console routes: Defines routes for Artisan commands.
         // Loaded from 'routes/console.php'.
-        commands: __DIR__ . '/../routes/console.php',
+        commands: __DIR__.'/../routes/console.php',
 
         // Health check endpoint: A simple route to check application status.
         // Accessible at '/up'.

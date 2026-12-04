@@ -4,35 +4,39 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\OrderResource\Pages;
 use App\Models\Order;
-use Filament\Forms;
-use Filament\Tables;
-use Filament\Resources\Resource;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\Filter;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Grid;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Section;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\BadgeColumn;
-use Filament\Forms\Components\ToggleButtons;
-use Filament\Notifications\Notification;
 use App\Models\User;
 use App\Services\ChatService;
+use Filament\Forms;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
-use Illuminate\Support\HtmlString;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Columns\BadgeColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Illuminate\Support\HtmlString;
 
 class OrderResource extends Resource
 {
     protected static ?string $model = Order::class;
+
     protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
+
     protected static ?string $navigationLabel = 'Orders';
+
     protected static ?string $pluralModelLabel = 'Orders';
+
     protected static ?string $modelLabel = 'Order';
+
     protected static ?string $navigationGroup = 'Orders';
 
     public static function getNavigationBadge(): ?string
@@ -112,7 +116,7 @@ class OrderResource extends Resource
                         ->disabled()
                         ->prefix('AUD')
                         ->dehydrated(false) // biar ga dicoba simpan ke DB
-                        ->formatStateUsing(fn($record) => number_format($record->total_price - $record->order_fee, 2)),
+                        ->formatStateUsing(fn ($record) => number_format($record->total_price - $record->order_fee, 2)),
 
                     DateTimePicker::make('created_at')
                         ->label('Order Date')
@@ -166,9 +170,9 @@ class OrderResource extends Resource
                     Placeholder::make('invoice')
                         ->label('Invoice')
                         ->content(
-                            fn($record) => $record?->invoice_url
+                            fn ($record) => $record?->invoice_url
                                 ? new HtmlString(
-                                    '<a href="' . e($record->invoice_url) . '" target="_blank" class="underline inline-flex items-center gap-2">📄 <span>Download Invoice</span></a>'
+                                    '<a href="'.e($record->invoice_url).'" target="_blank" class="underline inline-flex items-center gap-2">📄 <span>Download Invoice</span></a>'
                                 )
                                 : '-'
                         )
@@ -259,19 +263,20 @@ class OrderResource extends Resource
                                 ->formatStateUsing(function ($state, $record) {
                                     $html = '';
                                     $options = is_string($record->options) ? json_decode($record->options, true) : $record->options;
-                                    if (!empty($options)) {
+                                    if (! empty($options)) {
                                         foreach ($options as $group) {
-                                            if (!empty($group['selected'])) {
+                                            if (! empty($group['selected'])) {
                                                 foreach ($group['selected'] as $selected) {
                                                     $option = \App\Models\ProductOption::find($selected['id']);
                                                     if ($option) {
                                                         $price = $selected['price'] ?? $option->price;
-                                                        $html .= "{$group['group_name']} - {$option->name} (+A$" . number_format($price, 2) . ")\n";
+                                                        $html .= "{$group['group_name']} - {$option->name} (+A$".number_format($price, 2).")\n";
                                                     }
                                                 }
                                             }
                                         }
                                     }
+
                                     return $html;
                                 })
                                 ->rows(3),
@@ -291,7 +296,7 @@ class OrderResource extends Resource
                             TextInput::make('weight_actual')
                                 ->label('Actual Weight (g)')
                                 ->disabled()
-                                ->formatStateUsing(fn($state) => $state ? number_format($state * 1000, 0) . ' g' : '-'),
+                                ->formatStateUsing(fn ($state) => $state ? number_format($state * 1000, 0).' g' : '-'),
 
                             TextInput::make('volume')
                                 ->label('Volume (cm³)')
@@ -347,7 +352,7 @@ class OrderResource extends Resource
                         ->afterStateHydrated(function ($component, $state, $record) {
                             $component->state($record->payment?->status);
                         }),
-                ])
+                ]),
             ]);
     }
 
@@ -394,7 +399,7 @@ class OrderResource extends Resource
                     ->label('Partner/Seller Net Payout')
                     ->sortable()
                     ->money('AUD')
-                    ->getStateUsing(fn($record) => $record->total_price - $record->order_fee),
+                    ->getStateUsing(fn ($record) => $record->total_price - $record->order_fee),
 
                 TextColumn::make('created_at')
                     ->label('Order Date')
@@ -407,19 +412,19 @@ class OrderResource extends Resource
                         $html = '';
 
                         foreach ($record->items as $item) {
-                            $html .= "<strong>{$item->product->name}</strong> ({$item->quantity} × A$" . number_format($item->unit_price, 2) . ")<br>";
+                            $html .= "<strong>{$item->product->name}</strong> ({$item->quantity} × A$".number_format($item->unit_price, 2).')<br>';
 
                             // Jika ada options, tampilkan
-                            if (!empty($item->options)) {
+                            if (! empty($item->options)) {
                                 // Decode options
                                 $options = is_string($item->options) ? json_decode($item->options, true) : $item->options;
                                 foreach ($options as $group) {
-                                    if (!empty($group['selected'])) {
+                                    if (! empty($group['selected'])) {
                                         foreach ($group['selected'] as $selected) {
                                             $option = \App\Models\ProductOption::find($selected['id']);
                                             if ($option) {
                                                 $price = $selected['price'] ?? $option->price;
-                                                $html .= "- {$option->name} (+A$" . number_format($price, 2) . ")<br>";
+                                                $html .= "- {$option->name} (+A$".number_format($price, 2).')<br>';
                                             }
                                         }
                                     }
@@ -435,18 +440,17 @@ class OrderResource extends Resource
 
                 TextColumn::make('total_weight_actual')
                     ->label('Total Weight')
-                    ->formatStateUsing(fn($state) => $state !== null ? number_format($state, 2) . ' kg' : '-'),
+                    ->formatStateUsing(fn ($state) => $state !== null ? number_format($state, 2).' kg' : '-'),
 
                 TextColumn::make('total_volume')
                     ->label('Total Volume')
                     ->formatStateUsing(
-                        fn($state) =>
-                        $state !== null ? number_format($state, 0) . ' cm³' : '-'
+                        fn ($state) => $state !== null ? number_format($state, 0).' cm³' : '-'
                     ),
 
                 TextColumn::make('total_weight_volumetric')
                     ->label('Total Weight Volumetric')
-                    ->formatStateUsing(fn($state) => $state !== null ? number_format($state, 2) . ' kg' : '-'),
+                    ->formatStateUsing(fn ($state) => $state !== null ? number_format($state, 2).' kg' : '-'),
 
                 TextColumn::make('shipping_cost')
                     ->label('Shipping Cost')
@@ -454,16 +458,16 @@ class OrderResource extends Resource
 
                 Tables\Columns\TextColumn::make('shipping_address')
                     ->label('Alamat')
-                    ->url(fn($record) => $record->shipping_lat && $record->shipping_lng
+                    ->url(fn ($record) => $record->shipping_lat && $record->shipping_lng
                         ? "https://www.google.com/maps/search/?api=1&query={$record->shipping_lat},{$record->shipping_lng}"
-                        : "https://www.google.com/maps/search/?api=1&query=" . urlencode($record->shipping_address))
+                        : 'https://www.google.com/maps/search/?api=1&query='.urlencode($record->shipping_address))
                     ->openUrlInNewTab()
-                    ->formatStateUsing(fn($state) => $state ?: '-'),
+                    ->formatStateUsing(fn ($state) => $state ?: '-'),
 
                 TextColumn::make('invoice') // nama kolom tidak harus ada di DB; kita set state manual
                     ->label('Invoice')
-                    ->getStateUsing(fn($record) => $record->invoice_url ? '📄 View' : '-')
-                    ->url(fn($record) => $record->invoice_url) // bisa juga route('orders.invoice.download', $record)
+                    ->getStateUsing(fn ($record) => $record->invoice_url ? '📄 View' : '-')
+                    ->url(fn ($record) => $record->invoice_url) // bisa juga route('orders.invoice.download', $record)
                     ->openUrlInNewTab()
                     ->sortable(false)
                     ->wrap(),
@@ -490,8 +494,8 @@ class OrderResource extends Resource
                     ])
                     ->query(function ($query, array $data) {
                         return $query
-                            ->when($data['from'], fn($q, $date) => $q->whereDate('created_at', '>=', $date))
-                            ->when($data['until'], fn($q, $date) => $q->whereDate('created_at', '<=', $date));
+                            ->when($data['from'], fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
+                            ->when($data['until'], fn ($q, $date) => $q->whereDate('created_at', '<=', $date));
                     }),
             ])
             ->actions([
@@ -504,7 +508,7 @@ class OrderResource extends Resource
                             ->relationship(
                                 'partner',
                                 'name',
-                                fn($query) => $query->whereHas('roles', fn($q) => $q->where('name', 'partner'))
+                                fn ($query) => $query->whereHas('roles', fn ($q) => $q->where('name', 'partner'))
                             )
                             ->required(),
                     ])
@@ -530,7 +534,7 @@ class OrderResource extends Resource
                             ->success()
                             ->send();
                     })
-                    ->visible(fn($record) => !$record->partner),
+                    ->visible(fn ($record) => ! $record->partner),
 
                 Tables\Actions\Action::make('removePartner')
                     ->label('Remove Partner')
@@ -559,7 +563,7 @@ class OrderResource extends Resource
                             ->success()
                             ->send();
                     })
-                    ->visible(fn($record) => $record->partner),
+                    ->visible(fn ($record) => $record->partner),
 
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
@@ -627,8 +631,7 @@ class OrderResource extends Resource
                         }
                     })
                     ->visible(
-                        fn(Order $record) =>
-                        $record->delivery_status === 'waiting' &&
+                        fn (Order $record) => $record->delivery_status === 'waiting' &&
                             $record->payment?->status === 'pending'
                     ),
 
@@ -667,8 +670,7 @@ class OrderResource extends Resource
                         }
                     })
                     ->visible(
-                        fn(Order $record) =>
-                        $record->delivery_status === 'waiting' &&
+                        fn (Order $record) => $record->delivery_status === 'waiting' &&
                             $record->payment?->status === 'pending'
                     ),
             ])
@@ -703,10 +705,11 @@ class OrderResource extends Resource
                     ->action(function (array $data) {
                         $params = [];
                         foreach (['from', 'until', 'business_id', 'payment_status', 'delivery_status'] as $field) {
-                            if (!empty($data[$field])) {
+                            if (! empty($data[$field])) {
                                 $params[$field] = $data[$field];
                             }
                         }
+
                         return redirect()->route('export.orders', $params);
                     }),
             ])

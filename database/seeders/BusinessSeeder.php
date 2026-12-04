@@ -2,9 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Business;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Seeder;
 
 class BusinessSeeder extends Seeder
 {
@@ -12,14 +11,15 @@ class BusinessSeeder extends Seeder
     {
         $filePath = public_path('mapsscraper.json');
 
-        if (!file_exists($filePath)) {
-            $this->command->error("File mapsscraper.json not found in storage!");
+        if (! file_exists($filePath)) {
+            $this->command->error('File mapsscraper.json not found in storage!');
+
             return;
         }
 
         $jsonData = file_get_contents($filePath);
         $data = json_decode($jsonData, true);
-        
+
         foreach ($data as $row) {
             Business::create([
                 'type_id' => 1,

@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Business;
-use App\Models\Type;
 use App\Models\FoodCategory;
 use App\Models\QrLink;
+use App\Models\Type;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -17,7 +16,7 @@ class DashboardBusinessController extends Controller
         $user = auth()->user();
         $business = $user->business;
 
-        if (!$business) {
+        if (! $business) {
             return redirect()->route('home')->with('error', 'You don\'t have a business yet.');
         }
 
@@ -40,7 +39,7 @@ class DashboardBusinessController extends Controller
         $user = auth()->user();
         $business = $user->business;
 
-        if (!$business) {
+        if (! $business) {
             return redirect()->back()->with('error', 'Business not found.');
         }
 
@@ -50,7 +49,7 @@ class DashboardBusinessController extends Controller
         $values = $request->input('open_hours_values', []);
 
         foreach ($keys as $i => $key) {
-            if (!empty($key)) {
+            if (! empty($key)) {
                 $rawTime = $values[$i] ?? '';
 
                 if ($rawTime) {
@@ -59,15 +58,15 @@ class DashboardBusinessController extends Controller
                         [$open, $close] = array_map('trim', explode('-', $rawTime));
 
                         // Normalisasi titik ke colon
-                        $open  = str_replace('.', ':', $open);
+                        $open = str_replace('.', ':', $open);
                         $close = str_replace('.', ':', $close);
 
                         // Parse pakai Carbon
-                        $openTime  = \Carbon\Carbon::parse($open)->format('H:i');
+                        $openTime = \Carbon\Carbon::parse($open)->format('H:i');
                         $closeTime = \Carbon\Carbon::parse($close)->format('H:i');
 
                         // Gabung lagi ke format standar
-                        $time = $openTime . ' - ' . $closeTime;
+                        $time = $openTime.' - '.$closeTime;
                     } catch (\Exception $e) {
                         $time = $rawTime; // fallback kalau parsing gagal
                     }
@@ -85,7 +84,7 @@ class DashboardBusinessController extends Controller
         foreach ($request->input('gallery_data', []) as $index => $data) {
             $galleryImage = $request->file("gallery_data.$index.image");
 
-            if (!empty($data['id'])) {
+            if (! empty($data['id'])) {
                 // Update
                 $gallery = $business->galleries()->where('id', $data['id'])->first();
                 if ($gallery) {
@@ -166,7 +165,6 @@ class DashboardBusinessController extends Controller
             'media_social' => 'nullable|array',
             'media_social.*.platform' => 'required|string',
             'media_social.*.link' => 'required|url',
-
 
         ]);
 

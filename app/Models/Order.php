@@ -1,6 +1,7 @@
 <?php
 
 // app/Models/Order.php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -34,7 +35,7 @@ class Order extends Model
         'delivery_option',
         'delivery_status',
         'order_date',
-        'partner_id'
+        'partner_id',
     ];
 
     protected $casts = [
@@ -45,14 +46,17 @@ class Order extends Model
     {
         return $this->belongsTo(Cart::class);
     }
+
     public function payment()
     {
         return $this->belongsTo(Payment::class);
     }
+
     public function user()
     {
         return $this->belongsTo(User::class);
     }
+
     public function business()
     {
         return $this->belongsTo(Business::class);
@@ -76,7 +80,7 @@ class Order extends Model
     public function scopeValid($query)
     {
         return $query
-            ->whereHas('payment', fn($q) => $q->whereNotIn('status', ['incomplete', 'failed']))
+            ->whereHas('payment', fn ($q) => $q->whereNotIn('status', ['incomplete', 'failed']))
             ->whereNotIn('delivery_status', ['waiting', 'canceled']);
     }
 

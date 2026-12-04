@@ -4,21 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\Activity;
 use App\Models\Business;
-use Illuminate\Http\Request;
 use App\Models\Cart;
 use App\Models\Order;
-use App\Models\Payment;
-use App\Models\Message;
 use App\Models\OrderItem;
+use App\Models\Payment;
 use App\Models\ProductOption;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
-use Stripe\Stripe;
-use Stripe\Checkout\Session as StripeSession;
-use Stripe\PaymentIntent;
-use Illuminate\Validation\ValidationException;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Stripe\PaymentIntent;
+use Stripe\Stripe;
 
 class CheckoutController extends Controller
 {
@@ -34,8 +32,8 @@ class CheckoutController extends Controller
             return [
                 $item->product_id => [
                     'name' => $item->product->name,
-                    'max_distance' => $item->product->max_distance
-                ]
+                    'max_distance' => $item->product->max_distance,
+                ],
             ];
         });
 
@@ -103,10 +101,12 @@ class CheckoutController extends Controller
 
             case 'per_km':
                 $unitCount = ceil($distanceKm / $business->per_km_unit);
+
                 return $unitCount * $business->per_km_rate;
 
             case 'flat_plus_per_km':
                 $unitCount = ceil($distanceKm / $business->per_km_unit);
+
                 return $business->flat_rate + ($unitCount * $business->per_km_rate);
 
             default:
@@ -120,7 +120,7 @@ class CheckoutController extends Controller
             'business_id' => 'required|exists:businesses,id',
             'shipping_lat' => 'required|numeric',
             'shipping_lng' => 'required|numeric',
-            'delivery_option' => 'required|in:pickup,delivery'
+            'delivery_option' => 'required|in:pickup,delivery',
         ]);
 
         $business = \App\Models\Business::findOrFail($request->business_id);
@@ -133,18 +133,18 @@ class CheckoutController extends Controller
             ]);
         }
 
-        if ($request->delivery_option === 'pickup' && !$business->supports_pickup) {
+        if ($request->delivery_option === 'pickup' && ! $business->supports_pickup) {
             return response()->json(['error' => 'Pickup is not available for this business.'], 422);
         }
 
-        if ($request->delivery_option === 'delivery' && !$business->supports_delivery) {
+        if ($request->delivery_option === 'delivery' && ! $business->supports_delivery) {
             return response()->json(['error' => 'Delivery is not available for this business.'], 422);
         }
 
         if ($request->delivery_option === 'pickup') {
             return response()->json([
                 'distance_km' => 0,
-                'delivery_fee' => 2
+                'delivery_fee' => 2,
             ]);
         }
 
@@ -162,19 +162,19 @@ class CheckoutController extends Controller
 
         return response()->json([
             'distance_km' => round($distance_km, 2),
-            'delivery_fee' => $delivery_fee
+            'delivery_fee' => $delivery_fee,
         ]);
     }
 
     public function checkout(Request $request)
     {
         $request->validate([
-            'shipping_address'   => 'required_if:delivery_option,delivery|string|nullable',
-            'shipping_lat'       => 'required_if:delivery_option,delivery|numeric|nullable',
-            'shipping_lng'       => 'required_if:delivery_option,delivery|numeric|nullable',
-            'delivery_note'      => 'nullable|string',
-            'business_id'        => 'required|exists:businesses,id',
-            'delivery_option'    => 'required|string|in:pickup,delivery',
+            'shipping_address' => 'required_if:delivery_option,delivery|string|nullable',
+            'shipping_lat' => 'required_if:delivery_option,delivery|numeric|nullable',
+            'shipping_lng' => 'required_if:delivery_option,delivery|numeric|nullable',
+            'delivery_note' => 'nullable|string',
+            'business_id' => 'required|exists:businesses,id',
+            'delivery_option' => 'required|string|in:pickup,delivery',
             'pickup_business_id' => 'nullable|exists:businesses,id', // 🔹 tambahan
         ]);
 
@@ -186,13 +186,13 @@ class CheckoutController extends Controller
         $business = $cart->business;
 
         // 3. ✅ Validasi apakah bisnis support opsi delivery yang dipilih
-        if ($request->delivery_option === 'pickup' && !$business->supports_pickup) {
+        if ($request->delivery_option === 'pickup' && ! $business->supports_pickup) {
             throw ValidationException::withMessages([
                 'delivery_option' => 'Pickup is not available for this business.',
             ]);
         }
 
-        if ($request->delivery_option === 'delivery' && !$business->supports_delivery) {
+        if ($request->delivery_option === 'delivery' && ! $business->supports_delivery) {
             throw ValidationException::withMessages([
                 'delivery_option' => 'Delivery is not available for this business.',
             ]);
@@ -226,7 +226,7 @@ class CheckoutController extends Controller
             $shipping_lat = $request->shipping_lat ?? null;
             $shipping_lng = $request->shipping_lng ?? null;
 
-            if (!$shipping_lat || !$shipping_lng) {
+            if (! $shipping_lat || ! $shipping_lng) {
                 throw new \Exception('Delivery location has not been selected');
             }
 
@@ -237,7 +237,7 @@ class CheckoutController extends Controller
             $distance_url = "https://maps.googleapis.com/maps/api/distancematrix/json?origins={$cart->business->latitude},{$cart->business->longitude}&destinations={$request->shipping_lat},{$request->shipping_lng}&units=metric&key={$apiKey}";
             $distance_data = json_decode(file_get_contents($distance_url), true);
 
-            if (!isset($distance_data['rows'][0]['elements'][0]['distance']['value'])) {
+            if (! isset($distance_data['rows'][0]['elements'][0]['distance']['value'])) {
                 throw new \Exception('Unable to calculate distance');
             }
 
@@ -255,7 +255,7 @@ class CheckoutController extends Controller
 
             if ($product->stock < $item->quantity) {
                 throw ValidationException::withMessages([
-                    'cart' => "Product {$product->name} has only {$product->stock} stock left, which is not enough for the order of {$item->quantity}."
+                    'cart' => "Product {$product->name} has only {$product->stock} stock left, which is not enough for the order of {$item->quantity}.",
                 ]);
             }
         }
@@ -264,15 +264,15 @@ class CheckoutController extends Controller
         foreach ($cart->items as $item) {
             if ($item->product->max_distance && $distance_km > $item->product->max_distance) {
                 throw ValidationException::withMessages([
-                    'shipping_address' => "The product {$item->product->name} cannot be shipped (maximum {$item->product->max_distance} km)"
+                    'shipping_address' => "The product {$item->product->name} cannot be shipped (maximum {$item->product->max_distance} km)",
                 ]);
             }
         }
 
         // ✅ Cek apakah bisnis sedang buka
-        if (!$business->is_open) {
+        if (! $business->is_open) {
             throw ValidationException::withMessages([
-                'business' => "The business {$business->name} is currently closed and cannot accept orders."
+                'business' => "The business {$business->name} is currently closed and cannot accept orders.",
             ]);
         }
 
@@ -280,9 +280,9 @@ class CheckoutController extends Controller
         foreach ($cart->items as $item) {
             $product = $item->product;
 
-            if (!$product->is_sell) {
+            if (! $product->is_sell) {
                 throw ValidationException::withMessages([
-                    'cart' => "The product {$product->name} is not available for sale."
+                    'cart' => "The product {$product->name} is not available for sale.",
                 ]);
             }
         }
@@ -354,7 +354,7 @@ class CheckoutController extends Controller
                 'shipping_address' => $shipping_address,
                 'delivery_note' => $request->delivery_note,
                 'delivery_option' => $request->delivery_option,
-            ]
+            ],
         ]);
 
         // Simpan Payment dan Order dengan status pending
@@ -365,30 +365,30 @@ class CheckoutController extends Controller
         ]);
 
         $order = Order::create([
-            'user_id'            => Auth::id(),
-            'payment_id'         => $payment->id,
-            'business_id'        => $request->business_id,
+            'user_id' => Auth::id(),
+            'payment_id' => $payment->id,
+            'business_id' => $request->business_id,
             'pickup_business_id' => $request->pickup_business_id,
-            'order_number'       => 'TOI-' . strtoupper(Str::random(8)),
-            'subtotal'           => $subtotal,
-            'tax'                => $tax,
-            'delivery_fee'       => $delivery_fee,
-            'shipping_cost'      => $shipping_cost, // 🔹 kolom baru di tabel orders
-            'order_fee'          => $order_fee,
-            'total_price'        => $total,
-            'gross_price'        => $grossAmount,
-            'shipping_address'   => $shipping_address,
-            'shipping_lat'       => $shipping_lat ?? $request->shipping_lat, // 🔹 fallback ke request kalau bukan virtual pickup
-            'shipping_lng'       => $shipping_lng ?? $request->shipping_lng, // 🔹 sama
-            'delivery_note'      => $request->delivery_note,
-            'delivery_option'    => $request->delivery_option,
-            'delivery_status'    => 'waiting',
+            'order_number' => 'TOI-'.strtoupper(Str::random(8)),
+            'subtotal' => $subtotal,
+            'tax' => $tax,
+            'delivery_fee' => $delivery_fee,
+            'shipping_cost' => $shipping_cost, // 🔹 kolom baru di tabel orders
+            'order_fee' => $order_fee,
+            'total_price' => $total,
+            'gross_price' => $grossAmount,
+            'shipping_address' => $shipping_address,
+            'shipping_lat' => $shipping_lat ?? $request->shipping_lat, // 🔹 fallback ke request kalau bukan virtual pickup
+            'shipping_lng' => $shipping_lng ?? $request->shipping_lng, // 🔹 sama
+            'delivery_note' => $request->delivery_note,
+            'delivery_option' => $request->delivery_option,
+            'delivery_status' => 'waiting',
 
             // tambahan berat/volume
-            'total_weight_actual'     => $totalWeightActual,
-            'total_volume'            => $totalVolume,
+            'total_weight_actual' => $totalWeightActual,
+            'total_volume' => $totalVolume,
             'total_weight_volumetric' => $totalWeightVolumetric,
-            'chargeable_weight'       => $chargeableWeight,
+            'chargeable_weight' => $chargeableWeight,
         ]);
 
         foreach ($cart->items as $item) {
@@ -403,8 +403,8 @@ class CheckoutController extends Controller
                 'options' => $item->options,
 
                 // Tambahan — pakai yang sudah dikali quantity
-                'weight_actual'     => $item->calculated_weightKg,
-                'volume'            => $item->calculated_volumeCm3,
+                'weight_actual' => $item->calculated_weightKg,
+                'volume' => $item->calculated_volumeCm3,
                 'weight_volumetric' => $item->calculated_weightVolumetricKg,
             ]);
         }
@@ -454,12 +454,12 @@ class CheckoutController extends Controller
             foreach ($options as $group) {
                 $groupItems = [];
 
-                if (!empty($group['selected']) && is_array($group['selected'])) {
+                if (! empty($group['selected']) && is_array($group['selected'])) {
                     foreach ($group['selected'] as $selected) {
                         $option = ProductOption::find($selected['id']);
                         if ($option) {
                             $groupItems[] = [
-                                'name'  => $option->name,
+                                'name' => $option->name,
                                 'price' => $selected['price'] ?? $option->price,
                             ];
                         }
@@ -477,9 +477,9 @@ class CheckoutController extends Controller
         // ✅ Tambahin Activity buat seller
         Activity::create([
             'business_id' => $order->business_id,
-            'type'        => 'order',
-            'title'       => 'New Order Received',
-            'description' => "Order #{$order->order_number} received with " . $order->items->count() . " item(s).",
+            'type' => 'order',
+            'title' => 'New Order Received',
+            'description' => "Order #{$order->order_number} received with ".$order->items->count().' item(s).',
         ]);
 
         // ✅ Hapus cart setelah payment sukses
@@ -499,7 +499,7 @@ class CheckoutController extends Controller
 
         // update path ke DB
         $order->update([
-            'invoice_path' => $path
+            'invoice_path' => $path,
         ]);
 
         return view('order-success', compact('order'));

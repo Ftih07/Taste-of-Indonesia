@@ -13,8 +13,11 @@ use Filament\Widgets\ChartWidget;
 class UserActivityChart extends ChartWidget
 {
     protected static ?string $heading = '🔥 User Activity Heatmap';
+
     protected static ?string $description = 'User behavior pattern based on hour and day of the week';
+
     protected static ?int $sort = 6;
+
     protected static ?string $pollingInterval = '300s';
 
     /**
@@ -38,7 +41,7 @@ class UserActivityChart extends ChartWidget
                 $heatmapData[] = [
                     'x' => $hour,        // Hour of the day
                     'y' => $dayName,     // Day of the week
-                    'v' => $count        // Activity count
+                    'v' => $count,        // Activity count
                 ];
             }
         }
@@ -57,11 +60,22 @@ class UserActivityChart extends ChartWidget
                         $value = $context['parsed']['v'] ?? 0;
                         $intensity = $maxValue > 0 ? $value / $maxValue : 0;
 
-                        if ($intensity > 0.8) return 'rgba(239, 68, 68, 0.9)';   // High - Red
-                        if ($intensity > 0.6) return 'rgba(245, 158, 11, 0.8)'; // Medium-high - Orange
-                        if ($intensity > 0.4) return 'rgba(34, 197, 94, 0.7)';  // Medium - Green
-                        if ($intensity > 0.2) return 'rgba(59, 130, 246, 0.6)'; // Low-medium - Blue
-                        if ($intensity > 0) return 'rgba(156, 163, 175, 0.4)';  // Low - Gray
+                        if ($intensity > 0.8) {
+                            return 'rgba(239, 68, 68, 0.9)';
+                        }   // High - Red
+                        if ($intensity > 0.6) {
+                            return 'rgba(245, 158, 11, 0.8)';
+                        } // Medium-high - Orange
+                        if ($intensity > 0.4) {
+                            return 'rgba(34, 197, 94, 0.7)';
+                        }  // Medium - Green
+                        if ($intensity > 0.2) {
+                            return 'rgba(59, 130, 246, 0.6)';
+                        } // Low-medium - Blue
+                        if ($intensity > 0) {
+                            return 'rgba(156, 163, 175, 0.4)';
+                        }  // Low - Gray
+
                         return 'rgba(229, 231, 235, 0.2)';                      // No activity - Light Gray
                     },
 
@@ -70,9 +84,9 @@ class UserActivityChart extends ChartWidget
                     'borderWidth' => 1,
 
                     // Dynamic sizing based on chart area
-                    'width' => "function({ctx}) { return (ctx.chart.chartArea || {}).width / 24; }",
-                    'height' => "function({ctx}) { return (ctx.chart.chartArea || {}).height / 7; }",
-                ]
+                    'width' => 'function({ctx}) { return (ctx.chart.chartArea || {}).width / 24; }',
+                    'height' => 'function({ctx}) { return (ctx.chart.chartArea || {}).height / 7; }',
+                ],
             ],
         ];
     }
@@ -96,7 +110,7 @@ class UserActivityChart extends ChartWidget
             'plugins' => [
                 // Hide legend since we’re showing raw data points
                 'legend' => [
-                    'display' => false
+                    'display' => false,
                 ],
                 // Tooltip configuration
                 'tooltip' => [
@@ -111,9 +125,9 @@ class UserActivityChart extends ChartWidget
                         'label' => "function(context) {
                             const data = context.raw;
                             return data.y + ' at ' + data.x + ':00 → ' + data.v + ' visits';
-                        }"
-                    ]
-                ]
+                        }",
+                    ],
+                ],
             ],
             'scales' => [
                 // X-axis (Hour)
@@ -130,8 +144,8 @@ class UserActivityChart extends ChartWidget
                         'stepSize' => 2,
                         'callback' => "function(value) {
                             return value + ':00';
-                        }"
-                    ]
+                        }",
+                    ],
                 ],
                 // Y-axis (Day of Week)
                 'y' => [
@@ -139,17 +153,17 @@ class UserActivityChart extends ChartWidget
                     'labels' => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
                     'title' => [
                         'display' => true,
-                        'text' => 'Day of the Week'
-                    ]
-                ]
+                        'text' => 'Day of the Week',
+                    ],
+                ],
             ],
             // Custom point appearance
             'elements' => [
                 'point' => [
                     'radius' => 8,
                     'hoverRadius' => 10,
-                ]
-            ]
+                ],
+            ],
         ];
     }
 }

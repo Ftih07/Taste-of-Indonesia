@@ -3,11 +3,11 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Panel;
 
 /**
  * @method bool hasRole(string $roleName)
@@ -28,7 +28,7 @@ class User extends Authenticatable implements FilamentUser
         'password',
         'profile_image',
         'address',
-        'contact'
+        'contact',
     ];
 
     /**
@@ -81,7 +81,7 @@ class User extends Authenticatable implements FilamentUser
     public function addRole(string $roleName): void
     {
         $role = \App\Models\Role::where('name', $roleName)->first();
-        if ($role && !$this->hasRole($roleName)) {
+        if ($role && ! $this->hasRole($roleName)) {
             $this->roles()->attach($role->id);
         }
     }

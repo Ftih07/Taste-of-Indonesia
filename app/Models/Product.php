@@ -67,6 +67,7 @@ class Product extends Model
         if ($this->length && $this->width && $this->height) {
             return $this->length * $this->width * $this->height; // cm³
         }
+
         return 0;
     }
 }

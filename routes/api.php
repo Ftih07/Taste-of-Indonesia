@@ -1,14 +1,12 @@
 <?php
 
+use App\Http\Controllers\Api\EventCheckInController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
-
 // Import the API controller class that will handle this route.
 // This line ensures that Laravel knows where to find the `EventCheckInController`.
-use App\Http\Controllers\Api\EventCheckInController;
+use Illuminate\Support\Facades\Route;
 
 /**
  * User Route
@@ -30,7 +28,7 @@ Route::get('/nearby-businesses', function (Request $request) {
 
     if ($latitude && $longitude) {
         // Query to find businesses within a 10km radius
-        $businesses = DB::select("
+        $businesses = DB::select('
             SELECT *, 
             (6371 * acos(cos(radians(?)) * cos(radians(latitude)) 
             * cos(radians(longitude) - radians(?)) + sin(radians(?)) 
@@ -39,7 +37,7 @@ Route::get('/nearby-businesses', function (Request $request) {
             HAVING distance < 10 
             ORDER BY distance 
             LIMIT 10;
-        ", [$latitude, $longitude, $latitude]);
+        ', [$latitude, $longitude, $latitude]);
     } else {
         // Return all businesses with valid latitude & longitude
         $businesses = DB::table('businesses')

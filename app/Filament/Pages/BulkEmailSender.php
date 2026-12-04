@@ -2,12 +2,10 @@
 
 namespace App\Filament\Pages;
 
-use Filament\Forms;
-use Filament\Pages\Page;
-use Filament\Notifications\Notification;
 use App\Models\ProsperityExpoSentEmail;
-use App\Mail\ProsperityExpoMail;
-use Illuminate\Support\Facades\Mail;
+use Filament\Forms;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
 use Livewire\WithFileUploads;
 
 class BulkEmailSender extends Page implements Forms\Contracts\HasForms
@@ -16,7 +14,9 @@ class BulkEmailSender extends Page implements Forms\Contracts\HasForms
     use WithFileUploads;
 
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
+
     protected static string $view = 'filament.pages.bulk-email-sender';
+
     protected static ?string $navigationGroup = 'Prosperity Expo';
 
     public $data = [
@@ -47,20 +47,22 @@ class BulkEmailSender extends Page implements Forms\Contracts\HasForms
             $path = $path[0] ?? null;
         }
 
-        if (!$path) {
+        if (! $path) {
             Notification::make()
                 ->title('No file uploaded!')
                 ->danger()
                 ->send();
+
             return;
         }
 
-        $filePath = storage_path('app/public/' . $path);
-        if (!file_exists($filePath)) {
+        $filePath = storage_path('app/public/'.$path);
+        if (! file_exists($filePath)) {
             Notification::make()
                 ->title('File not found!')
                 ->danger()
                 ->send();
+
             return;
         }
 
@@ -80,12 +82,12 @@ class BulkEmailSender extends Page implements Forms\Contracts\HasForms
 
         foreach ($rows as $row) {
             ProsperityExpoSentEmail::create([
-                'recipient_name'   => $row['Name'] ?? null,
-                'email'            => $row['Email'] ?? null,
-                'company_brand'    => $row['Company Name'] ?? null,
+                'recipient_name' => $row['Name'] ?? null,
+                'email' => $row['Email'] ?? null,
+                'company_brand' => $row['Company Name'] ?? null,
                 'participant_type' => $row['Participant Type'] ?? null,
-                'link'             => !empty($row['qr_code'])
-                    ? 'https://tasteofindonesia.com.au/prosperity-expo/thank-you/' . $row['qr_code']
+                'link' => ! empty($row['qr_code'])
+                    ? 'https://tasteofindonesia.com.au/prosperity-expo/thank-you/'.$row['qr_code']
                     : null,
             ]);
         }

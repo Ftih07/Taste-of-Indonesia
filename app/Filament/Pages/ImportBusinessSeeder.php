@@ -2,11 +2,11 @@
 
 namespace App\Filament\Pages; // Defines the namespace for this Filament custom page.
 
-use Filament\Pages\Page; // Imports the base Filament Page class.
-use Illuminate\Support\Facades\Storage; // Imports the Storage facade for file system operations.
-use Livewire\WithFileUploads; // Imports Livewire trait for handling file uploads.
-use App\Models\Business; // Imports the Business Eloquent model.
-use App\Models\Type; // Imports the Type Eloquent model.
+use App\Models\Business; // Imports the base Filament Page class.
+use App\Models\Type; // Imports the Storage facade for file system operations.
+use Filament\Pages\Page; // Imports Livewire trait for handling file uploads.
+use Illuminate\Support\Facades\Storage; // Imports the Business Eloquent model.
+use Livewire\WithFileUploads; // Imports the Type Eloquent model.
 
 /**
  * Class ImportBusinessSeeder
@@ -63,8 +63,6 @@ class ImportBusinessSeeder extends Page
      * when the component is initialized.
      *
      * It's used here to set the initial state of component properties.
-     *
-     * @return void
      */
     public function mount(): void
     {
@@ -77,21 +75,21 @@ class ImportBusinessSeeder extends Page
      *
      * This method performs validation, reads the JSON, processes the data,
      * and creates new `Business` records in the database.
-     *
-     * @return void
      */
     public function importData(): void
     {
         // --- Validation ---
         // Check if a JSON file has been uploaded. If not, flash an error message to the session.
-        if (!$this->json_file) {
+        if (! $this->json_file) {
             session()->flash('message', 'Please upload a JSON file first.');
+
             return;
         }
 
         // Check if a business type has been selected from the dropdown. If not, flash an error.
-        if (!$this->selectedTypeId) {
+        if (! $this->selectedTypeId) {
             session()->flash('message', 'Please select a business type.');
+
             return;
         }
 
@@ -107,8 +105,9 @@ class ImportBusinessSeeder extends Page
 
         // --- JSON Data Validation ---
         // Validate if the decoded data is a valid array. If not, it means the JSON format was incorrect.
-        if (!is_array($data)) {
+        if (! is_array($data)) {
             session()->flash('message', 'Invalid JSON format. The JSON should be an array of objects.');
+
             return;
         }
 
@@ -150,8 +149,6 @@ class ImportBusinessSeeder extends Page
      *
      * This method is automatically called when `$this->types` is accessed in the Blade view,
      * allowing the dynamic population of a dropdown (e.g., a <select> element).
-     *
-     * @return \Illuminate\Database\Eloquent\Collection
      */
     public function getTypesProperty(): \Illuminate\Database\Eloquent\Collection
     {

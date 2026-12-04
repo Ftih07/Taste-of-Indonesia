@@ -5,14 +5,15 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\FoodCategoryResource\Pages;
 use App\Models\FoodCategory;
 use Filament\Forms;
+use Filament\Forms\Components\Section;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Filament\Forms\Components\Section;
-use Filament\Tables\Columns\TextColumn;
-use Illuminate\Support\Str; // Used for string manipulation, specifically to create slugs
+
+// Used for string manipulation, specifically to create slugs
 
 // This class defines the Filament resource for managing 'FoodCategory'.
 // It controls the forms for creating/editing, and the table for listing food categories.
@@ -32,15 +33,20 @@ class FoodCategoryResource extends Resource
 
     // Organizes the resource within the Filament navigation sidebar under the 'Content Management' group.
     protected static ?string $navigationGroup = 'Content Management';
+
     // Sets the sort order of the resource in the navigation group (lower numbers appear higher).
     // This resource will appear after 'EventsResource' which has navigationSort = 1.
     protected static ?int $navigationSort = 2;
+
     // Specifies the Heroicon icon to be displayed next to the resource in the navigation.
     protected static ?string $navigationIcon = 'heroicon-o-tag';
+
     // Sets the label displayed in the Filament sidebar navigation for this resource.
     protected static ?string $navigationLabel = 'Food Categories';
+
     // Sets the singular label used throughout the Filament panel for a single record.
     protected static ?string $modelLabel = 'Food Category';
+
     // Sets the plural label used throughout the Filament panel for multiple records.
     protected static ?string $pluralModelLabel = 'Food Categories';
 
@@ -96,9 +102,9 @@ class FoodCategoryResource extends Resource
                     ->weight('bold') // Makes the text bold.
                     ->icon('heroicon-m-tag') // Displays a tag icon next to the title.
                     ->description( // Adds a smaller, secondary line of text below the title.
-                        fn(FoodCategory $record): string =>
+                        fn (FoodCategory $record): string =>
                         // Displays the category ID and creation date in the description.
-                        'ID: ' . $record->id . ' • Created: ' . $record->created_at->format('M d, Y')
+                        'ID: '.$record->id.' • Created: '.$record->created_at->format('M d, Y')
                     ),
 
                 // Column to display the count of associated businesses for each category.
@@ -110,9 +116,10 @@ class FoodCategoryResource extends Resource
                     ->suffix(' linked') // Adds ' linked' after the count (e.g., '5 linked').
                     ->sortable() // Allows sorting by the number of linked businesses.
                     ->toggleable() // Can be toggled visible/hidden by the user.
-                    ->tooltip(function ($record) { 
+                    ->tooltip(function ($record) {
                         $businessNames = $record->businesses->pluck('name')->implode(', ');
-                        return 'Linked Businesses: ' . ($businessNames ?: 'None');
+
+                        return 'Linked Businesses: '.($businessNames ?: 'None');
                     }),
 
                 // Column for displaying the creation timestamp.
@@ -122,8 +129,7 @@ class FoodCategoryResource extends Resource
                     ->sortable()
                     ->since() // Displays time elapsed since creation (e.g., '2 days ago').
                     ->tooltip( // Shows a detailed timestamp on hover.
-                        fn(FoodCategory $record): string =>
-                        'Created: ' . $record->created_at->format('F j, Y \a\t g:i A')
+                        fn (FoodCategory $record): string => 'Created: '.$record->created_at->format('F j, Y \a\t g:i A')
                     )
                     ->toggleable(),
 
@@ -134,8 +140,7 @@ class FoodCategoryResource extends Resource
                     ->sortable()
                     ->since() // Displays time elapsed since last update.
                     ->tooltip( // Shows a detailed timestamp on hover.
-                        fn(FoodCategory $record): string =>
-                        'Updated: ' . $record->updated_at->format('F j, Y \a\t g:i A')
+                        fn (FoodCategory $record): string => 'Updated: '.$record->updated_at->format('F j, Y \a\t g:i A')
                     )
                     ->toggleable(isToggledHiddenByDefault: true), // Hidden by default, can be toggled visible by user.
             ])
@@ -152,23 +157,23 @@ class FoodCategoryResource extends Resource
                             // If 'created_from' date is provided, filter records created on or after that date.
                             ->when(
                                 $data['created_from'],
-                                fn(Builder $query, $date): Builder => $query->whereDate('created_at', '>=', $date),
+                                fn (Builder $query, $date): Builder => $query->whereDate('created_at', '>=', $date),
                             )
                             // If 'created_until' date is provided, filter records created on or before that date.
                             ->when(
                                 $data['created_until'],
-                                fn(Builder $query, $date): Builder => $query->whereDate('created_at', '<=', $date),
+                                fn (Builder $query, $date): Builder => $query->whereDate('created_at', '<=', $date),
                             );
                     })
                     ->indicateUsing(function (array $data): array { // Displays active filter indicators above the table.
                         $indicators = [];
 
                         if ($data['created_from'] ?? null) {
-                            $indicators[] = 'Created from ' . \Carbon\Carbon::parse($data['created_from'])->toFormattedDateString();
+                            $indicators[] = 'Created from '.\Carbon\Carbon::parse($data['created_from'])->toFormattedDateString();
                         }
 
                         if ($data['created_until'] ?? null) {
-                            $indicators[] = 'Created until ' . \Carbon\Carbon::parse($data['created_until'])->toFormattedDateString();
+                            $indicators[] = 'Created until '.\Carbon\Carbon::parse($data['created_until'])->toFormattedDateString();
                         }
 
                         return $indicators;
@@ -178,14 +183,14 @@ class FoodCategoryResource extends Resource
                 Tables\Filters\Filter::make('has_businesses')
                     ->label('Has Businesses')
                     // Custom query: only show categories that have at least one linked business.
-                    ->query(fn(Builder $query): Builder => $query->has('businesses'))
+                    ->query(fn (Builder $query): Builder => $query->has('businesses'))
                     ->toggle(), // Displays as a toggle switch.
 
                 // Filter for categories that do NOT have associated businesses.
                 Tables\Filters\Filter::make('no_businesses')
                     ->label('No Businesses')
                     // Custom query: only show categories that have no linked businesses.
-                    ->query(fn(Builder $query): Builder => $query->doesntHave('businesses'))
+                    ->query(fn (Builder $query): Builder => $query->doesntHave('businesses'))
                     ->toggle(), // Displays as a toggle switch.
             ])
             ->filtersFormColumns(2) // Arranges the filter form fields into 2 columns.

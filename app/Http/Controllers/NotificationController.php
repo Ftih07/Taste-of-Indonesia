@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Notification;
 
 class NotificationController extends Controller
@@ -10,6 +9,7 @@ class NotificationController extends Controller
     public function index()
     {
         $notifications = auth()->user()->notifications()->latest()->get();
+
         return view('notifications.index', compact('notifications'));
     }
 
@@ -20,6 +20,7 @@ class NotificationController extends Controller
         }
 
         $notification->update(['is_read' => true]);
+
         return redirect($notification->url ?? route('notifications.index'));
     }
 
@@ -30,6 +31,7 @@ class NotificationController extends Controller
         }
 
         $notification->delete();
+
         return back()->with('success', 'Notification deleted successfully.');
     }
 }

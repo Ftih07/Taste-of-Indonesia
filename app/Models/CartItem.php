@@ -14,7 +14,7 @@ class CartItem extends Model
         'total_price',
         'note',
         'preference_if_unavailable',
-        'options'
+        'options',
     ];
 
     protected $casts = [

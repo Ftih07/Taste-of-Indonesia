@@ -2,11 +2,10 @@
 
 namespace App\Livewire;
 
-use Livewire\Component;
 use App\Models\Chat;
 use Illuminate\Support\Facades\Auth;
-use App\Livewire\ChatBox;
 use Livewire\Attributes\Url;
+use Livewire\Component;
 
 class ChatSidebar extends Component
 {
@@ -48,6 +47,7 @@ class ChatSidebar extends Component
                     ->where('sender_id', '!=', $userId)
                     ->where('is_read', false)
                     ->count();
+
                 return $chat;
             });
     }

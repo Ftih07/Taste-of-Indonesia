@@ -2,16 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Chat;
 use App\Models\Order;
 use App\Models\ProductOption;
+use App\Services\ChatService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Stripe\Stripe;
-use Stripe\PaymentIntent;
 use Illuminate\Validation\Rule;
-use App\Models\Chat;
-use App\Services\ChatService;
 use Illuminate\Validation\ValidationException;
+use Stripe\Stripe;
 
 class OrderDashboardController extends Controller
 {
@@ -49,7 +48,7 @@ class OrderDashboardController extends Controller
             }
 
             if ($orderNumber = request('order_number')) {
-                $ordersQuery->where('order_number', 'like', '%' . $orderNumber . '%');
+                $ordersQuery->where('order_number', 'like', '%'.$orderNumber.'%');
             }
 
             if ($deliveryOption = request('delivery_option')) {
@@ -58,7 +57,7 @@ class OrderDashboardController extends Controller
 
             if ($productName = request('product')) {
                 $ordersQuery->whereHas('items.product', function ($q) use ($productName) {
-                    $q->where('name', 'like', '%' . $productName . '%');
+                    $q->where('name', 'like', '%'.$productName.'%');
                 });
             }
 
@@ -97,12 +96,12 @@ class OrderDashboardController extends Controller
             foreach ($options as $group) {
                 $groupItems = [];
 
-                if (!empty($group['selected']) && is_array($group['selected'])) {
+                if (! empty($group['selected']) && is_array($group['selected'])) {
                     foreach ($group['selected'] as $selected) {
                         $option = ProductOption::find($selected['id']);
                         if ($option) {
                             $groupItems[] = [
-                                'name'  => $option->name,
+                                'name' => $option->name,
                                 'price' => $selected['price'] ?? $option->price,
                             ];
                         }
@@ -121,9 +120,6 @@ class OrderDashboardController extends Controller
 
         return view('dashboard.orders.show', compact('business', 'order', 'allowedStatuses'));
     }
-
-
-
 
     public function requestActivation(Request $request)
     {
@@ -148,11 +144,11 @@ class OrderDashboardController extends Controller
         $allowedStatuses = ['assigned', 'on_delivery', 'delivered'];
 
         $validated = $request->validate([
-            'delivery_status' => ['required', Rule::in($allowedStatuses)]
+            'delivery_status' => ['required', Rule::in($allowedStatuses)],
         ]);
 
         $order->update([
-            'delivery_status' => $validated['delivery_status']
+            'delivery_status' => $validated['delivery_status'],
         ]);
 
         $statusText = ucfirst(str_replace('_', ' ', $validated['delivery_status']));
@@ -196,7 +192,7 @@ class OrderDashboardController extends Controller
                     $product = $item->product;
                     if ($product->stock < $item->quantity) {
                         throw ValidationException::withMessages([
-                            'stock' => "Product {$product->name} has only {$product->stock} stock left, which is not enough for the order."
+                            'stock' => "Product {$product->name} has only {$product->stock} stock left, which is not enough for the order.",
                         ]);
                     }
                 }
@@ -216,7 +212,7 @@ class OrderDashboardController extends Controller
                 $order->update(['delivery_status' => 'confirmed']);
 
                 // === Trigger Chat & Pesan ===
-                $sellerId   = $order->business->user_id;
+                $sellerId = $order->business->user_id;
                 $customerId = $order->user_id;
                 $businessId = $order->business_id;
 
@@ -237,7 +233,7 @@ class OrderDashboardController extends Controller
 
                 return back()->with('success', 'Order received successfully and payment confirmed.');
             } catch (\Exception $e) {
-                return back()->withErrors(['stripe' => 'Failed to confirm payment: ' . $e->getMessage()]);
+                return back()->withErrors(['stripe' => 'Failed to confirm payment: '.$e->getMessage()]);
             }
         }
 
@@ -261,7 +257,7 @@ class OrderDashboardController extends Controller
             $order->update(['delivery_status' => 'canceled']);
 
             try {
-                \Log::info('DEBUG: About to send a notification to user_id=' . $order->user_id);
+                \Log::info('DEBUG: About to send a notification to user_id='.$order->user_id);
                 \App\Helpers\NotificationHelper::send(
                     $order->user_id,
                     'Order Cancelled',
@@ -270,44 +266,45 @@ class OrderDashboardController extends Controller
                 );
                 \Log::info('DEBUG: NotificationHelper::send sukses');
             } catch (\Throwable $e) {
-                \Log::error('DEBUG: NotificationHelper::send ERROR: ' . $e->getMessage());
+                \Log::error('DEBUG: NotificationHelper::send ERROR: '.$e->getMessage());
             }
 
             // Balik dengan pesan sukses
             return back()->with('success', 'Payment canceled successfully!');
         } catch (\Exception $e) {
             // Kalau error
-            return back()->withErrors(['stripe' => 'Failed to cancel payment: ' . $e->getMessage()]);
+            return back()->withErrors(['stripe' => 'Failed to cancel payment: '.$e->getMessage()]);
         }
     }
 
     public function shipping()
     {
         $business = auth()->user()->business;
+
         return view('dashboard.orders.shipping', compact('business'));
     }
 
     public function updateShipping(Request $request)
     {
         $request->validate([
-            'shipping_type'     => 'required|in:flat,per_km,flat_plus_per_km',
-            'flat_rate'         => 'nullable|numeric|min:0',
-            'per_km_rate'       => 'nullable|numeric|min:0',
-            'per_km_unit'       => 'nullable|numeric|min:1',
-            'price_per_kg'      => 'nullable|numeric|min:0',
+            'shipping_type' => 'required|in:flat,per_km,flat_plus_per_km',
+            'flat_rate' => 'nullable|numeric|min:0',
+            'per_km_rate' => 'nullable|numeric|min:0',
+            'per_km_unit' => 'nullable|numeric|min:1',
+            'price_per_kg' => 'nullable|numeric|min:0',
             'supports_delivery' => 'nullable|boolean',
-            'supports_pickup'   => 'nullable|boolean',
+            'supports_pickup' => 'nullable|boolean',
         ]);
 
         $business = auth()->user()->business;
         $business->update([
-            'shipping_type'     => $request->shipping_type,
-            'flat_rate'         => $request->flat_rate,
-            'per_km_rate'       => $request->per_km_rate,
-            'per_km_unit'       => $request->per_km_unit,
-            'price_per_kg'      => $request->price_per_kg ?? 0,
+            'shipping_type' => $request->shipping_type,
+            'flat_rate' => $request->flat_rate,
+            'per_km_rate' => $request->per_km_rate,
+            'per_km_unit' => $request->per_km_unit,
+            'price_per_kg' => $request->price_per_kg ?? 0,
             'supports_delivery' => $request->has('supports_delivery'),
-            'supports_pickup'   => $request->has('supports_pickup'),
+            'supports_pickup' => $request->has('supports_pickup'),
         ]);
 
         return redirect()->route('dashboard.orders.shipping')->with('success', 'Shipping settings updated successfully!');
