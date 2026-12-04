@@ -6,7 +6,7 @@
 
 ## Ringkasan
 
-Status per 4 Desember 2026 (branch `refactor/phase-0-1-hardening`). Detail perbaikan ada di §6.
+Status per 4 Desember 2026 (Fase 0–1: branch `refactor/phase-0-1-hardening`, Fase 2: `refactor/phase-2-data`). Detail perbaikan ada di §6.
 
 | # | Masalah | Tingkat | Status |
 |---|---|---|---|
@@ -20,11 +20,13 @@ Status per 4 Desember 2026 (branch `refactor/phase-0-1-hardening`). Detail perba
 | S7 | Autentikasi lemah | 🟡 | ✅ Fixed (kecuali `token.expired`, lihat §1) |
 | S8 | XSS | 🟡 | ✅ Fixed |
 | S9 | Code injection di scraper | 🟡 | ✅ Fixed |
-| D1 | FK `CASCADE`: hapus 1 Type/QR link/produk bisa menghapus bisnis, order, payout | 🟠 | ⏳ Fase 2 |
+| D1 | FK `CASCADE`: hapus 1 Type/QR link/produk bisa menghapus bisnis, order, payout | 🟠 | ✅ Fixed (Fase 2) |
+| D2 | Constraint/index yang hilang, schema drift produksi vs migration | 🟡 | ✅ Fixed (Fase 2) |
 | B1 | Refresh halaman sukses mengembalikan payment `paid` → `pending`, menduplikasi activity, menghapus cart yang salah | 🟠 | ✅ Fixed |
 | B2 | Order yang tidak dibayar menumpuk | 🟠 | ✅ Fixed (`orders:expire-unpaid`) |
-| B3 | Ongkir preview ≠ yang ditagih | 🟡 | ⏳ Fase 2 |
-| B4 | Stok oversell | 🟡 | 🟨 Sebagian: approve memakai `lockForUpdate` |
+| B3 | Ongkir preview ≠ yang ditagih | 🟡 | ✅ Fixed (Fase 2) |
+| B4 | Stok oversell | 🟡 | ✅ Fixed: stok dikunci & dikurangi saat approve |
+| B5 | Slug berubah saat rename / bentrok unique index (500) | 🟡 | ✅ Fixed (Fase 2) |
 | P1 | `TrackTraffic` insert ke DB di setiap request, dan heatmap admin menjalankan 168 query | 🟡 | ⏳ Fase 3 |
 
 ---
@@ -198,3 +200,18 @@ Halaman memuat jQuery, Bootstrap, GSAP, Swiper, Fancybox, MixItUp, Tailwind **CD
 | `fix(security): … Maps scraper…` | **S9.** Skrip Node statis + argumen proses + whitelist domain. Scraper ternyata **tidak pernah bisa jalan** di Puppeteer 24 (`waitForTimeout` dihapus, log bercampur dengan JSON) → diperbaiki. Data hasil scraping (data pribadi reviewer) dihapus dari `public/`. |
 
 Hasil: **93 test / 284 assertion**, `composer audit` bersih, baseline Larastan turun dari 235 ke 133 error.
+
+### Fase 2 (4 Des 2026)
+
+| Commit | Isi |
+|---|---|
+| `fix(data): stop deletes from cascading…` | **D1.** Soft delete untuk `Business` & `Product`; FK keuangan jadi `RESTRICT` (`businesses.qr_link_id` → `SET NULL`); snapshot `order_items.product_name`; Filament menolak hapus Type/User yang masih dipakai dengan notifikasi. Ditemukan **schema drift**: `businesses.qr_link_id` dan `qr_links.business_id` dibuat manual di produksi, tidak ada di migration → ditambahkan lewat migration yang hanya jalan bila kolomnya belum ada. |
+| `fix(data): one cart per customer…` | **D2.** UNIQUE `carts(user_id, business_id)`, index untuk webhook, dashboard, chat, traffic. Rollback diuji. |
+| `refactor: introduce status enums…` | Enum `DeliveryStatus`, `PaymentStatus`, `OrdersActivation`, `ShippingType`, `RoleName` dipakai di kode PHP. **Belum** jadi cast model karena ±200 perbandingan string di Blade (dipasang di Fase 4). |
+| `fix(checkout): one shipping calculator…` | **B3.** `ShippingCalculator` dipakai preview & checkout (pickup A$2 vs A$0 diperbaiki), `DistanceMatrix` (HTTP client, timeout, cache), `OrderPricing` dalam sen. Ikut diperbaiki: lokasi pickup toko virtual tidak divalidasi; lokasi kosong / gagal hitung jarak → 500. |
+| `fix(data): stable, unique slugs…` | **B5.** `HasStableSlug`: slug dibuat sekali, unik, tidak berubah saat rename. Slug news/events punya unique index, jadi rename ke judul yang sama atau dua event berjudul sama → 500. |
+| `refactor(chat)…` | Definisi "belum dibaca" & "tandai terbaca" disatukan (sebelumnya disalin di 4 tempat); `ChatSidebar` tidak lagi memuat semua pesan. |
+
+Hasil: **115 test / 384 assertion**, baseline Larastan 119.
+
+Catatan: `OrderResource` (admin) masih punya bulk delete untuk order. Penghapusan itu disengaja oleh admin dan ikut menghapus `order_items`. Pertimbangkan untuk menghapus aksinya atau mengganti dengan pembatalan.

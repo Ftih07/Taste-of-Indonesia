@@ -119,29 +119,24 @@ Kolom `publishedAtDate` bertipe `varchar` (bukan tanggal). Model punya `image_ur
 ### `traffic_logs`
 `ip_address, url, user_agent, timestamps`. Hanya punya index di PK, padahal widget memfilter berdasarkan `created_at`, `HOUR()`, dan `DAYOFWEEK()`.
 
-## 5. Aturan foreign key (perlu diperhatikan)
+## 5. Aturan foreign key
 
-Hampir semua FK memakai `ON DELETE CASCADE`. Dampaknya:
+Sejak Fase 2, `Business` dan `Product` memakai **soft delete**, dan FK data keuangan tidak lagi cascade:
 
-| Kalau dihapus… | Ikut terhapus |
+| FK | Aturan |
 |---|---|
-| sebuah **type** | **semua bisnis bertipe itu**, beserta seluruh turunannya di bawah |
-| sebuah **qr_link** | bisnis yang memakai QR itu, beserta turunannya |
-| sebuah **business** | products, orders, order_items, payouts, testimonials, chats, carts, activities, galleries… |
-| sebuah **product** | `order_items` di order lama (histori order jadi bolong) |
-| sebuah **user** | orders, carts, chats, messages, notifications miliknya |
+| `businesses.type_id`, `orders.business_id`, `orders.user_id`, `order_items.product_id`, `payouts.business_id` | **RESTRICT**: hapus permanen ditolak selama masih ada data terkait |
+| `businesses.qr_link_id` | SET NULL |
+| `orders.payment_id/partner_id/pickup_business_id`, `testimonials.replied_by`, `qr_links.business_id` | SET NULL |
+| FK lain (`products.business_id`, `cart_items.*`, `messages.chat_id`, …) | CASCADE (aman karena induknya di-soft-delete) |
 
-Pengecualian: `businesses.user_id` dan `testimonials.user_id` → NO ACTION; `orders.payment_id/partner_id/pickup_business_id`, `testimonials.replied_by`, `qr_links.business_id` → SET NULL.
+`order_items.product_name` menyimpan nama produk saat checkout. Relasi `Order::business()` dan `OrderItem::product()` memakai `withTrashed()`. Panel admin menolak menghapus Type yang masih dipakai bisnis dan User yang punya order/bisnis; force delete bisnis yang punya order juga ditolak.
 
-Untuk data keuangan (orders, payouts), sebaiknya diganti `RESTRICT` + soft delete. Detailnya ada di KNOWN-ISSUES.
+**Schema drift:** produksi punya `businesses.qr_link_id` dan `qr_links.business_id` yang dibuat manual. Migration `2026_12_04_000000_*` menambahkannya hanya bila belum ada. Kolom JSON bertipe `longtext` di produksi tetapi `json` di fresh install; `businesses.user_id` di produksi `NO ACTION`, di migration `SET NULL`.
 
-## 6. Index yang belum ada
+## 6. Index & constraint
 
-- `carts (user_id, business_id)`: belum ada UNIQUE, padahal aplikasi mengasumsikan 1 cart per user per bisnis (`firstOrCreate`).
-- `traffic_logs (created_at)`.
-- `orders (business_id, delivery_status)`, `orders (order_date)`: dipakai dashboard revenue.
-- `messages (chat_id, read_at)`: dipakai untuk menghitung pesan belum dibaca.
-- `businesses (orders_status)`, `news (status)`.
+Ditambahkan di Fase 2: UNIQUE `carts(user_id, business_id)`; index `payments.transaction_id`, `orders(business_id, delivery_status)`, `orders.order_date`, `messages(chat_id, read_at)`, `traffic_logs.created_at`, `businesses.orders_status`, `news.status`. Slug `businesses`, `news`, `events` unik (index sudah ada); slug sekarang dibuat sekali dan tidak berubah saat rename.
 
 ## 7. Seeder & data awal
 

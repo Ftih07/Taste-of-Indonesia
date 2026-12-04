@@ -30,16 +30,16 @@ Setiap fix disertai **feature test** yang membuktikan celahnya sudah tertutup. I
 - [x] **S9** Scraper: skrip Node statis yang menerima URL lewat argumen + validasi domain (atau hapus fitur scraper dari versi portfolio).
 - [x] Hapus `public/review.json`, `public/mapsscraper.json`, `app/public/mapsscraper.xlsx` dari repo.
 
-## Fase 2 — Kebenaran data & domain
+## Fase 2 — Kebenaran data & domain ✅ (selesai 4 Des 2026)
 
-- [ ] **D1** Migration baru: FK keuangan → `restrict`/`nullOnDelete`; `SoftDeletes` di `Business` & `Product`; snapshot `product_name` + harga di `order_items`.
-- [ ] UNIQUE `carts(user_id, business_id)`; index untuk `traffic_logs.created_at`, `orders(business_id, delivery_status)`, `messages(chat_id, read_at)`.
-- [ ] PHP Enums: `OrderStatus`, `PaymentStatus`, `OrdersActivationStatus`, `ShippingType`, `RoleName` (dengan cast di model). Hapus nilai enum `pickup` yang tidak dipakai, atau pakai.
-- [ ] Uang sebagai integer cents (atau `brick/money`). Konstanta fee (`order_fee`, tarif Stripe) dipindah ke config.
-- [ ] **B4** ~~Kurangi stok di dalam `DB::transaction` + `lockForUpdate`~~ (sudah di `ApproveOrder`); `products.stock` NOT NULL default 0, jadi cabang "stock null = unlimited" di kode bisa dihapus; hapus `reduceStock()`.
-- [ ] **B5** Slug stabil: generate sekali, unik, tidak berubah saat nama diganti (atau simpan redirect slug lama).
-- [ ] **B3** Satu sumber kebenaran ongkir: `ShippingCalculator` (fee pickup sama di preview & checkout) + `DistanceService` (HTTP client Laravel, timeout, cache per pasangan koordinat).
-- [ ] Satukan logika unread chat ke `read_at` saja.
+- [x] **D1** Migration baru: FK keuangan → `restrict`/`nullOnDelete`; `SoftDeletes` di `Business` & `Product`; snapshot `product_name` + harga di `order_items`.
+- [x] UNIQUE `carts(user_id, business_id)`; index untuk `traffic_logs.created_at`, `orders(business_id, delivery_status)`, `messages(chat_id, read_at)`.
+- [x] PHP Enums (dipakai di kode PHP; **cast di model menunggu Fase 4** karena Blade masih membandingkan string): `OrderStatus`, `PaymentStatus`, `OrdersActivationStatus`, `ShippingType`, `RoleName` (dengan cast di model). Hapus nilai enum `pickup` yang tidak dipakai, atau pakai.
+- [x] Uang sebagai integer cents di `OrderPricing`/`ShippingCalculator` (kolom DB tetap decimal(10,2)). Konstanta fee (`order_fee`, tarif Stripe) dipindah ke config.
+- [x] **B4** ~~Kurangi stok di dalam `DB::transaction` + `lockForUpdate`~~ (sudah di `ApproveOrder`); `products.stock` NOT NULL default 0, jadi cabang "stock null = unlimited" di kode bisa dihapus; hapus `reduceStock()`.
+- [x] **B5** Slug stabil: generate sekali, unik, tidak berubah saat nama diganti (atau simpan redirect slug lama).
+- [x] **B3** Satu sumber kebenaran ongkir: `ShippingCalculator` (fee pickup sama di preview & checkout) + `DistanceService` (HTTP client Laravel, timeout, cache per pasangan koordinat).
+- [x] Satukan logika unread chat ke `read_at` saja.
 
 ## Fase 3 — Refactor arsitektur (bahan cerita portfolio)
 
@@ -89,5 +89,5 @@ Butuh **factories** untuk semua model inti + `DemoSeeder` (lihat Fase 6).
 ## Urutan kerja yang disarankan
 
 ```
-~~Fase 0 → S1 → S2 → S4/S5 → S3/B1/B2 (Stripe) → S6–S9~~ ✅ → Fase 2 → Fase 3 → Fase 5 (lanjutkan test di setiap fase) → Fase 4 → Fase 6
+~~Fase 0 → S1 → S2 → S4/S5 → S3/B1/B2 (Stripe) → S6–S9 → Fase 2~~ ✅ → Fase 3 → Fase 5 (lanjutkan test di setiap fase) → Fase 4 → Fase 6
 ```
