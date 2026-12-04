@@ -6,16 +6,26 @@
 
 ## Ringkasan
 
-| # | Masalah | Tingkat |
-|---|---|---|
-| S1 | Endpoint export (order, payout, revenue, **semua chat**, data bisnis) bisa diakses tanpa login | 🔴 ✅ |
-| S2 | Harga item cart diambil dari input browser → customer bisa bayar berapa saja | 🔴 |
-| S3 | Halaman sukses order tidak memverifikasi pembayaran ke Stripe | 🟠 |
-| S4 | Seller bisa approve/reject (capture/cancel Stripe) order **bisnis lain** | 🟠 |
-| S5 | Seller bisa hapus option group / kategori milik bisnis lain | 🟠 |
-| D1 | FK `CASCADE`: hapus 1 Type/QR link/produk bisa menghapus bisnis, order, payout | 🟠 |
-| B1 | Refresh halaman sukses mengembalikan payment `paid` → `pending`, menduplikasi activity, menghapus cart yang salah | 🟠 |
-| P1 | `TrackTraffic` insert ke DB di setiap request, dan heatmap admin menjalankan 168 query | 🟡 |
+Status per 4 Desember 2026 (branch `refactor/phase-0-1-hardening`). Detail perbaikan ada di §6.
+
+| # | Masalah | Tingkat | Status |
+|---|---|---|---|
+| S0 | Dependency: ±140 security advisory, Laravel 11 sudah EOL | 🔴 | ✅ Fixed: Laravel 12.75, `composer audit` bersih |
+| S1 | Endpoint export (order, payout, revenue, **semua chat**, data bisnis) bisa diakses tanpa login | 🔴 ✅ | ✅ Fixed |
+| S2 | Harga item cart diambil dari input browser → customer bisa bayar berapa saja | 🔴 | ✅ Fixed |
+| S3 | Halaman sukses order tidak memverifikasi pembayaran ke Stripe | 🟠 | ✅ Fixed (+ webhook) |
+| S4 | Seller bisa approve/reject (capture/cancel Stripe) order **bisnis lain** | 🟠 | ✅ Fixed |
+| S5 | Seller bisa hapus option group / kategori milik bisnis lain | 🟠 | ✅ Fixed |
+| S6 | Route tanpa middleware, guest dapat error 500 | 🟡 | ✅ Fixed |
+| S7 | Autentikasi lemah | 🟡 | ✅ Fixed (kecuali `token.expired`, lihat §1) |
+| S8 | XSS | 🟡 | ✅ Fixed |
+| S9 | Code injection di scraper | 🟡 | ✅ Fixed |
+| D1 | FK `CASCADE`: hapus 1 Type/QR link/produk bisa menghapus bisnis, order, payout | 🟠 | ⏳ Fase 2 |
+| B1 | Refresh halaman sukses mengembalikan payment `paid` → `pending`, menduplikasi activity, menghapus cart yang salah | 🟠 | ✅ Fixed |
+| B2 | Order yang tidak dibayar menumpuk | 🟠 | ✅ Fixed (`orders:expire-unpaid`) |
+| B3 | Ongkir preview ≠ yang ditagih | 🟡 | ⏳ Fase 2 |
+| B4 | Stok oversell | 🟡 | 🟨 Sebagian: approve memakai `lockForUpdate` |
+| P1 | `TrackTraffic` insert ke DB di setiap request, dan heatmap admin menjalankan 168 query | 🟡 | ⏳ Fase 3 |
 
 ---
 
@@ -67,6 +77,8 @@ Sudah dicoba: `curl http://localhost:8080/export/orders` tanpa login menghasilka
 - Selalu `remember = true`. `token.expired` hanya mengecek `session('auth_token_created')`, jadi setelah session habis, cookie remember me mengembalikan login **tanpa** nilai itu dan expiry 30 menit terlewati.
 - `LoginThrottle` berbasis IP, blok bertingkat sampai 1 tahun, sehingga satu IP kantor/kampus bisa terkunci. Login partner tidak memakai throttle sama sekali.
 - Akses admin = `$this->id === 2` ([User.php:60](../app/Models/User.php#L60)). Role `admin`/`superadmin` di DB tidak berpengaruh.
+
+> **Sisa (belum diubah):** `token.expired` masih logout paksa 30 menit setelah login dan tidak berlaku untuk sesi yang dipulihkan lewat remember-me. Perlu keputusan produk (idle timeout? hapus?).
 
 ### S8 🟡 XSS
 - `OrderResource` kolom "Products & Options" memakai `->html()` dengan nama produk/opsi **tanpa escape** ([OrderResource.php:433](../app/Filament/Resources/OrderResource.php#L433)). Nama itu diisi seller, jadi seller bisa menyuntikkan script ke panel admin (stored XSS → session admin).
@@ -168,3 +180,21 @@ Halaman memuat jQuery, Bootstrap, GSAP, Swiper, Fancybox, MixItUp, Tailwind **CD
 | Queue | `QUEUE_CONNECTION=database`, tapi tidak ada job/worker. Email massal dikirim sinkron dalam request Filament (rawan timeout). 60 job tertinggal di tabel `jobs`. |
 | Frontend | Vite & Tailwind terpasang tapi tidak dipakai. Konfigurasi Vite sebelumnya menunjuk ke 6 file CSS yang sudah dihapus (sudah diperbaiki 4 Des 2026). |
 | README | Masih README default Laravel. |
+
+---
+
+## 6. Riwayat perbaikan (Fase 0 & 1, 4 Des 2026)
+
+| Commit | Isi |
+|---|---|
+| `chore(deps)` ×2 | Update dependency dalam constraint, lalu **upgrade ke Laravel 12** (Laravel 11 EOL, 27 advisory hanya di-patch di 12.74+). Laravel 12 menambah directive `@context` yang merusak JSON-LD di home/direktori → di-escape `@@context`. |
+| `chore: CI, Larastan…` | GitHub Actions (Pint, Larastan level 5 + baseline, PHPUnit di MySQL), factory, `RefreshDatabase`, `RoleSeeder` idempoten (+ role `partner`), key Stripe/Maps lewat `config()`. |
+| `fix(security): lock down data exports…` | **S1, S6.** Export di belakang gate `access-admin`; admin Filament berbasis role; guest yang membuka halaman ber-auth tadinya **error 500** (`Route [login] not defined`) → sekarang redirect ke login; route mati dihapus; check-in Expo jadi POST admin + CSRF. |
+| `fix(security): price cart lines…` | **S2.** `CartPricingService`; ditemukan juga bahwa `options` di cart/order tersimpan **double-encoded** → cast `SelectedOptions` membaca kedua format. |
+| `fix(security): enforce ownership…` | **S4, S5.** Policy per resource + validasi id milik bisnis sendiri; review order hanya untuk order milik sendiri yang sudah delivered. |
+| `fix(payments)…` | **S3, B1, B2.** `PaymentGateway` (Stripe, di-fake di test), `ConfirmOrderPayment` idempoten, webhook Stripe, `ApproveOrder`/`RejectOrder` dipakai bersama seller & admin (sebelumnya duplikat), `orders:expire-unpaid` tiap jam. |
+| `fix(security): harden… login` | **S7.** Login email saja, regenerasi session, remember-me opsional, RateLimiter, password min 8 huruf+angka. |
+| `fix(security): escape…` | **S8.** Escape di tabel order Filament & modal menu (`textContent`), `RichText::clean()` untuk news/events. |
+| `fix(security): … Maps scraper…` | **S9.** Skrip Node statis + argumen proses + whitelist domain. Scraper ternyata **tidak pernah bisa jalan** di Puppeteer 24 (`waitForTimeout` dihapus, log bercampur dengan JSON) → diperbaiki. Data hasil scraping (data pribadi reviewer) dihapus dari `public/`. |
+
+Hasil: **93 test / 284 assertion**, `composer audit` bersih, baseline Larastan turun dari 235 ke 133 error.

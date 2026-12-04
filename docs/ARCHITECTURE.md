@@ -1,6 +1,6 @@
 # Arsitektur — Taste of Indonesia
 
-> Snapshot kondisi kode per **4 Desember 2026** (commit terakhir: "Final TOI Development", 3 Nov 2025). Dokumen ini menggambarkan apa yang *ada*, bukan apa yang *ideal*. Untuk masalahnya lihat [KNOWN-ISSUES.md](KNOWN-ISSUES.md), untuk rencana perbaikan lihat [ROADMAP.md](ROADMAP.md).
+> Snapshot kondisi kode per **4 Desember 2026**, setelah Fase 0 & 1 (hardening keamanan) di branch `refactor/phase-0-1-hardening`. Dokumen ini menggambarkan apa yang *ada*, bukan apa yang *ideal*. Untuk masalahnya lihat [KNOWN-ISSUES.md](KNOWN-ISSUES.md), untuk rencana perbaikan lihat [ROADMAP.md](ROADMAP.md).
 
 ## 1. Gambaran produk
 
@@ -16,9 +16,9 @@ Marketplace + direktori bisnis kuliner Indonesia di Australia:
 
 | Layer | Teknologi |
 |---|---|
-| Backend | PHP 8.4 (Sail runtime), Laravel 11.31, Filament 3.2 (Livewire 3) |
+| Backend | PHP 8.4 (Sail runtime), Laravel 12.75, Filament 3.3 (Livewire 3) |
 | DB | MySQL 8 (dump asli dari MySQL 8.4) |
-| Payment | Stripe PHP SDK 17 (PaymentIntent manual capture) + Stripe.js di Blade |
+| Payment | Stripe PHP SDK 17 di balik interface `PaymentGateway` (PaymentIntent manual capture + webhook) + Stripe.js di Blade |
 | Auth | Session guard bawaan + role custom, Google OAuth via Socialite, Sanctum (terpasang, praktis tidak dipakai) |
 | Dokumen | DomPDF (invoice, tiket, export), Snappy/wkhtmltopdf (terpasang, path default Windows), PhpWord, Maatwebsite Excel |
 | Lain-lain | simple-qrcode, intervention/image, spatie/image, Puppeteer (Node) untuk scraper |
@@ -29,24 +29,27 @@ Marketplace + direktori bisnis kuliner Indonesia di Australia:
 
 ```
 app/
-  Http/Controllers/          ~28 controller, logika bisnis langsung di controller (tidak ada FormRequest/Service layer)
+  Actions/Orders/            ConfirmOrderPayment, ApproveOrder, RejectOrder, MarkOrderPaymentCanceled
+  Http/Controllers/          ~28 controller, sebagian besar logika masih di controller (belum ada FormRequest)
     Dashboard/               TestimonialController (dipakai seller DAN customer)
     Partner/                 AuthController, OrderController
     Api/                     EventCheckInController, ReviewScrapperController
     Auth/GoogleController    Login Google
-  Http/Middleware/           CheckRole, TokenExpired, LoginThrottle, TrackTraffic (global)
+  Http/Middleware/           CheckRole, TokenExpired, TrackTraffic (global)
+  Policies/                  Order/Product/ProductOptionGroup/Category/TestimonialPolicy
   Filament/
     Resources/               21 resource admin (BusinessResource ±1.2k baris)
     Pages/                   BulkEmailSender, EventCheckIn, ImportBusinessSeeder, ImportTestimonialSeeder
     Widgets/                 7 chart/statistik dashboard admin
   Models/                    36 model Eloquent
-  Services/                  ChatService (static), GoogleMapsScraper (Node/Puppeteer)
+  Services/                  Cart/CartPricingService, Payments/PaymentGateway (+Stripe), ChatService, GoogleMapsScraper
   Exports/                   7 export Excel (Maatwebsite)
   Livewire/                  ChatBox, ChatSidebar
   Observers/BusinessObserver Sinkron role seller saat verifikasi/cabut kepemilikan
   Helpers/NotificationHelper Notifikasi in-app (autoload "files" di composer.json)
-routes/web.php               ±330 baris, campuran grup middleware + route lepas
-routes/api.php               nearby-businesses, check-in
+routes/web.php               dikelompokkan per peran (public, auth, customer, seller, partner, admin)
+routes/api.php               nearby-businesses
+routes/console.php           jadwal orders:expire-unpaid (tiap jam)
 resources/views/             62 Blade, banyak yang 500–1800 baris (CSS+JS inline)
 public/assets/               JS/CSS vendor (jQuery, Bootstrap, GSAP, dll) + gambar statis (15 MB)
 ```
@@ -62,7 +65,7 @@ flowchart LR
     C -->|register bisnis / klaim bisnis| P{Admin approve}
     P -->|role seller ditambahkan| S[seller]
     C -->|admin ubah role di UserResource| PT[partner]
-    A[User id = 2] -->|canAccessPanel| F[/admin Filament/]
+    A[role superadmin/admin] -->|canAccessPanel| F[/admin Filament/]
     S --> SD[/dashboard/*/]
     PT --> PP[/partner/*/]
 ```
@@ -73,9 +76,9 @@ flowchart LR
 | Customer | `auth`, `check.role:customer` | Cart, checkout, orders, testimoni, chat, notifikasi |
 | Seller `/dashboard` | `auth`, `token.expired`, `check.role:seller` | Sebagian route seller **tidak** memakai `token.expired` (testimonial) |
 | Partner `/partner` | `auth`, `check.role:partner` | Login terpisah `/partner/login` |
-| Admin `/admin` | Filament `Authenticate` + `User::canAccessPanel()` | Hanya user **id 2**, bukan berbasis role |
+| Admin `/admin` | Filament `Authenticate` + `User::canAccessPanel()` | Role `superadmin`/`admin` (`User::isAdmin()`, gate `access-admin` untuk route download) |
 
-`CheckRole` (`check.role:a,b`) lolos jika user punya **salah satu** role tersebut. Kalau gagal, user di-redirect ke home; kalau belum login, response-nya JSON 401.
+`CheckRole` (`check.role:a,b`) lolos jika user punya **salah satu** role tersebut; kalau gagal, user di-redirect ke home. Guest yang membuka route ber-`auth` di-redirect ke `/testimonial/login`. Kepemilikan data seller dicek lewat policy (`$this->authorize('manage', $model)`).
 
 ## 5. Alur utama
 
@@ -109,25 +112,33 @@ sequenceDiagram
     participant L as Laravel
     participant G as Google Distance Matrix
     participant S as Stripe
-    participant SL as Seller
+    participant SL as Seller / Admin
 
-    U->>L: POST /cart/add (product_id, unit_price, options JSON)
-    U->>L: GET /checkout/{business}
+    U->>L: POST /cart/add (product_id, qty, option ids)
+    Note over L: CartPricingService: harga dari DB
+    U->>L: GET /checkout/{business} (cart di-reprice)
     U->>L: POST /shipping/calculate (lat/lng)
     L->>G: jarak bisnis → alamat
     U->>L: POST /checkout/process
-    L->>G: hitung ulang jarak
-    L->>S: PaymentIntent.create (capture_method=manual, AUD, gross-up fee)
+    L->>L: reprice cart, hitung ongkir & fee
+    L->>S: PaymentGateway::authorize (manual capture, AUD)
     L->>L: Payment(incomplete) + Order(waiting) + OrderItems
     L-->>U: halaman bayar (client_secret)
     U->>S: confirmPayment (Stripe.js)
-    S-->>U: redirect /order/success/{order}
-    U->>L: GET /order/success/{order}
-    L->>L: payment=pending, Activity, hapus cart, generate invoice PDF
-    SL->>L: PATCH /dashboard/orders/{order}/approve
-    L->>S: PaymentIntent.capture
+    par Redirect
+        S-->>U: redirect /order/success/{order}
+        U->>L: GET /order/success/{order}
+    and Webhook
+        S->>L: POST /stripe/webhook (amount_capturable_updated)
+    end
+    L->>S: status PaymentIntent == requires_capture?
+    L->>L: ConfirmOrderPayment (sekali saja): payment=pending, Activity, hapus cart bisnis ini, invoice PDF
+    SL->>L: approve (dashboard seller / Filament)
+    L->>L: ApproveOrder: lock produk, cek stok
+    L->>S: capture
     L->>L: stock -= qty, payment=paid, order=confirmed, chat+notif ke customer
-    Note over SL,L: atau /reject → PaymentIntent.cancel, payment=failed, order=canceled
+    Note over SL,L: reject → RejectOrder: cancel authorisation, payment=failed, order=canceled
+    Note over L: orders:expire-unpaid (tiap jam): order incomplete > 24 jam → cancel
 ```
 
 Komponen harga order:
@@ -155,11 +166,13 @@ Business ─┬─< ProductOptionGroup ─< ProductOption (name, price)
           └─< Product >─< (pivot product_option_group_product) >─ ProductOptionGroup
 ```
 
-Opsi yang dipilih disimpan sebagai JSON snapshot di `cart_items.options` / `order_items.options`:
+Opsi yang dipilih disimpan sebagai JSON snapshot di `cart_items.options` / `order_items.options` (cast `App\Casts\SelectedOptions`). Format baru, dibuat server dari DB:
 
 ```json
-[{"group_name": "Level Pedas", "selected": [{"id": 12, "price": 0.5}]}]
+[{"group_id": 3, "group_name": "Level Pedas", "selected": [{"id": 12, "name": "Extra pedas", "price": 0.5}]}]
 ```
+
+Data lama tersimpan double-encoded dan hanya berisi `group_name` + `selected[{id, price}]`; cast-nya bisa membaca kedua format.
 
 Untuk ditampilkan, JSON ini di-*decode* lalu tiap `id` di-lookup ulang ke `product_options`. Logikanya disalin-tempel di 5 tempat: `CheckoutController@success`, `OrderDashboardController@show`, `OrderTrackingController@tracking`, `Partner\OrderController`, dan `OrderResource`.
 
@@ -177,26 +190,25 @@ Middleware global `TrackTraffic` meng-*insert* 1 baris `traffic_logs` (IP, URL, 
 
 | Modul | Lokasi | Ringkas |
 |---|---|---|
-| Prosperity Expo | `ProsperityExpoRegistrationController`, `Filament/Pages/EventCheckIn`, `BulkEmailSender`, `api/check-in/{qr}` | Registrasi peserta → QR (UUID) + PDF tiket → scan check-in → kirim undangan massal dari CSV |
+| Prosperity Expo | `ProsperityExpoRegistrationController`, `Filament/Pages/EventCheckIn`, `BulkEmailSender`, `POST /admin/event-check-in/{qr}` (admin) | Registrasi peserta → QR (UUID) + PDF tiket → scan check-in → kirim undangan massal dari CSV |
 | CMS | `NewsResource`, `EventsResource`, `GalleryResource`, `QnAResource` | Konten home/news/events |
 | QR & stiker | `QrLinkResource`, `StickerController` | QR link ke URL; stiker PDF per bisnis |
-| Scraper | `GoogleMapsScraper`, `ReviewScrapperResource` | Menulis skrip JS sementara lalu menjalankan `node` + Puppeteer |
+| Scraper | `GoogleMapsScraper`, `ReviewScrapperResource` | Menjalankan `resources/scripts/google-maps-scraper.cjs` (Puppeteer) dengan URL Google Maps sebagai argumen |
 | Import | `ImportBusinessSeeder`, `ImportTestimonialSeeder` (Filament pages) | Upload JSON (hasil scraping) → insert bisnis/testimoni |
-| Export | `app/Exports/*`, `BusinessExportController`, `ExportController` | Excel/PDF/Word ZIP untuk bisnis, order, revenue, payout, chat |
+| Export | `app/Exports/*`, `BusinessExportController`, `ExportController` | Excel/PDF/Word ZIP untuk bisnis, order, revenue, payout, chat (khusus admin) |
 
 ## 6. Integrasi eksternal
 
 | Layanan | Dipakai di | Konfigurasi |
 |---|---|---|
-| Stripe | `CheckoutController`, `OrderDashboardController`, `checkout-payment.blade.php` | `STRIPE_KEY`, `STRIPE_SECRET` (dibaca lewat `env()` langsung) |
-| Google Distance Matrix | `CheckoutController` (`file_get_contents`, tanpa timeout) | `GOOGLE_MAPS_API_KEY` (`env()`) |
-| Google Maps JS | `home.blade.php` (via config), `checkout.blade.php` (via `env()`) | `GOOGLE_MAPS_API_KEY` |
-| Google Places | `PlacesController` (tidak punya route = dead code) | `GOOGLE_API_KEY` |
+| Stripe | `PaymentGateway`/`StripePaymentGateway`, `StripeWebhookController`, `checkout-payment.blade.php` | `config('services.stripe.*')`: `STRIPE_KEY`, `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET` |
+| Google Distance Matrix | `CheckoutController` (`file_get_contents`, tanpa timeout) | `config('services.google_maps.key')` |
+| Google Maps JS | `home.blade.php`, `checkout.blade.php` | `config('services.google_maps.key')` |
 | Google OAuth | `Auth/GoogleController` | `GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI` |
 | Email | `BulkEmailSender`, `ProsperityExpoMail` | `MAIL_*` / `RESEND_KEY` |
 
 ## 7. Kondisi testing & tooling
 
-- Hanya ada 2 test bawaan Laravel (`ExampleTest`). Test baru bisa jalan setelah DB `testing` di-migrate.
-- Tidak ada CI, belum ada konfigurasi Pint/PHPStan, dan tidak ada factory selain `UserFactory`.
-- Seeder hanya membuat role (tanpa role `partner`, tapi dengan role `hybrid` yang tidak dipakai) dan satu test user. Dari fresh install, **belum ada user yang bisa masuk admin** karena akses admin di-hardcode ke `id = 2`.
+- **93 test / 284 assertion** (`tests/Feature/Security`, `tests/Feature/Payments`, `SmokeTest` yang membuka semua halaman Filament, seller, customer, dan publik). Stripe di-fake lewat `Tests\Fakes\FakePaymentGateway`.
+- CI GitHub Actions: Pint (`pint.json`), Larastan level 5 dengan baseline (133 error lama), PHPUnit di MySQL.
+- Factory untuk model marketplace. `DatabaseSeeder` = role + akun `admin@example.com` / `password`.

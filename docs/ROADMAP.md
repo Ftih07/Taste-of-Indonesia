@@ -2,32 +2,33 @@
 
 > Tujuan: proyek ini bisa dibuka reviewer/recruiter dan langsung terlihat **aman, terstruktur, teruji, dan bisa di-demo**. Urutan fase disusun supaya fix paling berisiko dikerjakan dulu, dan tiap fase menghasilkan commit/PR yang bisa diceritakan. ID seperti `S1`, `B1`, `D1` merujuk ke [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 
-## Fase 0 — Fondasi (½ hari)
+## Fase 0 — Fondasi ✅ (selesai 4 Des 2026)
 
-- [ ] Commit perubahan setup lokal: `docker-compose.yml`, `phpunit.xml`, `vite.config.js`, `CLAUDE.md`, `docs/`.
-- [ ] Laravel Pint (`pint.json` preset `laravel`) + Larastan level 5 sebagai baseline. Jalankan sekali, commit terpisah ("style: pint") supaya diff berikutnya bersih.
-- [ ] GitHub Actions: `composer install` → `pint --test` → `phpstan` → `php artisan test` (service MySQL).
-- [ ] Test pakai `RefreshDatabase` dan DB `testing`.
-- [ ] Pindahkan semua `env()` di luar `config/` ke `config/services.php` (`stripe.key`, `stripe.secret`, `google_maps.key`).
+- [x] Commit perubahan setup lokal: `docker-compose.yml`, `phpunit.xml`, `vite.config.js`, `CLAUDE.md`, `docs/`.
+- [x] *(tambahan)* Update dependency + upgrade ke **Laravel 12** (Laravel 11 EOL; `composer audit` sekarang bersih).
+- [x] Laravel Pint (`pint.json` preset `laravel`) + Larastan level 5 sebagai baseline. Jalankan sekali, commit terpisah ("style: pint") supaya diff berikutnya bersih.
+- [x] GitHub Actions: `composer install` → `pint --test` → `phpstan` → `php artisan test` (service MySQL).
+- [x] Test pakai `RefreshDatabase` dan DB `testing`.
+- [x] Pindahkan semua `env()` di luar `config/` ke `config/services.php` (`stripe.key`, `stripe.secret`, `google_maps.key`).
 
-## Fase 1 — Keamanan (prioritas tertinggi)
+## Fase 1 — Keamanan ✅ (selesai 4 Des 2026)
 
 Setiap fix disertai **feature test** yang membuktikan celahnya sudah tertutup. Ini sekaligus jadi bukti di portfolio ("security hardening with regression tests").
 
-- [ ] **S1** Kunci semua route export: pindahkan ke admin (Filament header actions) atau grup `auth` + gate `admin`.
-- [ ] **S2** Hitung harga di server: `CartPricingService` mengambil harga produk dan opsi dari DB, memvalidasi opsi milik produk, `max_selection`, dan `is_required`.
-- [ ] **S3 / B1 / B2** Alur pembayaran:
+- [x] **S1** Kunci semua route export: pindahkan ke admin (Filament header actions) atau grup `auth` + gate `admin`.
+- [x] **S2** Hitung harga di server: `CartPricingService` mengambil harga produk dan opsi dari DB, memvalidasi opsi milik produk, `max_selection`, dan `is_required`.
+- [x] **S3 / B1 / B2** Alur pembayaran:
   - verifikasi PaymentIntent di halaman sukses;
   - endpoint webhook Stripe (`/stripe/webhook`, signature diverifikasi) sebagai sumber kebenaran status payment;
   - halaman sukses idempoten (hanya transisi `incomplete → pending` sekali, invoice dibuat di event/job);
   - hapus cart **untuk bisnis order tersebut**;
   - scheduled command untuk expire order `incomplete` > 24 jam dan cancel PaymentIntent-nya.
-- [ ] **S4 / S5** Policies: `OrderPolicy`, `ProductPolicy`, `ProductOptionGroupPolicy`, `CategoryPolicy`, `TestimonialPolicy@reply`. Ganti cek manual di controller dengan `$this->authorize()`. Validasi `option_groups.*` / `categories.*` dengan `Rule::exists(...)->where('business_id', …)`.
-- [ ] **S6** Rapikan `routes/web.php`: kelompokkan per permukaan (public, customer, seller, partner), hapus duplikat, beri middleware yang benar, dan pindahkan `storeReview` ke grup customer + cek kepemilikan order.
-- [ ] **S7** Auth: password min 8 (`Password::defaults()`), login hanya via email, gunakan `RateLimiter` bawaan Laravel, remember-me opsional. Akses admin lewat role (`hasRole('superadmin')`), bukan `id === 2`.
-- [ ] **S8** Escape HTML di `OrderResource` (pakai `e()` atau ViewColumn), ganti `{!! $menu->desc !!}`, dan sanitasi rich text news/events.
-- [ ] **S9** Scraper: skrip Node statis yang menerima URL lewat argumen + validasi domain (atau hapus fitur scraper dari versi portfolio).
-- [ ] Hapus `public/review.json`, `public/mapsscraper.json`, `app/public/mapsscraper.xlsx` dari repo.
+- [x] **S4 / S5** Policies: `OrderPolicy`, `ProductPolicy`, `ProductOptionGroupPolicy`, `CategoryPolicy`, `TestimonialPolicy@reply`. Ganti cek manual di controller dengan `$this->authorize()`. Validasi `option_groups.*` / `categories.*` dengan `Rule::exists(...)->where('business_id', …)`.
+- [x] **S6** Rapikan `routes/web.php`: kelompokkan per permukaan (public, customer, seller, partner), hapus duplikat, beri middleware yang benar, dan pindahkan `storeReview` ke grup customer + cek kepemilikan order.
+- [x] **S7** Auth (sisa: perilaku `token.expired`, lihat KNOWN-ISSUES): password min 8 (`Password::defaults()`), login hanya via email, gunakan `RateLimiter` bawaan Laravel, remember-me opsional. Akses admin lewat role (`hasRole('superadmin')`), bukan `id === 2`.
+- [x] **S8** Escape HTML di `OrderResource` (pakai `e()` atau ViewColumn), ganti `{!! $menu->desc !!}`, dan sanitasi rich text news/events.
+- [x] **S9** Scraper: skrip Node statis yang menerima URL lewat argumen + validasi domain (atau hapus fitur scraper dari versi portfolio).
+- [x] Hapus `public/review.json`, `public/mapsscraper.json`, `app/public/mapsscraper.xlsx` dari repo.
 
 ## Fase 2 — Kebenaran data & domain
 
@@ -35,14 +36,15 @@ Setiap fix disertai **feature test** yang membuktikan celahnya sudah tertutup. I
 - [ ] UNIQUE `carts(user_id, business_id)`; index untuk `traffic_logs.created_at`, `orders(business_id, delivery_status)`, `messages(chat_id, read_at)`.
 - [ ] PHP Enums: `OrderStatus`, `PaymentStatus`, `OrdersActivationStatus`, `ShippingType`, `RoleName` (dengan cast di model). Hapus nilai enum `pickup` yang tidak dipakai, atau pakai.
 - [ ] Uang sebagai integer cents (atau `brick/money`). Konstanta fee (`order_fee`, tarif Stripe) dipindah ke config.
-- [ ] **B4** Kurangi stok di dalam `DB::transaction` + `lockForUpdate`; tangani `stock = null` (unlimited) secara konsisten; hapus `reduceStock()`.
+- [ ] **B4** ~~Kurangi stok di dalam `DB::transaction` + `lockForUpdate`~~ (sudah di `ApproveOrder`); `products.stock` NOT NULL default 0, jadi cabang "stock null = unlimited" di kode bisa dihapus; hapus `reduceStock()`.
 - [ ] **B5** Slug stabil: generate sekali, unik, tidak berubah saat nama diganti (atau simpan redirect slug lama).
 - [ ] **B3** Satu sumber kebenaran ongkir: `ShippingCalculator` (fee pickup sama di preview & checkout) + `DistanceService` (HTTP client Laravel, timeout, cache per pasangan koordinat).
 - [ ] Satukan logika unread chat ke `read_at` saja.
 
 ## Fase 3 — Refactor arsitektur (bahan cerita portfolio)
 
-- [ ] **Actions/Services**: `PlaceOrderAction`, `ApproveOrderAction` (capture + stok + notifikasi), `RejectOrderAction`, `CartPricingService`, `ShippingCalculator`.
+- [ ] **Actions/Services**: `PlaceOrderAction`, `ShippingCalculator` (sudah ada: `ApproveOrder`, `RejectOrder`, `ConfirmOrderPayment`, `CartPricingService`, `PaymentGateway`). Hapus properti dinamis di `CheckoutController` (`calculated_weightKg`, dll).
+- [ ] Ganti user id `2` yang di-hardcode sebagai lawan chat default (`ChatService`, `OrderResource`) dengan config/role.
 - [ ] **FormRequests** untuk semua `store`/`update`.
 - [ ] **Events & Listeners**: `OrderPlaced`, `OrderStatusChanged` → listener kirim chat sistem, notifikasi, activity. Ini menghapus duplikasi di `OrderDashboardController` dan `OrderResource`.
 - [ ] **OrderItemPresenter** / accessor `options_for_view` dengan eager-load opsi, menggantikan 5 salinan loop decode opsi.
@@ -87,5 +89,5 @@ Butuh **factories** untuk semua model inti + `DemoSeeder` (lihat Fase 6).
 ## Urutan kerja yang disarankan
 
 ```
-Fase 0 → S1 → S2 → S4/S5 → S3/B1/B2 (Stripe) → S6–S9 → Fase 2 → Fase 3 → Fase 5 (paralel sejak Fase 1) → Fase 4 → Fase 6
+~~Fase 0 → S1 → S2 → S4/S5 → S3/B1/B2 (Stripe) → S6–S9~~ ✅ → Fase 2 → Fase 3 → Fase 5 (lanjutkan test di setiap fase) → Fase 4 → Fase 6
 ```

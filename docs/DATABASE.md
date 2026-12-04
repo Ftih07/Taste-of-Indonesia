@@ -106,7 +106,7 @@ Distribusi status saat ini (order × payment):
 Ada 9 order `confirmed` yang payment-nya masih `pending`. Kemungkinan statusnya diubah manual lewat admin tanpa capture Stripe, jadi datanya tidak konsisten.
 
 ### `cart_items` / `order_items`
-`options` berisi JSON snapshot opsi yang dipilih (`[{group_name, selected:[{id, price}]}]`). `unit_price` dan `total_price` disimpan saat item ditambahkan ke cart.
+`options` berisi JSON snapshot opsi yang dipilih (`[{group_name, selected:[{id, price}]}]`). `unit_price` dan `total_price` dihitung server (`CartPricingService`) dari harga di DB, lalu dihitung ulang saat checkout. Baris lama tersimpan **double-encoded** (string JSON di dalam JSON); cast `SelectedOptions` membaca kedua format dan menulis JSON biasa.
 
 ### `testimonials`
 Testimoni bisa datang dari tiga sumber:
@@ -145,7 +145,7 @@ Untuk data keuangan (orders, payouts), sebaiknya diganti `RESTRICT` + soft delet
 
 ## 7. Seeder & data awal
 
-- `DatabaseSeeder` membuat `test@example.com` lalu memanggil `RoleSeeder`.
-- `RoleSeeder` membuat `customer, seller, courier, admin, superadmin, hybrid`. Role `partner` (yang dipakai kode) **tidak ada**, sedangkan `hybrid` tidak dipakai. Role `superadmin` diberikan ke user id 2, yang tidak ada di fresh install.
-- `BusinessSeeder`, `GallerySeeder`, `TestimonialSeeder` ada, tetapi tidak dipanggil `DatabaseSeeder`.
-- Belum ada factory selain `UserFactory`, jadi untuk demo portfolio perlu seeder data dummy yang lengkap (lihat ROADMAP).
+- `DatabaseSeeder` memanggil `RoleSeeder` lalu membuat akun `admin@example.com` / `password` dengan role `superadmin` (akses Filament berbasis role).
+- `RoleSeeder` idempoten: `customer, seller, partner, courier, admin, superadmin` (sesuai data produksi).
+- Seeder lama (`BusinessSeeder`, `GallerySeeder`, `TestimonialSeeder`) membaca file hasil scraping Google di `public/`. File itu tersaji publik dan berisi data pribadi reviewer, jadi file dan seeder-nya dihapus pada Fase 1 (masih ada di git history).
+- Factory tersedia untuk model marketplace (`Business`, `Product`, opsi, `Cart`, `Order`, `Payment`, `Testimonial`, dll). Untuk demo portfolio masih perlu `DemoSeeder` yang lengkap (lihat ROADMAP Fase 6).
