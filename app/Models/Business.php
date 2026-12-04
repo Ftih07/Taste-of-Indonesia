@@ -91,12 +91,17 @@ class Business extends Model
 
     protected $appends = ['is_open'];
 
-    public function getIsOpenAttribute()
+    /**
+     * Whether the business is open right now (in the marketplace time zone).
+     *
+     * manual_open / manual_closed override the schedule. In auto mode a
+     * business that has not entered any opening hours counts as open (so it
+     * can still take orders); otherwise today's "HH:MM - HH:MM" entry decides,
+     * including hours that run past midnight. A missing day or "closed" means
+     * closed, and an unreadable entry never breaks the page.
+     */
+    public function getIsOpenAttribute(): bool
     {
-        $timezone = config('app.timezone', 'UTC');
-        $now = Carbon::now($timezone);
-
-        // --- cek status_mode dulu ---
         if ($this->status_mode === 'manual_open') {
             return true;
         }
@@ -105,29 +110,30 @@ class Business extends Model
             return false;
         }
 
-        // --- mode auto pakai open_hours ---
-        $today = $now->format('l'); // ex: Monday
-        $currentTime = $now->format('H:i');
+        $hours = is_array($this->open_hours) ? array_filter($this->open_hours) : [];
 
-        $schedule = $this->open_hours[$today] ?? null;
+        if ($hours === []) {
+            return true;
+        }
 
-        if (
-            ! $schedule ||
-            stripos($schedule, 'closed') !== false ||
-            stripos($schedule, 'tutup') !== false
-        ) {
+        $now = Carbon::now((string) config('marketplace.timezone'));
+        $schedule = (string) ($hours[$now->format('l')] ?? '');
+
+        if ($schedule === '' || preg_match('/closed|tutup/i', $schedule)) {
             return false;
         }
 
-        [$open, $close] = array_map('trim', explode('-', $schedule));
+        if (! preg_match('/(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})/', $schedule, $m)) {
+            return false;
+        }
 
-        $open = str_replace('.', ':', $open);
-        $close = str_replace('.', ':', $close);
+        $open = sprintf('%02d:%02d', $m[1], $m[2]);
+        $close = sprintf('%02d:%02d', $m[3], $m[4]);
+        $current = $now->format('H:i');
 
-        $openTime = Carbon::parse($open, $timezone)->format('H:i');
-        $closeTime = Carbon::parse($close, $timezone)->format('H:i');
-
-        return $currentTime >= $openTime && $currentTime <= $closeTime;
+        return $close > $open
+            ? $current >= $open && $current <= $close
+            : $current >= $open || $current <= $close; // overnight, e.g. 18:00 - 02:00
     }
 
     /**
@@ -136,9 +142,9 @@ class Business extends Model
      * Defines a one-to-many relationship where a Business can have many GalleryBusiness entries.
      * The foreign key 'business_id' on the 'gallery_businesses' table is used to link them.
      *
-     * @return HasMany
+     * @return HasMany<GalleryBusiness, $this>
      */
-    public function galleries()
+    public function galleries(): HasMany
     {
         return $this->hasMany(GalleryBusiness::class, 'business_id');
     }
@@ -149,9 +155,9 @@ class Business extends Model
      * Defines a one-to-many relationship where a Business can have many Testimonial entries.
      * The foreign key 'business_id' on the 'testimonials' table is used to link them.
      *
-     * @return HasMany
+     * @return HasMany<Testimonial, $this>
      */
-    public function testimonials()
+    public function testimonials(): HasMany
     {
         return $this->hasMany(Testimonial::class, 'business_id');
     }
@@ -181,9 +187,9 @@ class Business extends Model
      * Defines a many-to-one (inverse of one-to-many) relationship where a Business belongs to one Type.
      * The foreign key 'type_id' on the 'businesses' table links to the 'types' table.
      *
-     * @return BelongsTo
+     * @return BelongsTo<Type, $this>
      */
-    public function type()
+    public function type(): BelongsTo
     {
         return $this->belongsTo(Type::class, 'type_id');
     }
@@ -197,9 +203,9 @@ class Business extends Model
      * 'business_id' is the foreign key for this model on the pivot table.
      * 'food_category_id' is the foreign key for the related model on the pivot table.
      *
-     * @return BelongsToMany
+     * @return BelongsToMany<FoodCategory, $this>
      */
-    public function food_categories()
+    public function food_categories(): BelongsToMany
     {
         return $this->belongsToMany(FoodCategory::class, 'business_food_category', 'business_id', 'food_category_id');
     }
@@ -210,9 +216,9 @@ class Business extends Model
      * Defines a many-to-one (inverse of one-to-many) relationship where a Business belongs to one QrLink.
      * By default, Laravel assumes the foreign key 'qr_link_id' on the 'businesses' table.
      *
-     * @return BelongsTo
+     * @return BelongsTo<QrLink, $this>
      */
-    public function qrLink()
+    public function qrLink(): BelongsTo
     {
         return $this->belongsTo(QrLink::class);
     }
@@ -314,7 +320,8 @@ class Business extends Model
         return $this->hasMany(ProductOptionGroup::class);
     }
 
-    public function categories()
+    /** @return HasMany<Category, $this> */
+    public function categories(): HasMany
     {
         return $this->hasMany(Category::class);
     }
@@ -330,7 +337,8 @@ class Business extends Model
     }
 
     // Kalau bisnis ini virtual → punya banyak pickup location
-    public function pickupLocations()
+    /** @return BelongsToMany<Business, $this> */
+    public function pickupLocations(): BelongsToMany
     {
         return $this->belongsToMany(
             Business::class,          // relasi balik ke Business juga

@@ -253,46 +253,10 @@ parameters:
 			path: app/Filament/Widgets/TrafficChart.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Product\:\:\$option_data\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/BusinessController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Product\:\:\$image_url\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/CartController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Dashboard/TestimonialController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\Testimonial model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Dashboard/TestimonialController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/DashboardBusinessController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$image\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/DashboardBusinessController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/DashboardBusinessController.php
 
 		-
 			message: '#^Ternary operator condition is always true\.$#'
@@ -301,46 +265,10 @@ parameters:
 			path: app/Http/Controllers/DashboardBusinessController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$image\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/HomeController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/HomeController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Business\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/HomeController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/HomeController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Business\:\:\$categories\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/ProductDashboardController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Business\:\:\$productOptionGroups\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/ProductDashboardController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$qr_path\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/StickerController.php
 
 		-
 			message: '#^Access to an undefined property App\\Livewire\\ChatBox\:\:\$messages\.$#'
@@ -443,12 +371,6 @@ parameters:
 			identifier: property.phpDocType
 			count: 1
 			path: app/Models/QnA.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$profile_picture\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/Testimonial.php
 
 		-
 			message: '#^PHPDoc tag @var does not specify variable name\.$#'

@@ -21,7 +21,7 @@ class SmokeTest extends TestCase
 
         foreach (['/', '/store-and-restaurant', '/news', '/prosperity-expo', '/login',
             '/register', '/partner/login', "/business/{$business->slug}",
-            "/business/{$business->slug}/menu", '/api/nearby-businesses'] as $url) {
+            '/api/nearby-businesses'] as $url) {
             $this->get($url)->assertOk();
         }
     }

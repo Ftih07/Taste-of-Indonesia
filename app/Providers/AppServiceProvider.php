@@ -8,6 +8,8 @@ use App\Observers\BusinessObserver;
 use App\Observers\OrderObserver;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Payments\StripePaymentGateway;
+use App\View\Composers\NavbarComposer;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Stripe\StripeClient;
@@ -32,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Business::observe(BusinessObserver::class);
         Order::observe(OrderObserver::class);
+
+        View::composer('components.site.navbar', NavbarComposer::class);
 
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
     }

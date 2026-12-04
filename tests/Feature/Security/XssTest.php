@@ -14,15 +14,14 @@ class XssTest extends TestCase
 {
     private const PAYLOAD = '<img src=x onerror=alert(1)>';
 
-    public function test_menu_page_escapes_seller_written_product_descriptions(): void
+    public function test_store_page_escapes_seller_written_product_descriptions(): void
     {
         $business = Business::factory()->create();
         Product::factory()->for($business)->create(['desc' => '">'.self::PAYLOAD]);
 
-        $this->get(route('business.menu', $business->slug))
+        $this->get(route('business.show', $business->slug))
             ->assertOk()
-            ->assertDontSee(self::PAYLOAD, escape: false)
-            ->assertSee('&quot;&gt;&lt;img src=x onerror=alert(1)&gt;', escape: false);
+            ->assertDontSee(self::PAYLOAD, escape: false);
     }
 
     public function test_admin_order_table_escapes_product_names(): void

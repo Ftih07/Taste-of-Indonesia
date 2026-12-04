@@ -16,6 +16,14 @@ abstract class TestCase extends BaseTestCase
 
     protected string $seeder = RoleSeeder::class;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Pages use @vite; tests don't need built assets.
+        $this->withoutVite();
+    }
+
     protected function userWithRole(string ...$roles): User
     {
         $user = User::factory()->create();

@@ -35,20 +35,4 @@ class ConstraintsTest extends TestCase
 
         $this->assertSame(1, Cart::count());
     }
-
-    public function test_menu_marks_products_from_this_business_cart_only(): void
-    {
-        $customer = $this->customer();
-        $other = Product::factory()->create();
-        $here = Product::factory()->create();
-
-        foreach ([$other, $here] as $product) {
-            $this->actingAs($customer)->postJson('/cart/add', [
-                'product_id' => $product->id, 'business_id' => $product->business_id, 'quantity' => 1,
-            ])->assertOk();
-        }
-
-        $this->get(route('business.menu', $here->business->slug))
-            ->assertViewHas('cartMenuIds', [$here->id]);
-    }
 }

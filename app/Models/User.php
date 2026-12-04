@@ -120,7 +120,8 @@ class User extends Authenticatable implements FilamentUser
         }
     }
 
-    public function businessClaim()
+    /** @return HasOne<BusinessClaim, $this> */
+    public function businessClaim(): HasOne
     {
         return $this->hasOne(BusinessClaim::class);
     }

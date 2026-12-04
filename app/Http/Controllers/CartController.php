@@ -16,7 +16,7 @@ class CartController extends Controller
     {
         $businessId = $request->query('business_id');
 
-        $query = CartItem::with('product')
+        $query = CartItem::with('product', 'cart.business')
             ->whereHas('cart', function ($q) use ($businessId) {
                 $q->where('user_id', Auth::id());
                 if ($businessId) {
@@ -24,19 +24,28 @@ class CartController extends Controller
                 }
             });
 
-        $items = $query->get()->map(function ($item) {
-            return [
-                'id' => $item->id,
-                'quantity' => $item->quantity,
-                'total_price' => $item->total_price,
-                'product' => [
-                    'name' => $item->product->name,
-                    'image_url' => $item->product->image
-                        ? asset('storage/'.$item->product->image) // kalau disimpan di storage/app/public
-                        : asset('assets/images/logo/logo.png'), // fallback kalau kosong
-                ],
-            ];
-        });
+        $items = $query->get()->map(fn (CartItem $item) => [
+            'id' => $item->id,
+            'quantity' => $item->quantity,
+            'unit_price' => $item->unit_price,
+            'total_price' => $item->total_price,
+            'options' => collect($item->options ?? [])
+                ->flatMap(fn ($group) => collect($group['selected'] ?? [])->pluck('name'))
+                ->filter()
+                ->values(),
+            'product' => [
+                'id' => $item->product->id,
+                'name' => $item->product->name,
+                'image_url' => $item->product->image
+                    ? asset('storage/'.$item->product->image)
+                    : asset('assets/images/logo/logo.png'),
+            ],
+            'business' => [
+                'id' => $item->cart->business->id,
+                'name' => $item->cart->business->name,
+                'checkout_url' => route('checkout.show', $item->cart->business_id),
+            ],
+        ]);
 
         return response()->json([
             'success' => true,

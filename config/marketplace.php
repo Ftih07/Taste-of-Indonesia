@@ -2,6 +2,9 @@
 
 return [
 
+    // Opening hours are entered in local time; all listed businesses are in Australia.
+    'timezone' => env('MARKETPLACE_TIMEZONE', 'Australia/Melbourne'),
+
     // Platform fee added to every order (AUD).
     'order_fee' => (float) env('MARKETPLACE_ORDER_FEE', 1.00),
 
