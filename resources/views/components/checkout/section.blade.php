@@ -1,11 +1,8 @@
-@props(['icon', 'title'])
+@props(['step', 'title'])
 
-{{-- A checkout section with the round orange icon used by the original design. --}}
-<section {{ $attributes->class('space-y-4') }}>
-    <h2 class="flex items-center gap-4 font-sans text-base font-bold">
-        <span class="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-[#ff6b35] to-[#f7931e] text-white shadow-sm" aria-hidden="true">
-            <i class="fa-solid {{ $icon }}"></i>
-        </span>
+<section {{ $attributes->class('card p-6') }}>
+    <h2 class="mb-4 flex items-center gap-3 text-xl font-bold">
+        <span class="grid h-8 w-8 place-items-center rounded-full bg-brand-50 font-sans text-sm font-semibold text-brand-600" aria-hidden="true">{{ $step }}</span>
         {{ $title }}
     </h2>
     {{ $slot }}

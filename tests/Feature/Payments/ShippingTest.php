@@ -84,9 +84,9 @@ class ShippingTest extends TestCase
         $this->actingAs($this->customer)->get(route('checkout.show', $business->id))
             ->assertOk()
             ->assertSee('Rendang Sapi')
-            ->assertSee('Home Delivery')
-            ->assertSee('Restaurant Pickup')
-            ->assertSee('Pay with Stripe')
+            ->assertSee('Delivered to your address')
+            ->assertSee('Collect it from the store')
+            ->assertSee('Continue to payment')
             ->assertViewHas('pickupTotals', fn (array $totals) => $totals['subtotal'] == 20 && $totals['delivery_fee'] == 0);
     }
 

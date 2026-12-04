@@ -69,13 +69,13 @@ class CustomerOrdersTest extends TestCase
 
         $this->actingAs($this->customer)->get(route('orders.index'))
             ->assertOk()
-            ->assertSeeInOrder(['Give Review', 'Share Your Experience', $open->order_number])
-            ->assertSee('Already Reviewed');
+            ->assertSeeInOrder(['Write a review', 'Rate your order', $open->order_number])
+            ->assertSee('Reviewed');
     }
 
     public function test_customers_without_orders_see_the_empty_state(): void
     {
-        $this->actingAs($this->customer)->get(route('orders.index'))->assertOk()->assertSee('No Orders Yet');
+        $this->actingAs($this->customer)->get(route('orders.index'))->assertOk()->assertSee('No orders yet');
     }
 
     public function test_pickup_tracking_has_no_courier_steps_and_links_the_store_phone(): void
@@ -85,8 +85,8 @@ class CustomerOrdersTest extends TestCase
 
         $this->actingAs($this->customer)->get(route('orders.tracking', $order))
             ->assertOk()
-            ->assertSee('Picked Up')
-            ->assertDontSee('On Delivery')
+            ->assertSee('Picked up')
+            ->assertDontSee('On the way')
             ->assertSee('tel:+61390001234', false);
     }
 

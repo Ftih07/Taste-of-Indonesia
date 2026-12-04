@@ -50,7 +50,7 @@ class PaymentFlowTest extends TestCase
             'delivery_option' => 'pickup',
         ])->assertOk()
             ->assertViewHas('clientSecret', 'pi_fake_1_secret')
-            ->assertSee('Secure Payment')
+            ->assertSee('Card details')
             ->assertSee('Pay A$22.18');
 
         // subtotal 20 + order fee 1, grossed up for Stripe fees: (21 + 0.30) / (1 - 0.0396)
@@ -88,9 +88,9 @@ class PaymentFlowTest extends TestCase
         $this->actingAs($customer)->get(route('order.success', $order))->assertOk();
         $this->actingAs($customer)->get(route('order.success', $order))
             ->assertOk()
-            ->assertSee('Order Confirmed!')
+            ->assertSee('Order placed!')
             ->assertSee($order->order_number)
-            ->assertSee('Download Invoice');
+            ->assertSee('Download invoice');
 
         $this->assertSame('pending', $order->payment->fresh()->status);
         $this->assertSame(1, Activity::count());

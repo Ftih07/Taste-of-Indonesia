@@ -21,8 +21,13 @@
         @apply bg-sand font-sans text-ink antialiased;
     }
 
+    /* Playfair Display defaults to old-style figures, which make prices and order numbers look uneven. */
     h1, h2, h3 {
         @apply font-display;
+    }
+
+    h1, h2, h3, .font-display {
+        font-variant-numeric: lining-nums;
     }
 
     [x-cloak] {
@@ -101,10 +106,10 @@
     }
 }
 
-/* Order success: green check that pops in (from the original success page). */
+/* Order success: green check that pops in. */
 @layer components {
     .success-check {
-        @apply grid h-20 w-20 place-items-center rounded-full border-4 border-[#4caf50] text-4xl text-[#4caf50];
+        @apply grid h-20 w-20 place-items-center rounded-full bg-emerald-100 text-4xl text-emerald-600;
         animation: success-pop 0.6s ease-out both;
     }
 
