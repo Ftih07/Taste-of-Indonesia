@@ -301,24 +301,6 @@ parameters:
 			path: app/Http/Controllers/CartController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\CartItem\:\:\$calculated_volumeCm3\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/CheckoutController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\CartItem\:\:\$calculated_weightKg\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/CheckoutController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\CartItem\:\:\$calculated_weightVolumetricKg\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/CheckoutController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$options_for_view\.$#'
 			identifier: property.notFound
 			count: 1

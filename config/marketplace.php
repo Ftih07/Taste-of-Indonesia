@@ -1,0 +1,21 @@
+<?php
+
+return [
+
+    // Platform fee added to every order (AUD).
+    'order_fee' => (float) env('MARKETPLACE_ORDER_FEE', 1.00),
+
+    // Card processing costs passed on to the customer: the charged amount is
+    // grossed up so that, after Stripe's fee, the platform receives the order total.
+    'card_fee' => [
+        'percent' => 0.036,   // 3.6 %
+        'gst' => 0.10,        // GST on the percentage fee
+        'fixed' => 0.30,      // per charge (AUD)
+    ],
+
+    // cm³ per kg for volumetric (dimensional) weight.
+    'volumetric_divisor' => 6000,
+
+    // Distance Matrix results are cached per pair of rounded coordinates.
+    'distance_cache_minutes' => 60 * 24,
+];
