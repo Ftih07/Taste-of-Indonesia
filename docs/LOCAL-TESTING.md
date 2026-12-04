@@ -66,11 +66,14 @@ stripe listen --forward-to localhost:8080/stripe/webhook   # salin whsec_… ke 
 
 Kartu test: sukses `4242 4242 4242 4242`, butuh 3DS `4000 0025 0000 3155`, ditolak `4000 0000 0000 0002` (tanggal masa depan, CVC bebas).
 
+- [ ] Halaman checkout memakai navbar baru; rincian (subtotal, delivery fee, ongkir berat, service fee, biaya kartu) dan **Grand Total** sama dengan tombol *Pay A$…* di halaman pembayaran.
 - [ ] **Pickup**: ongkir di preview = A$0 dan total di Stripe sama dengan total di halaman.
 - [ ] **Delivery** (butuh Maps key): pilih titik di peta → ongkir sesuai aturan toko (flat / per km / flat + per km).
 - [ ] Toko virtual + pickup: hanya lokasi pickup milik toko itu yang diterima.
 - [ ] Bayar dengan 4242 → halaman sukses, order muncul di dashboard seller dengan payment `pending`, invoice PDF terbuat. Cart toko itu kosong, cart toko lain tetap ada.
 - [ ] Refresh halaman sukses beberapa kali → tidak ada aktivitas/invoice dobel.
+- [ ] `/orders`: angka Pending/Processing/On Delivery/Delivered menghitung semua order (bukan hanya halaman aktif); filter *Payment Status* bekerja; order delivered → *Give Review* membuka modal, setelah kirim jadi *Already Reviewed*.
+- [ ] Tracking order pickup hanya punya langkah Order Placed → Confirmed → Picked Up; tombol *Call the Store* muncul bila toko mengisi kontak telepon/WhatsApp.
 - [ ] Buka `/order/success/{id}` dari order yang **belum dibayar** → diarahkan ke "My Orders" dengan pesan pembayaran belum terkonfirmasi.
 - [ ] Terminal `stripe listen` menampilkan `payment_intent.amount_capturable_updated` → `[204]`.
 - [ ] Kartu ditolak → order tetap `incomplete`, tidak muncul di dashboard seller.

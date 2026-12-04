@@ -96,6 +96,7 @@ Sudah dicoba: `curl http://localhost:8080/export/orders` tanpa login menghasilka
 - `env('STRIPE_KEY')` / `env('GOOGLE_MAPS_API_KEY')` dipanggil di Blade dan controller. Tidak bocor, tapi akan jadi `null` begitu `config:cache` dipakai di produksi.
 - `public/review.json` dan `public/mapsscraper.json` (hasil scraping, berisi reviewer ID Google) tersaji publik. `app/public/mapsscraper.xlsx` ikut ter-commit.
 - `file_get_contents()` ke Google API tanpa timeout dan tanpa error handling HTTP.
+- **Masih terbuka:** invoice PDF disimpan di disk `public` (`storage/invoices/Invoice-{order_number}.pdf`) dan bisa dibuka siapa saja yang tahu URL-nya. Nomor order 8 karakter acak sehingga sulit ditebak, tetapi nomor itu muncul di chat dan dashboard. Perbaikan: simpan di disk privat dan sajikan lewat route yang memeriksa `OrderPolicy` (sudah ada komentar "Opsi B" di `Order::getInvoiceUrlAttribute`).
 
 ---
 
@@ -243,5 +244,6 @@ Hasil: **134 test / 454 assertion**, baseline Larastan 104.
 | `feat(frontend): rebuild the home page…` | Home baru; widget Google Maps (butuh API key) diganti "Near me" berbasis lokasi browser; API nearby divalidasi. |
 | `feat(frontend): rebuild sign in…`, `…news and event pages` | Halaman auth, profil, berita, event pada layout baru dengan JSON-LD. |
 | `perf`, `chore(frontend)` | Gambar WebP; 81 aset lama dihapus. |
+| `feat(frontend): port checkout…`, `…payment page`, `…order success`, `…My Orders and order tracking` | Alur pembelian di layout baru dengan desain lama. Ditemukan & diperbaiki: Grand Total di checkout tidak memuat delivery fee, service fee dan biaya kartu (pelanggan ditagih lebih dari yang tertulis); halaman sukses menjanjikan email konfirmasi yang tidak pernah dikirim dan bilang "on its way" padahal kartu baru diotorisasi; statistik My Orders hanya menghitung halaman aktif; filter pembayaran memakai nilai yang tidak pernah cocok; order pickup menampilkan langkah kurir; tombol *Call Support* tidak melakukan apa-apa; error Stripe Payment Element tidak ditampilkan. |
 
-Hasil: **173 test / 589 assertion**, baseline Larastan 72.
+Hasil: **182 test / 625 assertion**, baseline Larastan 72.
