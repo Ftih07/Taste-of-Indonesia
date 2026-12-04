@@ -259,18 +259,6 @@ parameters:
 			path: app/Http/Controllers/CartController.php
 
 		-
-			message: '#^Ternary operator condition is always true\.$#'
-			identifier: ternary.alwaysTrue
-			count: 1
-			path: app/Http/Controllers/DashboardBusinessController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Business\:\:\$productOptionGroups\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ProductDashboardController.php
-
-		-
 			message: '#^PHPDoc type array of property App\\Models\\Business\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
 			identifier: property.phpDocType
 			count: 1

@@ -4,34 +4,54 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateBusinessRequest;
 use App\Models\FoodCategory;
-use App\Models\QrLink;
 use App\Models\Type;
 use Illuminate\Support\Facades\Storage;
 
 class DashboardBusinessController extends Controller
 {
-    //
     public function index()
     {
-        $user = auth()->user();
-        $business = $user->business;
+        $business = auth()->user()->business;
 
         if (! $business) {
             return redirect()->route('home')->with('error', 'You don\'t have a business yet.');
         }
 
-        $qrLinks = QrLink::all();
-        $types = Type::all();
-        $foodCategories = FoodCategory::all();
-        $selectedCategories = $business->food_categories ? $business->food_categories->pluck('id')->toArray() : [];
+        $business->load('galleries', 'food_categories:id', 'qrLink');
 
-        return view('dashboard.business.index', compact(
-            'business',
-            'types',
-            'foodCategories',
-            'selectedCategories',
-            'qrLinks'
-        ));
+        return view('dashboard.business.index', [
+            'business' => $business,
+            'types' => Type::orderBy('title')->get(['id', 'title']),
+            'foodCategories' => FoodCategory::orderBy('title')->get(['id', 'title']),
+            // After a failed save, show the hours that were submitted.
+            'hours' => self::hoursForForm(old('open_hours_keys')
+                ? array_combine(old('open_hours_keys'), array_pad(old('open_hours_values', []), count(old('open_hours_keys')), ''))
+                : $business->open_hours),
+        ]);
+    }
+
+    /**
+     * Each weekday as {day, open, from, to, saved} for the opening-hours form.
+     * Days missing from the schedule, or marked closed, are closed; entries the
+     * form cannot read are shown as typed so the seller can re-enter them.
+     *
+     * @return list<array{day: string, open: bool, from: string, to: string, saved: string}>
+     */
+    private static function hoursForForm(mixed $openHours): array
+    {
+        $hours = is_array($openHours) ? $openHours : [];
+
+        return array_map(function (string $day) use ($hours) {
+            $saved = trim((string) ($hours[$day] ?? ''));
+
+            if ($saved !== '' && ! preg_match('/closed|tutup/i', $saved) && preg_match('/(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})/', $saved, $m)) {
+                return ['day' => $day, 'open' => true, 'from' => sprintf('%02d:%02d', $m[1], $m[2]), 'to' => sprintf('%02d:%02d', $m[3], $m[4]), 'saved' => ''];
+            }
+
+            $unreadable = $saved !== '' && ! preg_match('/closed|tutup/i', $saved);
+
+            return ['day' => $day, 'open' => $unreadable || $hours === [], 'from' => '', 'to' => '', 'saved' => $unreadable ? $saved : ''];
+        }, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
     }
 
     public function update(UpdateBusinessRequest $request)
@@ -54,7 +74,7 @@ class DashboardBusinessController extends Controller
                 // Update
                 $gallery = $business->galleries()->where('id', $data['id'])->first();
                 if ($gallery) {
-                    $gallery->title = $data['title'];
+                    $gallery->title = $data['title'] ?? '';
 
                     if ($galleryImage) {
                         Storage::disk('public')->delete($gallery->image);
@@ -69,7 +89,7 @@ class DashboardBusinessController extends Controller
                 if ($galleryImage) {
                     $path = $galleryImage->store('gallery-images', 'public');
                     $newGallery = $business->galleries()->create([
-                        'title' => $data['title'],
+                        'title' => $data['title'] ?? '',
                         'image' => $path,
                     ]);
                     $submittedGalleryIds[] = $newGallery->id;

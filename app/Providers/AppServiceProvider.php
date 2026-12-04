@@ -8,6 +8,7 @@ use App\Observers\BusinessObserver;
 use App\Observers\OrderObserver;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Payments\StripePaymentGateway;
+use App\View\Composers\DashboardComposer;
 use App\View\Composers\NavbarComposer;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -36,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
         Order::observe(OrderObserver::class);
 
         View::composer('components.site.navbar', NavbarComposer::class);
+        View::composer('components.layouts.dashboard', DashboardComposer::class);
 
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
     }

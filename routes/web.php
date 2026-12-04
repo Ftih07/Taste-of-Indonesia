@@ -155,6 +155,7 @@ Route::prefix('dashboard')->name('dashboard')->middleware(['auth', 'idle.logout:
     Route::put('/business', [DashboardBusinessController::class, 'update'])->name('.business.update');
 
     Route::get('/product', [ProductDashboardController::class, 'index'])->name('.product');
+    Route::get('/product/create', [ProductDashboardController::class, 'create'])->name('.product.create');
     Route::post('/product', [ProductDashboardController::class, 'store'])->name('.product.store');
     Route::delete('/product/{id}', [ProductDashboardController::class, 'destroy'])->name('.product.destroy');
     Route::get('/dashboard/product/{id}/edit', [ProductDashboardController::class, 'edit'])->name('.product.edit');

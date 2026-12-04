@@ -5,40 +5,32 @@
 @endphp
 
 @if ($done < count($steps))
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                        <div>
-                            <h2 class="h5 fw-bold mb-1">Get your store ready</h2>
-                            <p class="text-muted mb-0">Finish these steps so customers can find you and order.</p>
-                        </div>
-                        <span class="badge rounded-pill text-bg-warning fs-6">{{ $done }} / {{ count($steps) }} done</span>
-                    </div>
-
-                    <div class="progress mb-4" style="height: 6px;" role="progressbar" aria-valuenow="{{ $done }}" aria-valuemin="0" aria-valuemax="{{ count($steps) }}">
-                        <div class="progress-bar bg-warning" style="width: {{ $done / count($steps) * 100 }}%"></div>
-                    </div>
-
-                    <ol class="list-unstyled mb-0">
-                        @foreach ($steps as $step)
-                            <li class="d-flex align-items-start gap-3 py-2 {{ ! $loop->last ? 'border-bottom' : '' }}">
-                                <span class="mt-1 {{ $step['done'] ? 'text-success' : 'text-secondary' }}" aria-hidden="true">
-                                    <i class="fas {{ $step['done'] ? 'fa-circle-check' : 'fa-circle' }}"></i>
-                                </span>
-                                <div class="flex-grow-1">
-                                    <div class="fw-semibold {{ $step['done'] ? 'text-muted text-decoration-line-through' : '' }}">{{ $step['label'] }}</div>
-                                    <div class="small text-muted">{{ $step['hint'] }}</div>
-                                </div>
-                                @unless ($step['done'])
-                                    <a href="{{ $step['url'] }}" class="btn btn-sm btn-outline-warning">Set up</a>
-                                @endunless
-                            </li>
-                        @endforeach
-                    </ol>
-                </div>
+    <section class="card mb-8 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-xl font-bold">Get your store ready</h2>
+                <p class="mt-1 text-sm text-ink-muted">Finish these steps so customers can find you and order.</p>
             </div>
+            <span class="badge bg-saffron/20 px-3 py-1 text-sm text-amber-800">{{ $done }} / {{ count($steps) }} done</span>
         </div>
-    </div>
+
+        <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-sand" role="progressbar" aria-valuenow="{{ $done }}" aria-valuemin="0" aria-valuemax="{{ count($steps) }}">
+            <div class="h-full rounded-full bg-brand-500" style="width: {{ $done / count($steps) * 100 }}%"></div>
+        </div>
+
+        <ol class="mt-4 divide-y divide-ink/5">
+            @foreach ($steps as $step)
+                <li class="flex items-start gap-3 py-3">
+                    <i @class(['fa-solid mt-1', 'fa-circle-check text-emerald-500' => $step['done'], 'fa-circle text-ink/15' => ! $step['done']]) aria-hidden="true"></i>
+                    <div class="min-w-0 flex-1">
+                        <p @class(['font-medium', 'text-ink-muted line-through' => $step['done']])>{{ $step['label'] }}</p>
+                        <p class="text-sm text-ink-muted">{{ $step['hint'] }}</p>
+                    </div>
+                    @unless ($step['done'])
+                        <a href="{{ $step['url'] }}" class="btn-secondary shrink-0 !px-4 !py-1.5 text-xs">Set up</a>
+                    @endunless
+                </li>
+            @endforeach
+        </ol>
+    </section>
 @endif

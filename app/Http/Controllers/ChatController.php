@@ -17,15 +17,18 @@ class ChatController extends Controller
 
     public function sellerIndex(Request $request)
     {
-        return $this->renderChatPage($request);
+        return $this->renderChatPage($request, 'seller');
     }
 
     public function partnerIndex(Request $request)
     {
-        return $this->renderChatPage($request);
+        return $this->renderChatPage($request, 'partner');
     }
 
-    private function renderChatPage(Request $request)
+    /**
+     * @param  'seller'|'partner'|null  $area  Sellers and couriers see the chat inside their dashboard.
+     */
+    private function renderChatPage(Request $request, ?string $area = null)
     {
         $userId = (int) auth()->id();
         $mine = Chat::where(fn ($q) => $q->where('user_one_id', $userId)->orWhere('user_two_id', $userId));
@@ -34,7 +37,7 @@ class ChatController extends Controller
         $selectedChat = ($request->filled('chat_id') ? (clone $mine)->find($request->integer('chat_id')) : null)
             ?? $mine->latest('updated_at')->first();
 
-        return view('chat.index', ['selectedChat' => $selectedChat]);
+        return view('chat.index', ['selectedChat' => $selectedChat, 'area' => $area]);
     }
 
     public function send(Request $request, Chat $chat)

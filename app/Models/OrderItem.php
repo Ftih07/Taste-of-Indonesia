@@ -86,4 +86,22 @@ class OrderItem extends Model
 
         return $view;
     }
+
+    /**
+     * What the customer wants if the item is unavailable, as readable text
+     * (older orders stored a code such as "merchant_recommendation").
+     */
+    public function getUnavailablePreferenceAttribute(): ?string
+    {
+        $value = trim((string) $this->preference_if_unavailable);
+
+        return match ($value) {
+            '' => null,
+            'merchant_recommendation' => 'Let the store suggest a replacement',
+            'remove_item', 'remove' => 'Remove it from the order',
+            'cancel_order', 'cancel' => 'Cancel the whole order',
+            'contact_me', 'contact' => 'Contact the customer',
+            default => $value,
+        };
+    }
 }

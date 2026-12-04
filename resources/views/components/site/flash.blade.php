@@ -2,7 +2,7 @@
 @php
     $messages = array_filter([
         'success' => session('success'),
-        'error' => session('error') ?? $errors->first('error'),
+        'error' => session('error') ?? (isset($errors) ? $errors->first('error') : null),
     ]);
 @endphp
 

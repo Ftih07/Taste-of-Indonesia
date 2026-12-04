@@ -54,7 +54,7 @@ class SmokeTest extends TestCase
 
         $this->actingAs($seller);
 
-        foreach (['/dashboard', '/dashboard/business', '/dashboard/product', '/dashboard/orders',
+        foreach (['/dashboard', '/dashboard/business', '/dashboard/product', '/dashboard/product/create', '/dashboard/orders',
             '/dashboard/testimonial', '/dashboard/dashboard/orders/shipping', '/chat/seller', '/notifications'] as $url) {
             $this->get($url)->assertOk();
         }

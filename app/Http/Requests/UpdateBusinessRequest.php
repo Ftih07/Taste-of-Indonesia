@@ -85,7 +85,9 @@ class UpdateBusinessRequest extends FormRequest
             if (! empty($key)) {
                 $rawTime = $values[$i] ?? '';
 
-                if ($rawTime) {
+                if (preg_match('/closed|tutup/i', (string) $rawTime)) {
+                    $time = 'Closed';
+                } elseif ($rawTime) {
                     try {
                         // Pisahkan open & close time
                         [$open, $close] = array_map('trim', explode('-', $rawTime));

@@ -5,19 +5,22 @@ namespace App\Http\Controllers;
 use App\Actions\Orders\ApproveOrder;
 use App\Actions\Orders\OrderStateException;
 use App\Actions\Orders\RejectOrder;
+use App\Enums\DeliveryStatus;
 use App\Enums\FulfilledBy;
 use App\Enums\OrdersActivation;
+use App\Enums\PaymentStatus;
 use App\Enums\ShippingType;
 use App\Models\Order;
 use App\Support\OrderStatusFlow;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class OrderDashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $business = Auth::user()->business;
 
@@ -27,45 +30,40 @@ class OrderDashboardController extends Controller
             return view('dashboard.orders.suspended', compact('business'));
         }
 
-        $ordersQuery = Order::with(['user', 'items.product', 'payment'])
-            ->where('business_id', $business->id)
-            ->whereHas('payment', function ($q) {
-                $q->whereNotIn('status', ['incomplete']);
-            })
-            ->latest();
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::enum(DeliveryStatus::class)],
+            'q' => 'nullable|string|max:100',
+            'delivery_option' => 'nullable|in:pickup,delivery',
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date',
+        ]);
 
-        // ==== Apply Filters ====
-        if ($status = request('status')) {
-            $ordersQuery->where('delivery_status', $status);
-        }
+        // Unpaid checkouts are not orders yet.
+        $base = Order::where('business_id', $business->id)
+            ->whereHas('payment', fn ($q) => $q->where('status', '!=', PaymentStatus::Incomplete->value));
 
-        if ($dateFrom = request('date_from')) {
-            $ordersQuery->whereDate('created_at', '>=', $dateFrom);
-        }
+        $counts = (clone $base)->selectRaw('delivery_status, COUNT(*) as total')->groupBy('delivery_status')->pluck('total', 'delivery_status');
 
-        if ($dateTo = request('date_to')) {
-            $ordersQuery->whereDate('created_at', '<=', $dateTo);
-        }
+        $orders = (clone $base)
+            ->with(['user:id,name', 'payment:id,status', 'partner:id,name', 'items.product' => fn ($q) => $q->withTrashed()->select('id', 'name')])
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('delivery_status', $status))
+            ->when($filters['delivery_option'] ?? null, fn ($q, $option) => $q->where('delivery_option', $option))
+            ->when($filters['date_from'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
+            ->when($filters['date_to'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '<=', $date))
+            ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($q) => $q
+                ->where('order_number', 'like', '%'.$term.'%')
+                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', '%'.$term.'%'))
+                ->orWhereHas('items.product', fn ($p) => $p->withTrashed()->where('name', 'like', '%'.$term.'%'))))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
 
-        if ($orderNumber = request('order_number')) {
-            $ordersQuery->where('order_number', 'like', '%'.$orderNumber.'%');
-        }
-
-        if ($deliveryOption = request('delivery_option')) {
-            $ordersQuery->where('delivery_option', $deliveryOption);
-        }
-
-        if ($productName = request('product')) {
-            $ordersQuery->whereHas('items.product', function ($q) use ($productName) {
-                $q->where('name', 'like', '%'.$productName.'%');
-            });
-        }
-
-        // Pagination
-        $perPage = request('per_page', 10);
-        $orders = $ordersQuery->paginate($perPage)->withQueryString();
-
-        return view('dashboard.orders.index', compact('business', 'orders'));
+        return view('dashboard.orders.index', [
+            'business' => $business,
+            'orders' => $orders,
+            'counts' => $counts,
+            'filtered' => array_filter(Arr::except($filters, 'status')) !== [],
+        ]);
     }
 
     public function show($id)
@@ -73,14 +71,20 @@ class OrderDashboardController extends Controller
         $business = Auth::user()->business;
 
         $order = Order::with([
-            'user',
-            'items.product',
+            'user:id,name,email,contact',
+            'payment:id,status',
+            'partner:id,name',
+            'pickupBusiness:id,name,address',
+            'items.product' => fn ($q) => $q->withTrashed(),
         ])->where('business_id', $business->id)
             ->findOrFail($id);
 
-        $allowedStatuses = OrderStatusFlow::values(OrderStatusFlow::forSeller($order));
-
-        return view('dashboard.orders.show', compact('business', 'order', 'allowedStatuses'));
+        return view('dashboard.orders.show', [
+            'business' => $business,
+            'order' => $order,
+            'nextStatuses' => OrderStatusFlow::forSeller($order),
+            'timeline' => OrderStatusFlow::timeline($order),
+        ]);
     }
 
     public function updateStatus(Request $request, Order $order)
@@ -97,8 +101,7 @@ class OrderDashboardController extends Controller
         ]);
 
         // The customer is notified by NotifyOrderStatusChange.
-        return redirect()->route('dashboard.orders')
-            ->with('success', 'Order status updated successfully.');
+        return back()->with('success', 'Order status updated.');
     }
 
     public function approve(Request $request, Order $order, ApproveOrder $approveOrder)

@@ -15,18 +15,41 @@ class TestimonialController extends Controller
 {
     use AuthorizesRequests;
 
-    public function index()
+    public function index(Request $request)
     {
-        $user = auth()->user();
-        $business = $user->business;
+        $business = auth()->user()->business;
 
         if (! $business) {
             return redirect()->route('dashboard')->with('error', 'Business not found.');
         }
 
-        $testimonials = Testimonial::where('business_id', $business->id)->with('user')->latest()->get();
+        $unanswered = $request->query('filter') === 'unanswered';
 
-        return view('dashboard.testimonial.index', compact('testimonials', 'business'));
+        $testimonials = Testimonial::where('business_id', $business->id)
+            ->with([
+                'user:id,name',
+                'images',
+                'replier:id,name',
+                'order.items.product' => fn ($q) => $q->withTrashed()->select('id', 'name'),
+            ])
+            ->withCount('likes')
+            ->when($unanswered, fn ($q) => $q->whereNull('reply'))
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        $ratings = Testimonial::where('business_id', $business->id)
+            ->selectRaw('rating, COUNT(*) as total')
+            ->groupBy('rating')
+            ->pluck('total', 'rating');
+
+        return view('dashboard.testimonial.index', [
+            'business' => $business,
+            'testimonials' => $testimonials,
+            'ratings' => $ratings,
+            'unanswered' => $unanswered,
+            'unansweredCount' => Testimonial::where('business_id', $business->id)->whereNull('reply')->count(),
+        ]);
     }
 
     public function reply(Request $request, Testimonial $testimonial)
@@ -52,15 +75,17 @@ class TestimonialController extends Controller
             'description' => "{$user->name} replied to {$testimonial->name}'s testimonial.",
         ]);
 
-        // Kirim notifikasi ke user yang membuat testimoni
-        NotificationHelper::send(
-            $testimonial->user_id,
-            'Response from business owner',
-            'Your testimonial has been replied to by the business owner. Click to view the details.',
-            url('/business/'.$testimonial->business->slug) // atau route detail testimoni jika ada
-        );
+        // Imported Google reviews have no account to notify.
+        if ($testimonial->user_id) {
+            NotificationHelper::send(
+                $testimonial->user_id,
+                'Response from business owner',
+                'The store replied to your review. Click to read it.',
+                route('business.show', $testimonial->business->slug).'#reviews'
+            );
+        }
 
-        return back()->with('success', 'Reply sent successfully and notification has been sent to the user.');
+        return back()->with('success', 'Reply posted.');
     }
 
     public function like(Testimonial $testimonial)

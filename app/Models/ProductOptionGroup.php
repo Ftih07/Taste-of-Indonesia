@@ -28,8 +28,7 @@ class ProductOptionGroup extends Model
     /** @return BelongsToMany<Product, $this> */
     public function products(): BelongsToMany
     {
-        return $this->belongsToMany(Product::class, 'product_option_group_product')
-            ->withPivot(['is_required', 'max_selection']);
+        return $this->belongsToMany(Product::class, 'product_option_group_product', 'product_option_groups_id', 'product_id');
     }
 
     /** @return BelongsTo<Business, $this> */
