@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\NotificationHelper;
 use App\Models\Business;
+use App\Models\CartItem;
 use App\Models\Testimonial;
 use App\Models\Type;
 use Illuminate\Http\Request; // tambahkan di atas
@@ -136,8 +137,11 @@ class BusinessController extends Controller
                 return $menu;
             });
 
-        $cartMenuIds = auth()->check() && auth()->user()->cart
-            ? auth()->user()->cart->items()->pluck('product_id')->toArray()
+        // Products already in this customer's cart for *this* business.
+        $cartMenuIds = auth()->check()
+            ? CartItem::whereHas('cart', fn ($query) => $query->where('user_id', auth()->id())->where('business_id', $business->id))
+                ->pluck('product_id')
+                ->all()
             : [];
 
         return view('business.menu', compact('business', 'menus', 'cartMenuIds'));

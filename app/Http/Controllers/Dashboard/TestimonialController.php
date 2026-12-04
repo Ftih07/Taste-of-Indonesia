@@ -122,7 +122,7 @@ class TestimonialController extends Controller
         Testimonial::create([
             'business_id' => $business->id,
             'user_id' => auth()->id(),
-            'name' => auth()->user()->name ?? auth()->user()->username,
+            'name' => auth()->user()->name,
             'description' => $request->description,
             'rating' => $request->rating,
             'publishedAtDate' => now(),

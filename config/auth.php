@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\TestimonialUser;
 use App\Models\User;
 
 return [
@@ -43,11 +42,6 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
-        // Guard for testimonial user
-        'testimonial' => [
-            'driver' => 'session',
-            'provider' => 'testimonial_users',
-        ],
     ],
 
     /*
@@ -73,10 +67,6 @@ return [
             'model' => env('AUTH_MODEL', User::class),
         ],
         // Testimonial Users
-        'testimonial_users' => [
-            'driver' => 'eloquent',
-            'model' => TestimonialUser::class,
-        ],
         // 'users' => [
         //     'driver' => 'database',
         //     'table' => 'users',

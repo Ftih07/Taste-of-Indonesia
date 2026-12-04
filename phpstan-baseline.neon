@@ -85,24 +85,6 @@ parameters:
 			path: app/Filament/Resources/BusinessResource/RelationManagers/ProductsRelationManager.php
 
 		-
-			message: '#^Class App\\Filament\\Resources\\BusinessScrappingResource not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Filament/Resources/BusinessScrappingResource/Pages/CreateBusinessScrapping.php
-
-		-
-			message: '#^Class App\\Filament\\Resources\\BusinessScrappingResource not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Filament/Resources/BusinessScrappingResource/Pages/EditBusinessScrapping.php
-
-		-
-			message: '#^Class App\\Filament\\Resources\\BusinessScrappingResource not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Filament/Resources/BusinessScrappingResource/Pages/ListBusinessScrappings.php
-
-		-
 			message: '#^Method App\\Filament\\Resources\\ChatResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
 			identifier: return.type
 			count: 1
@@ -286,12 +268,6 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\Product\:\:\$option_data\.$#'
 			identifier: property.notFound
 			count: 2
-			path: app/Http/Controllers/BusinessController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$cart\.$#'
-			identifier: property.notFound
-			count: 1
 			path: app/Http/Controllers/BusinessController.php
 
 		-
