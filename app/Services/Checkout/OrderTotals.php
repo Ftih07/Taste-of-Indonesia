@@ -28,4 +28,21 @@ final readonly class OrderTotals
     {
         return $cents / 100;
     }
+
+    /**
+     * Breakdown for the checkout page, in AUD.
+     *
+     * @return array{subtotal: float, delivery_fee: float, shipping_cost: float, service_fee: float, card_fee: float, total: float}
+     */
+    public function toArray(): array
+    {
+        return [
+            'subtotal' => self::decimal($this->subtotal),
+            'delivery_fee' => self::decimal($this->deliveryFee),
+            'shipping_cost' => self::decimal($this->shippingCost),
+            'service_fee' => self::decimal($this->orderFee),
+            'card_fee' => self::decimal($this->gross - $this->total),
+            'total' => self::decimal($this->gross),
+        ];
+    }
 }

@@ -18,43 +18,32 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
-    public function showCheckout($businessId, OrderPricing $pricing)
+    public function showCheckout($businessId, OrderPricing $pricing, CartPricingService $cartPricing)
     {
         $cart = Cart::where('user_id', Auth::id())
             ->where('business_id', $businessId)
-            ->with('items.product', 'business')
+            ->with('items.product', 'business.pickupLocations')
             ->firstOrFail();
 
-        app(CartPricingService::class)->reprice($cart);
-
-        $maxDistances = $cart->items->mapWithKeys(fn ($item) => [
-            $item->product_id => [
-                'name' => $item->product->name,
-                'max_distance' => $item->product->max_distance,
-            ],
-        ]);
-
+        $cartPricing->reprice($cart);
         $weight = $pricing->weight($cart);
-        $shippingCost = OrderTotals::decimal($pricing->shippingCost($cart->business, $weight));
-        $subtotal = (float) $cart->items->sum('total_price');
 
         return view('checkout', [
             'cart' => $cart,
-            'user' => Auth::user(),
             'business' => $cart->business,
-            'maxDistances' => $maxDistances,
-            'totalWeight' => $weight->actualKg,
-            'totalVolume' => $weight->volumeCm3,
-            'chargeableWeight' => $weight->chargeableKg(),
-            'shippingCost' => $shippingCost,
-            'totalPrice' => $subtotal + $shippingCost,
+            'weight' => $weight,
+            // Pickup is free of delivery fees, so its totals are known up front.
+            'pickupTotals' => $pricing->totals($cart, 0)->toArray(),
+            'maxDistances' => $cart->items->mapWithKeys(fn ($item) => [
+                $item->product_id => ['name' => $item->product->name, 'max_distance' => $item->product->max_distance],
+            ]),
         ]);
     }
 
     /**
      * Live delivery-fee preview for the checkout map (JSON).
      */
-    public function calculateShipping(Request $request, ShippingCalculator $shipping)
+    public function calculateShipping(Request $request, ShippingCalculator $shipping, OrderPricing $pricing)
     {
         $request->validate([
             'business_id' => 'required|exists:businesses,id',
@@ -75,9 +64,16 @@ class CheckoutController extends Controller
             return response()->json(['error' => collect($e->errors())->flatten()->first()], 422);
         }
 
+        $cart = Cart::where('user_id', Auth::id())
+            ->where('business_id', $request->integer('business_id'))
+            ->with('items.product', 'business')
+            ->first();
+
         return response()->json([
             'distance_km' => round($quote->distanceKm, 2),
             'delivery_fee' => OrderTotals::decimal($quote->deliveryFeeCents),
+            // Exactly what checkout will charge for this cart and destination.
+            'totals' => $cart ? $pricing->totals($cart, $quote->deliveryFeeCents)->toArray() : null,
         ]);
     }
 

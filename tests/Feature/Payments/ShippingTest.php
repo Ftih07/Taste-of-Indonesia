@@ -76,6 +76,39 @@ class ShippingTest extends TestCase
         $this->assertEquals(0, Order::sole()->delivery_fee);
     }
 
+    public function test_checkout_page_shows_the_order_and_pickup_totals(): void
+    {
+        $business = Business::factory()->create(['supports_pickup' => true, 'supports_delivery' => true]);
+        $this->cartFor($business, ['name' => 'Rendang Sapi'], 2);
+
+        $this->actingAs($this->customer)->get(route('checkout.show', $business->id))
+            ->assertOk()
+            ->assertSee('Rendang Sapi')
+            ->assertSee('Home Delivery')
+            ->assertSee('Restaurant Pickup')
+            ->assertSee('Pay with Stripe')
+            ->assertViewHas('pickupTotals', fn (array $totals) => $totals['subtotal'] == 20 && $totals['delivery_fee'] == 0);
+    }
+
+    public function test_delivery_preview_grand_total_is_the_amount_charged(): void
+    {
+        $this->fakeDistance(4000);
+        $business = Business::factory()->create(['supports_delivery' => true, 'shipping_type' => 'flat', 'flat_rate' => 5]);
+        $this->cartFor($business);
+
+        $total = $this->preview($business)->assertOk()->json('totals.total');
+
+        $this->post(route('checkout.process'), [
+            'business_id' => $business->id,
+            'delivery_option' => 'delivery',
+            'shipping_address' => '1 Collins St, Melbourne',
+            'shipping_lat' => -37.81,
+            'shipping_lng' => 144.96,
+        ])->assertOk();
+
+        $this->assertSame((int) round($total * 100), $this->gateway->authorizations[0]['amount']);
+    }
+
     public function test_distance_lookup_failure_is_a_validation_error_not_a_500(): void
     {
         Http::fake(['maps.googleapis.com/*' => Http::response(['rows' => [['elements' => [['status' => 'NOT_FOUND']]]]])]);
