@@ -113,4 +113,12 @@ class AuthenticationTest extends TestCase
         $this->get('/testimonial/login')->assertRedirect('/login')->assertStatus(301);
         $this->get('/testimonial/register')->assertRedirect('/register')->assertStatus(301);
     }
+
+    public function test_validation_errors_are_shown_next_to_the_field(): void
+    {
+        $this->from('/register')->followingRedirects()
+            ->post('/register', ['username' => 'nope', 'password' => 'abc', 'password_confirmation' => 'abc'])
+            ->assertSee('aria-invalid="true"', false)
+            ->assertSee('id="username-error"', false);
+    }
 }
