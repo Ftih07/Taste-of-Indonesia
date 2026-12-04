@@ -56,7 +56,7 @@
                         @if ($msg->image_path)
                             <a href="{{ asset('storage/'.$msg->image_path) }}" target="_blank" rel="noopener" class="block">
                                 <img src="{{ asset('storage/'.$msg->image_path) }}" alt="Photo from {{ $mine ? 'you' : ($msg->sender->name ?? 'the other person') }}"
-                                     class="max-h-60 rounded-xl" loading="lazy" x-on:error="$el.replaceWith('Photo unavailable')">
+                                     class="max-h-60 rounded-xl" loading="lazy" onerror="this.replaceWith('Photo unavailable')">
                             </a>
                         @endif
                         @if ($msg->message)

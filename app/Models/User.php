@@ -120,10 +120,14 @@ class User extends Authenticatable implements FilamentUser
         }
     }
 
-    /** @return HasOne<BusinessClaim, $this> */
+    /**
+     * The user's most recent claim (older ones may have been rejected).
+     *
+     * @return HasOne<BusinessClaim, $this>
+     */
     public function businessClaim(): HasOne
     {
-        return $this->hasOne(BusinessClaim::class);
+        return $this->hasOne(BusinessClaim::class)->latestOfMany();
     }
 
     public function notifications()

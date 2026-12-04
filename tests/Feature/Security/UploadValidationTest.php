@@ -81,7 +81,7 @@ class UploadValidationTest extends TestCase
 
         $this->post(route('business.register.store'), [
             'name' => 'Warung Baru', 'type_id' => $type->id, 'logo' => UploadedFile::fake()->image('logo.png'),
-        ])->assertRedirect(route('home'));
+        ])->assertRedirect(route('business.register'));
 
         $logo = Business::where('name', 'Warung Baru')->sole()->logo;
         $this->assertNotNull($logo);

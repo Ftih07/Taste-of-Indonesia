@@ -98,51 +98,59 @@ class BusinessController extends Controller
         return ['available' => $message === null, 'message' => $message];
     }
 
+    /**
+     * "Start selling": register a new business. Users who already have a
+     * business or a request under review see its status instead.
+     */
     public function create()
     {
-        $types = Type::all();
+        $user = auth()->user();
 
-        return view('business.register', compact('types'));
+        if ($user->business?->is_verified) {
+            return redirect()->route('dashboard');
+        }
+
+        return view('business.register', [
+            'types' => Type::orderBy('title')->get(),
+            'pendingBusiness' => $user->business,
+            'pendingClaim' => $user->businessClaim?->status === 'pending' ? $user->businessClaim->load('business:id,name') : null,
+        ]);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $user = $request->user();
+
+        if ($user->business || $user->businessClaim?->status === 'pending') {
+            return redirect()->route('business.register')->with('error', 'You already have a business or a request under review.');
+        }
+
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'type_id' => 'required|exists:types,id',
-            'description' => 'nullable|string',
-            'country' => 'nullable|string',
-            'city' => 'nullable|string',
-            'address' => 'nullable|string',
-            'location' => 'nullable|string',
+            'description' => 'nullable|string|max:2000',
+            'country' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:100',
+            'address' => 'nullable|string|max:255',
+            'location' => 'nullable|url|max:500',
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
         ]);
 
-        $logoPath = $request->hasFile('logo')
-            ? $request->file('logo')->store('logos', 'public')
-            : null;
-
         Business::create([
-            'user_id' => auth()->id(),
-            'type_id' => $request->type_id, // ⬅️ ini penting agar relasinya tersimpan
-            'name' => $request->name,
-            'description' => $request->description,
-            'country' => $request->country,
-            'city' => $request->city,
-            'address' => $request->address,
-            'location' => $request->location,
-            'logo' => $logoPath,
+            ...collect($validated)->except('logo')->all(),
+            'user_id' => $user->id,
+            'logo' => $request->file('logo')?->store('logos', 'public'),
             'is_verified' => false,
         ]);
 
         NotificationHelper::send(
-            auth()->id(),
+            $user->id,
             'Your business is awaiting verification',
-            'Our team will verify your business shortly.',
-            route('dashboard')
+            'Our team will review your business shortly. We will let you know once you can start selling.',
+            route('business.register')
         );
 
-        return redirect()->route('home')->with('success', 'Business submitted for verification!');
+        return redirect()->route('business.register')->with('success', 'Business submitted for verification!');
     }
 
     public function destroy()

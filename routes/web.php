@@ -52,7 +52,7 @@ Route::get('/events/{slug}', [EventsController::class, 'show'])->name('events.sh
 // pages are reachable only by the participant who received the link.
 Route::prefix('prosperity-expo')->name('prosperity-expo.')->group(function () {
     Route::get('/', [ProsperityExpoRegistrationController::class, 'create'])->name('create');
-    Route::post('/', [ProsperityExpoRegistrationController::class, 'store'])->name('store');
+    Route::post('/', [ProsperityExpoRegistrationController::class, 'store'])->middleware('throttle:10,1')->name('store');
     Route::get('/thank-you/{qr_code}', [ProsperityExpoRegistrationController::class, 'thankYou'])->name('thankyou');
     Route::get('/download/{qr_code}', [ProsperityExpoRegistrationController::class, 'downloadPdf'])->name('download');
 });
