@@ -3,17 +3,17 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProsperityExpoSentEmailResource\Pages;
-use App\Mail\ProsperityExpoMail;
+use App\Jobs\SendProsperityExpoInvitation;
 use App\Models\ProsperityExpoSentEmail;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Mail;
 
 class ProsperityExpoSentEmailResource extends Resource
 {
@@ -48,9 +48,9 @@ class ProsperityExpoSentEmailResource extends Resource
                     ->label('Send Email')
                     ->color('success')
                     ->action(function ($record) {
-                        Mail::to($record->email)->send(new ProsperityExpoMail($record));
+                        SendProsperityExpoInvitation::dispatch($record);
 
-                        $record->update(['sent_at' => now()]);
+                        Notification::make()->success()->title('Invitation queued')->send();
                     }),
             ])
             ->filters([
@@ -72,11 +72,11 @@ class ProsperityExpoSentEmailResource extends Resource
                     ->color('success')
                     ->requiresConfirmation()
                     ->action(function (Collection $records) {
-                        foreach ($records as $record) {
-                            Mail::to($record->email)->send(new ProsperityExpoMail($record));
+                        $records->each(fn ($record) => SendProsperityExpoInvitation::dispatch($record));
 
-                            $record->update(['sent_at' => now()]);
-                        }
+                        Notification::make()->success()->title("{$records->count()} invitations queued")
+                            ->body('They are sent in the background; the Sent column fills in as each one goes out.')
+                            ->send();
                     })
                     ->deselectRecordsAfterCompletion(),
             ]);

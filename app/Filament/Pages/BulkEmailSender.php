@@ -87,7 +87,7 @@ class BulkEmailSender extends Page implements Forms\Contracts\HasForms
                 'company_brand' => $row['Company Name'] ?? null,
                 'participant_type' => $row['Participant Type'] ?? null,
                 'link' => ! empty($row['qr_code'])
-                    ? 'https://tasteofindonesia.com.au/prosperity-expo/thank-you/'.$row['qr_code']
+                    ? route('prosperity-expo.thankyou', ['qr_code' => $row['qr_code']])
                     : null,
             ]);
         }

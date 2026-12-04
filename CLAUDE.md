@@ -9,7 +9,7 @@ Taste of Indonesia (TOI) is a Laravel 12 + Filament 3 marketplace/directory for 
 Runs on Laravel Sail (Docker). Ports are non-default so it can run alongside the user's other Sail project: web `8080`, MySQL `3307` (host), Vite `5174`. DB name `rasaindonesia`, user `sail` / `password`.
 
 ```bash
-./vendor/bin/sail up -d                # start (app + mysql)
+./vendor/bin/sail up -d                # start app, mysql, queue worker and scheduler
 ./vendor/bin/sail stop
 ./vendor/bin/sail artisan <cmd>
 ./vendor/bin/sail npm run build        # Vite build (only app.css/app.js; no Blade view uses @vite yet)
@@ -17,8 +17,9 @@ Runs on Laravel Sail (Docker). Ports are non-default so it can run alongside the
 ./vendor/bin/sail artisan test --filter=CartPricingTest          # single test class (or method name)
 ./vendor/bin/sail php vendor/bin/pint                            # formatter (pint.json: laravel preset)
 ./vendor/bin/sail php vendor/bin/phpstan analyse --memory-limit=1G   # Larastan level 5
-./vendor/bin/sail artisan schedule:work                          # runs orders:expire-unpaid hourly
 ```
+
+`docker-compose.yml` also runs a `queue` container (`queue:work`) and a `scheduler` container (`schedule:work`, runs `orders:expire-unpaid` hourly). After changing job classes, restart the worker: `docker restart taste-of-indonesia-queue-1`.
 
 CI (`.github/workflows/ci.yml`) runs `pint --test`, Larastan and the test suite on MySQL; keep all three green. Larastan uses `phpstan-baseline.neon` for legacy errors: new code must not add errors, and when a change fixes baselined errors, regenerate the baseline (`--generate-baseline`) because unmatched baseline entries fail the run.
 
