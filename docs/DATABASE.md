@@ -1,0 +1,151 @@
+# Database — Taste of Indonesia
+
+> MySQL 8, database `rasaindonesia`. Diambil dari dump produksi (`rasaindonesia.dump`, dibuat 1 Mei 2026 dari MySQL 8.4.2). Ada 49 tabel dan 96 migration; semua migration sudah *Ran* dan skema cocok dengan kode. Migration dari nol (`migrate:fresh`) juga sudah dicoba dan berhasil.
+
+## 1. Koneksi lokal
+
+| | |
+|---|---|
+| Host (dari laptop/DBeaver) | `localhost:3307` |
+| Host (dari container app) | `mysql:3306` |
+| DB / user / password | `rasaindonesia` / `sail` / `password` |
+| DB untuk test | `testing` (dibuat otomatis oleh Sail, di-set di `phpunit.xml`) |
+
+Import ulang dump (menimpa data):
+
+```bash
+docker exec -i taste-of-indonesia-mysql-1 mysql -usail -ppassword rasaindonesia < ~/Downloads/rasaindonesia.dump
+```
+
+## 2. ERD inti (marketplace)
+
+```mermaid
+erDiagram
+    users ||--o{ role_user : has
+    roles ||--o{ role_user : has
+    users ||--o| businesses : owns
+    types ||--o{ businesses : categorizes
+    qr_links |o--o| businesses : "qr_link_id / business_id (dua arah)"
+    businesses }o--o{ food_categories : business_food_category
+    businesses }o--o{ businesses : virtual_pickup_locations
+    businesses ||--o{ products : sells
+    businesses ||--o{ categories : "menu categories"
+    categories }o--o{ products : category_product
+    businesses ||--o{ product_option_groups : defines
+    product_option_groups ||--o{ product_options : contains
+    product_option_groups }o--o{ products : product_option_group_product
+    users ||--o{ carts : has
+    businesses ||--o{ carts : "1 cart per user per business"
+    carts ||--o{ cart_items : contains
+    products ||--o{ cart_items : ""
+    users ||--o{ orders : places
+    businesses ||--o{ orders : receives
+    payments ||--o| orders : pays
+    orders ||--o{ order_items : contains
+    products ||--o{ order_items : ""
+    users |o--o{ orders : "partner_id (kurir)"
+    orders |o--o| testimonials : "review terverifikasi"
+    businesses ||--o{ testimonials : ""
+    testimonials ||--o{ testimonial_likes : ""
+    testimonials ||--o{ testimonial_images : ""
+    businesses ||--o{ payouts : ""
+    businesses ||--o{ activities : ""
+    users ||--o{ chats : "user_one / user_two"
+    chats ||--o{ messages : ""
+    users ||--o{ notifications : ""
+```
+
+## 3. Kelompok tabel
+
+| Kelompok | Tabel | Baris* |
+|---|---|---|
+| Auth & role | `users`, `roles`, `role_user`, `password_reset_tokens`, `sessions`, `personal_access_tokens` | 8 user |
+| Direktori bisnis | `businesses`, `types`, `food_categories`, `business_food_category`, `gallery_businesses`, `business_claims`, `qr_links`, `stickers`, `virtual_pickup_locations` | 19 bisnis |
+| Katalog | `products`, `categories`, `category_product`, `product_option_groups`, `product_options`, `product_option_group_product` | 12 produk |
+| Transaksi | `carts`, `cart_items`, `orders`, `order_items`, `payments`, `payouts` | 21 order |
+| Sosial | `testimonials`, `testimonial_images`, `testimonial_likes`, `testimonial_users` (legacy), `chats`, `messages`, `notifications`, `activities` | 108 pesan |
+| CMS | `news`, `events`, `galleries`, `qn_a_s` | — |
+| Prosperity Expo | `participant_register_prosperity_expo`, `prosperity_expo_sent_emails` | 465 email |
+| Scraper | `review_scrappers` | 3 |
+| Analitik | `traffic_logs` | **~51.600 (11,8 MB, tabel terbesar)** |
+| Framework | `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations` | 60 job tertinggal di `jobs` |
+
+\* Perkiraan dari `information_schema` per Desember 2026.
+
+## 4. Tabel kunci & kolom penting
+
+### `businesses`
+- `slug` (unique) dibuat dari `name + uniqid()`.
+- `type_id` → `types` (**CASCADE**), `qr_link_id` → `qr_links` (**CASCADE**), `user_id` → `users` (nullable; null berarti bisnis belum diklaim).
+- `is_verified` = verifikasi pemilik. `orders_status` enum `not_requested | pending | approved | rejected` = izin berjualan.
+- `status_mode` enum `auto | manual_open | manual_closed`. Kolom `is_open` di tabel ini **tertimpa** oleh accessor `getIsOpenAttribute()` yang menghitung buka/tutup dari `open_hours`.
+- Pengaturan ongkir: `shipping_type` enum `flat | per_km | flat_plus_per_km`, `flat_rate`, `per_km_rate`, `per_km_unit`, `price_per_kg`, `supports_delivery`, `supports_pickup`, `is_virtual`.
+- Kolom JSON (disimpan sebagai `longtext`, di-cast `array` di model): `open_hours` (`{"Monday": "10:00 - 21:00", ...}`), `services`, `contact` (`[{type: email|wa|telp|telegram, details}]`), `media_social`, `order`, `reserve` (`[{platform, link, name}]`).
+- Ada kolom `deleted_at`, tetapi model **tidak** memakai trait `SoftDeletes` (lihat KNOWN-ISSUES).
+
+### `orders`
+- `order_number` unique, format `TOI-XXXXXXXX`.
+- Uang (`decimal(10,2)`, AUD): `subtotal`, `tax`, `delivery_fee`, `shipping_cost`, `order_fee`, `total_price`, `gross_price`. Rumusnya ada di [ARCHITECTURE.md §5.2](ARCHITECTURE.md#52-cart--checkout--order-inti-marketplace).
+- Logistik: `total_weight_actual`, `total_volume`, `total_weight_volumetric`, `chargeable_weight`, `shipping_lat/lng`, `delivery_option` enum `pickup | delivery`.
+- `delivery_status` enum `waiting | confirmed | assigned | pickup | on_delivery | delivered | canceled`. Nilai `pickup` ada di enum tapi tidak pernah dipakai kode.
+- `order_date` default `CURRENT_TIMESTAMP` (tidak di-set eksplisit oleh kode).
+- `payment_id` → `payments` (SET NULL), `partner_id` → `users` (SET NULL), `pickup_business_id` → `businesses` (SET NULL).
+
+### `payments`
+`status` enum `incomplete | pending | paid | failed`, `transaction_id` = Stripe PaymentIntent id. Relasinya 1:1 dengan order lewat `orders.payment_id`.
+
+Distribusi status saat ini (order × payment):
+
+| payment | delivery | jumlah |
+|---|---|---|
+| pending | confirmed | 9 |
+| pending | waiting | 8 |
+| paid | confirmed | 2 |
+| incomplete | waiting | 2 |
+
+Ada 9 order `confirmed` yang payment-nya masih `pending`. Kemungkinan statusnya diubah manual lewat admin tanpa capture Stripe, jadi datanya tidak konsisten.
+
+### `cart_items` / `order_items`
+`options` berisi JSON snapshot opsi yang dipilih (`[{group_name, selected:[{id, price}]}]`). `unit_price` dan `total_price` disimpan saat item ditambahkan ke cart.
+
+### `testimonials`
+Testimoni bisa datang dari tiga sumber:
+1. Import hasil scraping Google (`testimonial_user_id` / `image_url`, tanpa `user_id`).
+2. Testimoni bebas dari customer (`user_id`).
+3. Review order (`order_id`).
+
+Kolom `publishedAtDate` bertipe `varchar` (bukan tanggal). Model punya `image_url_product` di `$fillable`, padahal kolom itu tidak ada.
+
+### `traffic_logs`
+`ip_address, url, user_agent, timestamps`. Hanya punya index di PK, padahal widget memfilter berdasarkan `created_at`, `HOUR()`, dan `DAYOFWEEK()`.
+
+## 5. Aturan foreign key (perlu diperhatikan)
+
+Hampir semua FK memakai `ON DELETE CASCADE`. Dampaknya:
+
+| Kalau dihapus… | Ikut terhapus |
+|---|---|
+| sebuah **type** | **semua bisnis bertipe itu**, beserta seluruh turunannya di bawah |
+| sebuah **qr_link** | bisnis yang memakai QR itu, beserta turunannya |
+| sebuah **business** | products, orders, order_items, payouts, testimonials, chats, carts, activities, galleries… |
+| sebuah **product** | `order_items` di order lama (histori order jadi bolong) |
+| sebuah **user** | orders, carts, chats, messages, notifications miliknya |
+
+Pengecualian: `businesses.user_id` dan `testimonials.user_id` → NO ACTION; `orders.payment_id/partner_id/pickup_business_id`, `testimonials.replied_by`, `qr_links.business_id` → SET NULL.
+
+Untuk data keuangan (orders, payouts), sebaiknya diganti `RESTRICT` + soft delete. Detailnya ada di KNOWN-ISSUES.
+
+## 6. Index yang belum ada
+
+- `carts (user_id, business_id)`: belum ada UNIQUE, padahal aplikasi mengasumsikan 1 cart per user per bisnis (`firstOrCreate`).
+- `traffic_logs (created_at)`.
+- `orders (business_id, delivery_status)`, `orders (order_date)`: dipakai dashboard revenue.
+- `messages (chat_id, read_at)`: dipakai untuk menghitung pesan belum dibaca.
+- `businesses (orders_status)`, `news (status)`.
+
+## 7. Seeder & data awal
+
+- `DatabaseSeeder` membuat `test@example.com` lalu memanggil `RoleSeeder`.
+- `RoleSeeder` membuat `customer, seller, courier, admin, superadmin, hybrid`. Role `partner` (yang dipakai kode) **tidak ada**, sedangkan `hybrid` tidak dipakai. Role `superadmin` diberikan ke user id 2, yang tidak ada di fresh install.
+- `BusinessSeeder`, `GallerySeeder`, `TestimonialSeeder` ada, tetapi tidak dipanggil `DatabaseSeeder`.
+- Belum ada factory selain `UserFactory`, jadi untuk demo portfolio perlu seeder data dummy yang lengkap (lihat ROADMAP).

@@ -1,0 +1,170 @@
+# Known Issues & Weakness — Taste of Indonesia
+
+> Hasil review seluruh kode backend (routes, middleware, 36 model, 28 controller, services, Livewire, Filament) plus scan view, skema DB, dan smoke test HTTP di lokal, per **4 Desember 2026**. Item bertanda ✅ **terverifikasi** sudah dicoba langsung (curl/test). Item lainnya dari pembacaan kode.
+>
+> Tingkat: 🔴 **Critical** (data bocor / uang bisa dimanipulasi) · 🟠 **High** · 🟡 **Medium** · ⚪ **Low / tech debt**
+
+## Ringkasan
+
+| # | Masalah | Tingkat |
+|---|---|---|
+| S1 | Endpoint export (order, payout, revenue, **semua chat**, data bisnis) bisa diakses tanpa login | 🔴 ✅ |
+| S2 | Harga item cart diambil dari input browser → customer bisa bayar berapa saja | 🔴 |
+| S3 | Halaman sukses order tidak memverifikasi pembayaran ke Stripe | 🟠 |
+| S4 | Seller bisa approve/reject (capture/cancel Stripe) order **bisnis lain** | 🟠 |
+| S5 | Seller bisa hapus option group / kategori milik bisnis lain | 🟠 |
+| D1 | FK `CASCADE`: hapus 1 Type/QR link/produk bisa menghapus bisnis, order, payout | 🟠 |
+| B1 | Refresh halaman sukses mengembalikan payment `paid` → `pending`, menduplikasi activity, menghapus cart yang salah | 🟠 |
+| P1 | `TrackTraffic` insert ke DB di setiap request, dan heatmap admin menjalankan 168 query | 🟡 |
+
+---
+
+## 1. Keamanan
+
+### S1 🔴 ✅ Export data tanpa autentikasi
+[routes/web.php:275-319](../routes/web.php#L275-L319). Route berikut tidak berada di grup middleware mana pun:
+
+```
+GET  /export-businesses                 → semua bisnis (xlsx)
+GET  /export-business-pdf/{id}          GET /businesses/export-all-pdf
+GET  /export-businesses-word-zip        GET /export-businesses-pdf
+GET  /export/orders                     → semua order, nama customer, nominal
+GET  /export/payouts   /export/revenue  → data keuangan semua bisnis
+GET  /export/messages                   → SELURUH isi chat privat customer ↔ seller ↔ admin
+GET  /review-scrapper/{id}/download     POST /review-scrapper/download-multiple
+```
+
+Sudah dicoba: `curl http://localhost:8080/export/orders` tanpa login menghasilkan file Excel valid. Endpoint export-all PDF/Word juga cukup berat, jadi bisa dipakai untuk membebani server.
+**Fix:** pindahkan ke grup `auth` + cek admin (atau jadikan Filament action saja). Untuk `/dashboard/export`, tambahkan middleware seller (sekarang guest dapat 500).
+
+### S2 🔴 Manipulasi harga lewat cart
+[CartController.php:60](../app/Http/Controllers/CartController.php#L60) memvalidasi `unit_price` dari request, lalu [baris 134](../app/Http/Controllers/CartController.php#L134) menghitung `total_price` dari nilai itu. Harga opsi juga dibaca dari JSON `options` kiriman browser (`selected[].price`). `CheckoutController@checkout` menjumlahkan `cart_items.total_price` apa adanya untuk nominal Stripe. Akibatnya customer bisa membuat order seharga A$0,01.
+**Fix:** abaikan harga dari client. Ambil `Product::price` dan `ProductOption::price` dari DB, validasi bahwa opsi memang milik grup produk tersebut, dan cek `max_selection`/`is_required`. Hitung ulang total di server saat checkout.
+
+### S3 🟠 Status pembayaran tidak diverifikasi
+[CheckoutController.php:432](../app/Http/Controllers/CheckoutController.php#L432) (`success`) langsung menandai payment `pending` (= sudah dibayar, menunggu capture), membuat invoice, dan menghapus cart **tanpa** memanggil `PaymentIntent::retrieve()`. Customer bisa membuka `/order/success/{id}` tanpa membayar, sehingga order "masuk" ke seller. Tidak ada Stripe webhook sama sekali.
+**Fix:** retrieve PaymentIntent dan pastikan `status === 'requires_capture'`. Tambahkan webhook `payment_intent.amount_capturable_updated` / `payment_intent.canceled` sebagai sumber kebenaran.
+
+### S4 🟠 IDOR approve/reject order
+[OrderDashboardController.php:190](../app/Http/Controllers/OrderDashboardController.php#L190) (`approve`) dan [:247](../app/Http/Controllers/OrderDashboardController.php#L247) (`reject`) memakai route-model binding `Order $order` tanpa cek `order->business_id === auth()->user()->business->id`. Seller mana pun bisa capture atau cancel PaymentIntent bisnis lain. Bandingkan dengan `updateStatus` yang sudah mengecek.
+**Fix:** buat `OrderPolicy` dan panggil `$this->authorize('manage', $order)`.
+
+### S5 🟠 IDOR katalog & testimoni
+- [ProductDashboardController.php:262](../app/Http/Controllers/ProductDashboardController.php#L262) `destroyOptionGroup` dan [:328](../app/Http/Controllers/ProductDashboardController.php#L328) `destroyCategory`: `findOrFail($id)` lalu delete tanpa cek kepemilikan.
+- `toggleSell` dan `store` tidak memastikan `option_groups[]` / `categories[]` yang di-*sync* milik bisnis sendiri.
+- [Dashboard/TestimonialController.php:34](../app/Http/Controllers/Dashboard/TestimonialController.php#L34) `reply`: seller bisa membalas testimoni bisnis mana pun.
+- [OrderTrackingController.php:111](../app/Http/Controllers/OrderTrackingController.php#L111) `storeReview` (route `/partner/orders/review`, [web.php:134](../routes/web.php#L134)) **tanpa middleware auth**. Customer bisa me-review order orang lain dengan `business_id` bebas; guest mendapat 500.
+
+### S6 🟡 Route tanpa middleware yang seharusnya ada
+- `DELETE /dashboard` ([web.php:46](../routes/web.php#L46)) menghapus bisnis user tanpa `auth`/role (guest → 500, user login → bisnis terhapus + cascade, lihat D1). Butuh konfirmasi dan middleware.
+- `POST /profile/update` ([web.php:220](../routes/web.php#L220)) tanpa `auth`.
+- `GET /api/check-in/{qr}` publik: siapa pun yang tahu UUID bisa menandai peserta hadir, dan response-nya mengembalikan data pribadi (email, kontak).
+- `/order/success/{order}` berada di luar grup `auth` dan hanya mengandalkan cek `user_id` di controller (guest → 403). Sebaiknya dipindah ke grup `auth`.
+
+### S7 🟡 Autentikasi lemah
+- Password minimal 3 karakter ([TestimonialAuthController.php:24](../app/Http/Controllers/TestimonialAuthController.php#L24)).
+- Login mencocokkan `email` **atau** `name` ([:54](../app/Http/Controllers/TestimonialAuthController.php#L54)), padahal `name` tidak unique, jadi bisa login ke akun yang salah. Registrasi menyimpan "username" ke kolom `email` tanpa validasi format email.
+- Selalu `remember = true`. `token.expired` hanya mengecek `session('auth_token_created')`, jadi setelah session habis, cookie remember me mengembalikan login **tanpa** nilai itu dan expiry 30 menit terlewati.
+- `LoginThrottle` berbasis IP, blok bertingkat sampai 1 tahun, sehingga satu IP kantor/kampus bisa terkunci. Login partner tidak memakai throttle sama sekali.
+- Akses admin = `$this->id === 2` ([User.php:60](../app/Models/User.php#L60)). Role `admin`/`superadmin` di DB tidak berpengaruh.
+
+### S8 🟡 XSS
+- `OrderResource` kolom "Products & Options" memakai `->html()` dengan nama produk/opsi **tanpa escape** ([OrderResource.php:433](../app/Filament/Resources/OrderResource.php#L433)). Nama itu diisi seller, jadi seller bisa menyuntikkan script ke panel admin (stored XSS → session admin).
+- `business/menu.blade.php:235` `data-desc="{!! $menu->desc !!}"`: deskripsi produk dari seller dirender mentah di atribut HTML.
+- `{!! $event->desc !!}` / `{!! $currentNews->desc !!}`: konten admin (RichEditor). Risikonya rendah, tapi sebaiknya disanitasi (mis. `mews/purifier`).
+
+### S9 🟡 Command/script injection di scraper
+[GoogleMapsScraper.php:85](../app/Services/GoogleMapsScraper.php#L85) menyisipkan URL dari admin langsung ke string JS (`page.goto('$url')`), menulisnya ke file, lalu menjalankan `node`. URL berisi `'` bisa mengeksekusi JS/Node arbitrer di server. Hanya admin yang bisa memicunya, tapi tetap RCE. Selain itu ada `headless: 'false'` (string), screenshot ke `/tmp`, dan scraping Google Maps melanggar ToS.
+**Fix:** kirim URL sebagai argumen/env ke skrip statis, validasi domain `google.com/maps`.
+
+### S10 ⚪ Lain-lain
+- `env('STRIPE_KEY')` / `env('GOOGLE_MAPS_API_KEY')` dipanggil di Blade dan controller. Tidak bocor, tapi akan jadi `null` begitu `config:cache` dipakai di produksi.
+- `public/review.json` dan `public/mapsscraper.json` (hasil scraping, berisi reviewer ID Google) tersaji publik. `app/public/mapsscraper.xlsx` ikut ter-commit.
+- `file_get_contents()` ke Google API tanpa timeout dan tanpa error handling HTTP.
+
+---
+
+## 2. Bug fungsional
+
+### B1 🟠 Halaman sukses order tidak idempoten
+[CheckoutController@success](../app/Http/Controllers/CheckoutController.php#L432) dijalankan ulang setiap kali halaman di-refresh atau dibuka lagi:
+- `payment.status` di-set `pending`, termasuk kalau sudah `paid` setelah seller approve, jadi seller bisa mencoba approve lagi dan capture gagal.
+- `Activity` "New Order Received" dibuat dobel, dan invoice PDF di-generate ulang.
+- Yang dihapus adalah `Cart::where('user_id')->first()` ([:486](../app/Http/Controllers/CheckoutController.php#L486)), yaitu cart **pertama** user, belum tentu cart bisnis yang barusan di-checkout (user bisa punya 1 cart per bisnis).
+
+### B2 🟠 Order dibuat sebelum dibayar
+`checkout()` membuat `Order` + `Payment(incomplete)` sebelum customer membayar. Order yang ditinggalkan menumpuk (`incomplete/waiting`) dan PaymentIntent manual-capture tidak pernah di-cancel. Stripe otomatis membatalkan otorisasi setelah ±7 hari. Kalau seller approve setelah itu, capture gagal.
+**Fix:** job terjadwal untuk expire order lama + webhook. Pertimbangkan membuat order hanya setelah `requires_capture`.
+
+### B3 🟡 Perhitungan ongkir tidak konsisten
+- `calculateShipping` mengembalikan `delivery_fee = 2` untuk pickup ([CheckoutController.php:147](../app/Http/Controllers/CheckoutController.php#L147)), sedangkan `checkout()` memakai 0. Angka yang ditampilkan ke user ≠ yang ditagih.
+- Bisnis virtual + delivery: kalau lat/lng kosong, kode melempar `\Exception` generik (500) alih-alih error validasi.
+- Tidak ada pengecekan `max_selection` / `is_required` opsi di server.
+- Semua perhitungan uang memakai float PHP, bukan integer cents.
+
+### B4 🟡 Stok
+- Stok dicek saat add-to-cart dan checkout, tapi baru dikurangi saat seller approve, tanpa `lockForUpdate`/transaksi. Oversell sangat mungkin.
+- `Product::reduceStock()` memakai `$this->items` yang tidak ada di `Product`. Fungsi ini rusak sekaligus tidak dipanggil di mana pun.
+- `checkout()` mengecek `$product->stock < qty` tanpa memperhatikan `stock === null` (unlimited), padahal `CartController` memperlakukan null sebagai unlimited.
+
+### B5 🟡 Slug berubah-ubah
+- `Business`: slug di-regenerate (`name-uniqid()`) setiap kali nama diubah ([Business.php:235-241](../app/Models/Business.php#L235-L241)). URL lama, link SEO, dan QR yang sudah dicetak jadi 404.
+- `News`/`Events`: slug di-regenerate di **setiap** update tanpa cek unik, jadi bisa bentrok dengan berita lain.
+
+### B6 🟡 Lain-lain
+- `/show` dan `/tokorestoran` → **500** ✅ (view `show` / `tokorestoran` sudah dihapus, route masih ada). `/` didefinisikan 3 kali di `web.php` (yang terakhir yang dipakai).
+- `/dashboard/export` untuk guest → **500** ✅.
+- `DashboardBusinessController@update` menghapus/mengganti galeri **sebelum** `validate()` ([baris 116 vs 123](../app/Http/Controllers/DashboardBusinessController.php#L116)). Kalau validasi gagal, galeri sudah terlanjur terhapus.
+- `Business` model tidak memakai `SoftDeletes` (trait hanya di-import), padahal tabel punya `deleted_at` dan `BusinessResource` menampilkan Restore/ForceDelete. Delete = hard delete + cascade.
+- `Chat::unreadCountFor()` memakai `read_at`, `unreadMessages()` memakai `is_read`, dan `ChatSidebar` memakai `is_read`. Hitungan pesan belum dibaca bisa berbeda antar halaman.
+- `User::cart()` adalah `hasOne`, padahal user bisa punya banyak cart (satu per bisnis). `BusinessController@menu` jadi hanya melihat cart pertama.
+- 9 order berstatus `confirmed` dengan payment masih `pending` di data produksi. Kemungkinan diubah manual via admin tanpa capture.
+- `ExampleTest` gagal kalau DB `testing` belum di-migrate (tidak memakai `RefreshDatabase`).
+
+---
+
+## 3. Integritas data
+
+### D1 🟠 Cascade delete yang berbahaya
+Lihat [DATABASE.md §5](DATABASE.md#5-aturan-foreign-key-perlu-diperhatikan). Contoh nyata: admin menghapus Type "Restaurant" di Filament → semua bisnis restoran + produk + **order + payout** ikut terhapus permanen. Menghapus produk juga menghapus baris `order_items` di order lama.
+**Fix:** ubah FK keuangan (`orders.business_id`, `order_items.product_id`, `payouts.business_id`, `businesses.type_id`, `businesses.qr_link_id`) ke `RESTRICT`/`SET NULL`, aktifkan `SoftDeletes` di `Business` dan `Product`, dan simpan snapshot nama/harga produk di `order_items`.
+
+### D2 🟡 Constraint yang hilang
+- Tidak ada UNIQUE `carts(user_id, business_id)`, sehingga `firstOrCreate` rentan race condition.
+- `testimonials.publishedAtDate` bertipe varchar.
+- Enum status disimpan sebagai string bebas di kode (tidak ada PHP Enum), jadi typo tidak tertangkap.
+
+---
+
+## 4. Performa
+
+### P1 🟡 Traffic logging sinkron
+`TrackTraffic` (middleware global) melakukan `INSERT` di setiap request, termasuk polling Livewire dan request panel admin. Tabelnya sudah 51 ribu baris / 11,8 MB tanpa index `created_at`. Widget `UserActivityChart` menjalankan **7×24 = 168 query** `COUNT` dengan `DAYOFWEEK()/HOUR()` (tidak bisa memakai index) setiap kali dashboard admin dibuka.
+**Fix:** satu query `GROUP BY DAYOFWEEK, HOUR`, index `created_at`, filter request (exclude admin/livewire/bot), pertimbangkan queue atau tabel agregat harian. Alternatif: Plausible/Umami/GA.
+
+### P2 🟡 N+1 & query boros
+- `average_rating` dihitung dari koleksi `testimonials` yang di-load penuh per bisnis (home, direktori). `Business::getCompletenessStatusAttribute()` menjalankan query `products()->count()` per baris tabel admin.
+- `Testimonial::getLikesCountAttribute()` menjalankan query per testimoni.
+- Loop opsi (`ProductOption::find()` per opsi per item) di 5 tempat.
+- `ChatSidebar` me-load **semua** pesan untuk setiap chat hanya untuk mengambil pesan terakhir dan jumlah belum dibaca.
+- `/store-and-restaurant` dan `/news` tanpa pagination (`->get()` semua).
+- `BusinessController@show` memuat produk dua kali (`with('products...')` + `$business->products()` lagi) dan memakai `ORDER BY RAND()`.
+
+### P3 ⚪ Aset frontend
+Halaman memuat jQuery, Bootstrap, GSAP, Swiper, Fancybox, MixItUp, Tailwind **CDN** (versi JIT runtime, tidak untuk produksi), ionicons 5 *dan* 7, serta 3 varian Google Fonts. CSS/JS inline per halaman (43 view punya `<style>`, 34 punya `<script>`) tidak ter-cache. Folder `public/assets` berisi gambar 15 MB tanpa optimasi.
+
+---
+
+## 5. Kualitas kode & tech debt
+
+| Area | Kondisi |
+|---|---|
+| Lapisan aplikasi | Tidak ada FormRequest, Policy (kecuali Testimonial), Service/Action layer. Logika checkout, harga, dan ongkir ada di controller ±500 baris. |
+| Duplikasi | Decode opsi (×5), perhitungan berat/volume (×2), query ke Distance Matrix (×2), filter order (×3), halaman navbar (`partials/navbar`, `cart/partials/navbar`, `dashboard/partials/navbar` masing-masing 500–800 baris). |
+| Hard-code | User id 2 (admin, lawan chat default) di 4 file, `order_fee = 1`, tarif Stripe `3.6% × 1.1 + 0.30`, mata uang `aud`, timezone `Australia/Melbourne` tersebar, URL `https://tasteofindonesia.com.au` di `BulkEmailSender`. |
+| Konsistensi | Komentar & pesan campur Indonesia/Inggris; komentar yang menjelaskan hal-hal sepele per baris di beberapa file (`bootstrap/app.php`, routes Prosperity Expo). Nama model `Events` (jamak), `QnA` → tabel `qn_a_s`, `ReviewScrapper` (typo). |
+| Dead code | `PlacesController` (tanpa route), `App\Exceptions\Handler` (tidak terpasang di Laravel 11), `TestimonialUser` (auth model legacy), `Product::reduceStock()`, `BusinessScrappingResource/Pages/*` (resource class-nya sudah tidak ada), `resources/views/testing.html`, `QrLinkDownloadController::generateAndSave` (tanpa route), role `courier`/`admin`/`hybrid`, paket `barryvdh/laravel-snappy` (path wkhtmltopdf default Windows `D:\Tefa\...`), `laravel/sanctum` (hanya `/user`), `routes/api.php` mendefinisikan `/nearby-businesses` dua kali. |
+| Test | 0 test bermakna. Tidak ada CI. |
+| Queue | `QUEUE_CONNECTION=database`, tapi tidak ada job/worker. Email massal dikirim sinkron dalam request Filament (rawan timeout). 60 job tertinggal di tabel `jobs`. |
+| Frontend | Vite & Tailwind terpasang tapi tidak dipakai. Konfigurasi Vite sebelumnya menunjuk ke 6 file CSS yang sudah dihapus (sudah diperbaiki 4 Des 2026). |
+| README | Masih README default Laravel. |
