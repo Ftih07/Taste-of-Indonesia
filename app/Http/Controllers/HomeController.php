@@ -9,7 +9,6 @@ use App\Models\Gallery;
 use App\Models\News;
 use App\Models\QnA;
 use App\Models\Type;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
@@ -17,103 +16,65 @@ class HomeController extends Controller
     // Display the 'show' view
 
     // Display the home page with filtered businesses
-    public function home(Request $request)
+    public function home()
     {
-        $galleries = Gallery::all();
-        $qna = QnA::all();
-        $types = Type::all();
-
-        // Get type filter from request (default: 'all')
-        $typeFilter = $request->get('type', 'all');
-
-        // Ambil yang approved dulu (acak)
-        $approvedBusinesses = Business::with('testimonials', 'type')
-            ->when($typeFilter !== 'all', function ($query) use ($typeFilter) {
-                $query->whereHas('type', function ($q) use ($typeFilter) {
-                    $q->where('title', $typeFilter);
-                });
-            })
-            ->where('orders_status', 'approved')
+        $featured = Business::query()
+            ->with('type')
+            ->withAvg('testimonials', 'rating')
+            ->withCount('testimonials')
+            ->orderByRaw("CASE WHEN orders_status = 'approved' AND (supports_delivery = 1 OR supports_pickup = 1) THEN 0 ELSE 1 END")
             ->inRandomOrder()
             ->take(6)
             ->get();
 
-        // Kalau kurang dari 6, ambil sisanya dari yang lain (acak)
-        if ($approvedBusinesses->count() < 6) {
-            $remaining = 6 - $approvedBusinesses->count();
-
-            $otherBusinesses = Business::with('testimonials', 'type')
-                ->when($typeFilter !== 'all', function ($query) use ($typeFilter) {
-                    $query->whereHas('type', function ($q) use ($typeFilter) {
-                        $q->where('title', $typeFilter);
-                    });
-                })
-                ->where('orders_status', '!=', 'approved')
-                ->inRandomOrder()
-                ->take($remaining)
-                ->get();
-
-            // gabungkan hasilnya
-            $businesses = $approvedBusinesses->concat($otherBusinesses);
-        } else {
-            $businesses = $approvedBusinesses;
-        }
-
-        // Hitung rata-rata rating untuk masing-masing bisnis
-        foreach ($businesses as $business) {
-            $business->average_rating = $business->testimonials->avg('rating') ?? 0;
-        }
-
-        $events = Events::where('end_time', '>', Carbon::now('Australia/Melbourne'))->get();
-        $news = News::where('status', 'published')->latest()->take(6)->get();
-
-        return view('home', compact('galleries', 'qna', 'businesses', 'types', 'typeFilter', 'events', 'news'));
+        return view('home', [
+            'featured' => $featured,
+            'events' => Events::where('end_time', '>', now())->orderBy('start_time')->take(3)->get(),
+            'news' => News::where('status', 'published')->latest('date_published')->take(3)->get(),
+            'galleries' => Gallery::latest()->take(8)->get(),
+            'faqs' => QnA::all(),
+            'counts' => [
+                'places' => Business::count(),
+                'orderable' => Business::takingOnlineOrders()->count(),
+                'cities' => Business::whereNotNull('city')->where('city', '!=', '')->distinct()->count('city'),
+            ],
+        ]);
     }
 
     // Get nearby businesses based on latitude and longitude
+    /**
+     * Businesses within a radius of a point, nearest first (JSON for the home page).
+     */
     public function getNearbyBusinesses(Request $request)
     {
-        $latitude = $request->query('lat');
-        $longitude = $request->query('lng');
-        $radius = $request->query('radius', 10); // default 10 km
+        $validated = $request->validate([
+            'lat' => 'required|numeric|between:-90,90',
+            'lng' => 'required|numeric|between:-180,180',
+            'radius' => 'nullable|integer|min:1|max:100',
+        ]);
 
-        $query = Business::with(['type', 'testimonials', 'galleries']);
+        $businesses = Business::query()
+            ->with('type')
+            ->withAvg('testimonials', 'rating')
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->selectRaw('businesses.*, (6371 * acos(least(1, cos(radians(?)) * cos(radians(latitude))
+                * cos(radians(longitude) - radians(?)) + sin(radians(?)) * sin(radians(latitude))))) AS distance_km',
+                [$validated['lat'], $validated['lng'], $validated['lat']])
+            ->having('distance_km', '<=', $validated['radius'] ?? 25)
+            ->orderBy('distance_km')
+            ->take(12)
+            ->get();
 
-        // Jika ada lat/lng, filter berdasarkan jarak
-        if ($latitude && $longitude) {
-            $query->selectRaw('
-            *, (6371 * acos(
-                cos(radians(?)) * cos(radians(latitude)) 
-                * cos(radians(longitude) - radians(?)) 
-                + sin(radians(?)) * sin(radians(latitude))
-            )) AS distance', [$latitude, $longitude, $latitude])
-                ->having('distance', '<', $radius) // radius dalam KM
-                ->orderBy('distance');
-        }
-
-        // Kalau tidak ada lat/lng → ambil semua bisnis (tanpa filter jarak)
-        $businesses = $query->get()->map(function ($business) {
-            return [
-                'id' => $business->id,
-                'name' => $business->name,
-                'slug' => $business->slug,
-                'latitude' => $business->latitude,
-                'longitude' => $business->longitude,
-                'type' => [
-                    'id' => optional($business->type)->id,
-                    'title' => optional($business->type)->title ?? 'N/A',
-                ],
-                'average_rating' => round($business->testimonials->avg('rating') ?? 0, 1),
-                'total_responses' => $business->testimonials->count(),
-                'orders_status' => $business->orders_status, // << tambahkan ini
-                'galleries' => $business->galleries->map(fn ($gallery) => [
-                    'title' => $gallery->title,
-                    'image' => asset('storage/'.$gallery->image),
-                ]),
-            ];
-        });
-
-        return response()->json($businesses);
+        return response()->json($businesses->map(fn (Business $business) => [
+            'name' => $business->name,
+            'url' => route('business.show', $business->slug),
+            'type' => $business->type?->title,
+            'city' => $business->city,
+            'distance_km' => round((float) $business->getAttribute('distance_km'), 1),
+            'rating' => $business->getAttribute('testimonials_avg_rating') ? round((float) $business->getAttribute('testimonials_avg_rating'), 1) : null,
+            'takes_online_orders' => $business->takes_online_orders,
+        ]));
     }
 
     // Display businesses filtered by category, type, keyword, country, and city
