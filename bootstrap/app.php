@@ -24,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'login.throttle' => LoginThrottle::class,
         ]);
 
+        $middleware->validateCsrfTokens(except: ['stripe/webhook']);
+
         // There is no route named "login"; send guests to the customer login page.
         $middleware->redirectGuestsTo(fn () => route('testimonial.login'));
         $middleware->redirectUsersTo(fn () => route('home'));

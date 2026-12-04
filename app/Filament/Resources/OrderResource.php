@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources;
 
+use App\Actions\Orders\ApproveOrder;
+use App\Actions\Orders\RejectOrder;
 use App\Filament\Resources\OrderResource\Pages;
 use App\Helpers\NotificationHelper;
 use App\Models\Order;
@@ -27,8 +29,6 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
-use Stripe\PaymentIntent;
-use Stripe\Stripe;
 
 class OrderResource extends Resource
 {
@@ -581,27 +581,7 @@ class OrderResource extends Resource
                     ->requiresConfirmation()
                     ->action(function (Order $record) {
                         try {
-                            // ✅ 1. Cek stok dulu
-                            foreach ($record->items as $item) {
-                                $product = $item->product;
-                                if ($product->stock < $item->quantity) {
-                                    throw new \Exception("Produk {$product->name} stoknya tinggal {$product->stock}, tidak cukup untuk pesanan.");
-                                }
-                            }
-
-                            // ✅ 2. Kalau stok cukup → baru capture Stripe
-                            Stripe::setApiKey(config('services.stripe.secret'));
-                            $paymentIntent = PaymentIntent::retrieve($record->payment->transaction_id);
-                            $paymentIntent->capture();
-
-                            // ✅ 3. Kurangi stok
-                            foreach ($record->items as $item) {
-                                $item->product->decrement('stock', $item->quantity);
-                            }
-
-                            // ✅ 4. Update status
-                            $record->payment->update(['status' => 'paid']);
-                            $record->update(['delivery_status' => 'confirmed']);
+                            app(ApproveOrder::class)->handle($record);
 
                             // === Trigger Chat ===
                             $businessId = $record->business_id;
@@ -648,12 +628,7 @@ class OrderResource extends Resource
                     ->requiresConfirmation()
                     ->action(function (Order $record) {
                         try {
-                            Stripe::setApiKey(config('services.stripe.secret'));
-                            $paymentIntent = PaymentIntent::retrieve($record->payment->transaction_id);
-                            $paymentIntent->cancel();
-
-                            $record->payment->update(['status' => 'failed']);
-                            $record->update(['delivery_status' => 'canceled']);
+                            app(RejectOrder::class)->handle($record);
 
                             NotificationHelper::send(
                                 $record->user_id,

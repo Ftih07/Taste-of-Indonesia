@@ -12,7 +12,7 @@ use Illuminate\View\View;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
- // Import the Storage facade for file operations
+// Import the Storage facade for file operations
 
 // This class handles all the logic related to participant registration for the Prosperity Expo.
 // It manages showing the registration form, processing submissions, generating QR codes and PDFs,

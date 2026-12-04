@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage; // Imports the Business Eloquent model.
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
- // Imports the Storage facade for file system operations.
+// Imports the Storage facade for file system operations.
 
 /**
  * Class ImportTestimonialSeeder

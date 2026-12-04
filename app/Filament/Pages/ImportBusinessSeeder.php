@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
- // Imports the Type Eloquent model.
+// Imports the Type Eloquent model.
 
 /**
  * Class ImportBusinessSeeder

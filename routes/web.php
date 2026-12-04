@@ -25,6 +25,7 @@ use App\Http\Controllers\Partner\OrderController as PartnerOrderController;
 use App\Http\Controllers\ProductDashboardController;
 use App\Http\Controllers\ProsperityExpoRegistrationController;
 use App\Http\Controllers\QrLinkDownloadController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\TestimonialAuthController;
 use Illuminate\Support\Facades\Route;
 use Maatwebsite\Excel\Facades\Excel;
@@ -53,6 +54,9 @@ Route::prefix('prosperity-expo')->name('prosperity-expo.')->group(function () {
     Route::get('/thank-you/{qr_code}', [ProsperityExpoRegistrationController::class, 'thankYou'])->name('thankyou');
     Route::get('/download/{qr_code}', [ProsperityExpoRegistrationController::class, 'downloadPdf'])->name('download');
 });
+
+// Stripe webhook (signature-verified, CSRF exempt in bootstrap/app.php).
+Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
 
 /*
 |--------------------------------------------------------------------------

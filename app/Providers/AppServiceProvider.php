@@ -4,7 +4,10 @@ namespace App\Providers;
 
 use App\Models\Business;
 use App\Observers\BusinessObserver;
+use App\Services\Payments\PaymentGateway;
+use App\Services\Payments\StripePaymentGateway;
 use Illuminate\Support\ServiceProvider;
+use Stripe\StripeClient;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -13,7 +16,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(PaymentGateway::class, fn () => new StripePaymentGateway(
+            new StripeClient(['api_key' => config('services.stripe.secret') ?: null]),
+            config('services.stripe.webhook_secret'),
+        ));
     }
 
     /**

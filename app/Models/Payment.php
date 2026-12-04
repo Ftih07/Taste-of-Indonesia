@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property 'incomplete'|'pending'|'paid'|'failed'|null $status
+ * @property string|null $transaction_id
+ */
 class Payment extends Model
 {
     use HasFactory;

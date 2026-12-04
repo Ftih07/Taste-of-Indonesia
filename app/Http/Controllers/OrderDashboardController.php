@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Orders\ApproveOrder;
+use App\Actions\Orders\OrderStateException;
+use App\Actions\Orders\RejectOrder;
 use App\Helpers\NotificationHelper;
 use App\Models\Chat;
 use App\Models\Order;
@@ -11,8 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Stripe\PaymentIntent;
-use Stripe\Stripe;
 
 class OrderDashboardController extends Controller
 {
@@ -180,102 +181,63 @@ class OrderDashboardController extends Controller
             ->with('success', 'Order status updated successfully.');
     }
 
-    public function approve(Order $order)
+    public function approve(Order $order, ApproveOrder $approveOrder)
     {
         $this->authorize('manage', $order);
-
-        if ($order->payment->status === 'pending' && $order->delivery_status === 'waiting') {
-            try {
-                // ✅ 1. Cek stok dulu
-                foreach ($order->items as $item) {
-                    $product = $item->product;
-                    if ($product->stock < $item->quantity) {
-                        throw ValidationException::withMessages([
-                            'stock' => "Product {$product->name} has only {$product->stock} stock left, which is not enough for the order.",
-                        ]);
-                    }
-                }
-
-                // ✅ 2. Capture Stripe (kalau stok cukup)
-                Stripe::setApiKey(config('services.stripe.secret'));
-                $paymentIntent = PaymentIntent::retrieve($order->payment->transaction_id);
-                $paymentIntent->capture();
-
-                // ✅ 3. Kurangi stok
-                foreach ($order->items as $item) {
-                    $item->product->decrement('stock', $item->quantity);
-                }
-
-                // ✅ 4. Update status
-                $order->payment->update(['status' => 'paid']);
-                $order->update(['delivery_status' => 'confirmed']);
-
-                // === Trigger Chat & Pesan ===
-                $sellerId = $order->business->user_id;
-                $customerId = $order->user_id;
-                $businessId = $order->business_id;
-
-                $chat = ChatService::getOrCreateChat($customerId, $sellerId, $businessId);
-                ChatService::sendMessage(
-                    $chat->id,
-                    $sellerId,
-                    "Hi there! Thanks for your order. It's confirmed and we're working on it now.",
-                    'system'
-                );
-
-                NotificationHelper::send(
-                    $customerId,
-                    'All Good!',
-                    "Your order #{$order->order_number} is locked in and we're getting it sorted now.",
-                    route('orders.index', $order->id)
-                );
-
-                return back()->with('success', 'Order received successfully and payment confirmed.');
-            } catch (\Exception $e) {
-                return back()->withErrors(['stripe' => 'Failed to confirm payment: '.$e->getMessage()]);
-            }
-        }
-
-        return back()->withErrors(['order' => 'The order is not valid for approval.']);
-    }
-
-    public function reject(Order $order)
-    {
-        $this->authorize('manage', $order);
-
-        if ($order->payment->status !== 'pending') {
-            return back()->withErrors(['order' => 'The order is not valid for rejection.']);
-        }
 
         try {
-            // Stripe cancel
-            Stripe::setApiKey(config('services.stripe.secret'));
-            $paymentIntent = PaymentIntent::retrieve($order->payment->transaction_id);
-            $paymentIntent->cancel();
+            $approveOrder->handle($order);
+        } catch (OrderStateException $e) {
+            return back()->withErrors(['order' => $e->getMessage()]);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
 
-            // Update database
-            $order->payment->update(['status' => 'failed']);
-            $order->update(['delivery_status' => 'canceled']);
-
-            try {
-                \Log::info('DEBUG: About to send a notification to user_id='.$order->user_id);
-                NotificationHelper::send(
-                    $order->user_id,
-                    'Order Cancelled',
-                    "Heads up - order #{$order->order_number} didn't go through. If you've paid, we'll refund you soon.",
-                    route('orders.index')
-                );
-                \Log::info('DEBUG: NotificationHelper::send sukses');
-            } catch (\Throwable $e) {
-                \Log::error('DEBUG: NotificationHelper::send ERROR: '.$e->getMessage());
-            }
-
-            // Balik dengan pesan sukses
-            return back()->with('success', 'Payment canceled successfully!');
-        } catch (\Exception $e) {
-            // Kalau error
-            return back()->withErrors(['stripe' => 'Failed to cancel payment: '.$e->getMessage()]);
+            return back()->withErrors(['stripe' => 'Failed to capture the payment. Please try again.']);
         }
+
+        $sellerId = $order->business->user_id;
+        $chat = ChatService::getOrCreateChat($order->user_id, $sellerId, $order->business_id);
+        ChatService::sendMessage(
+            $chat->id,
+            $sellerId,
+            "Hi there! Thanks for your order. It's confirmed and we're working on it now.",
+            'system'
+        );
+
+        NotificationHelper::send(
+            $order->user_id,
+            'All Good!',
+            "Your order #{$order->order_number} is locked in and we're getting it sorted now.",
+            route('orders.index')
+        );
+
+        return back()->with('success', 'Order received successfully and payment confirmed.');
+    }
+
+    public function reject(Order $order, RejectOrder $rejectOrder)
+    {
+        $this->authorize('manage', $order);
+
+        try {
+            $rejectOrder->handle($order);
+        } catch (OrderStateException $e) {
+            return back()->withErrors(['order' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['stripe' => 'Failed to cancel the payment. Please try again.']);
+        }
+
+        NotificationHelper::send(
+            $order->user_id,
+            'Order Cancelled',
+            "Heads up - order #{$order->order_number} didn't go through. The hold on your card has been released.",
+            route('orders.index')
+        );
+
+        return back()->with('success', 'Payment canceled successfully!');
     }
 
     public function shipping()

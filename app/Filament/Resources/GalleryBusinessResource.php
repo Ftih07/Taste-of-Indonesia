@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Storage; // Laravel's file storage facade
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use ZipArchive;
 
- // For efficient downloading of large files
+// For efficient downloading of large files
 
 // This class defines the Filament resource for managing 'GalleryBusiness' records.
 // It controls the forms for creating/editing, and the table for listing business gallery images.

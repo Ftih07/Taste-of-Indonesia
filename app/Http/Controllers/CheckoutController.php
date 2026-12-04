@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Activity;
+use App\Actions\Orders\ConfirmOrderPayment;
 use App\Models\Business;
 use App\Models\Cart;
 use App\Models\Order;
@@ -10,14 +10,11 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\ProductOption;
 use App\Services\Cart\CartPricingService;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\Payments\PaymentGateway;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Stripe\PaymentIntent;
-use Stripe\Stripe;
 
 class CheckoutController extends Controller
 {
@@ -342,31 +339,22 @@ class CheckoutController extends Controller
         $grossAmount = round($grossAmount, 2); // bulatkan 2 decimal
         // ===================================
 
-        // Set API key Stripe
-        Stripe::setApiKey(config('services.stripe.secret'));
-
-        // Buat PaymentIntent dengan manual capture
-        $paymentIntent = PaymentIntent::create([
-            'amount' => intval($grossAmount * 100), // pakai grossAmount di sini
-            'currency' => 'aud',
-            'capture_method' => 'manual', // tahan dana
-            'automatic_payment_methods' => [
-                'enabled' => true,
-            ],
-            'metadata' => [
+        // Authorise the card now; the seller captures it when accepting the order.
+        $authorization = app(PaymentGateway::class)->authorize(
+            (int) round($grossAmount * 100),
+            (string) config('services.stripe.currency'),
+            [
                 'user_id' => Auth::id(),
                 'business_id' => $request->business_id,
-                'shipping_address' => $shipping_address,
-                'delivery_note' => $request->delivery_note,
                 'delivery_option' => $request->delivery_option,
             ],
-        ]);
+        );
 
         // Simpan Payment dan Order dengan status pending
         $payment = Payment::create([
             'payment_method' => 'stripe',
             'status' => 'incomplete',
-            'transaction_id' => $paymentIntent->id,
+            'transaction_id' => $authorization->id,
         ]);
 
         $order = Order::create([
@@ -418,84 +406,38 @@ class CheckoutController extends Controller
 
         // Kirim client_secret ke view untuk frontend Stripe.js
         return view('checkout-payment', [
-            'clientSecret' => $paymentIntent->client_secret,
+            'clientSecret' => $authorization->clientSecret,
             'order' => $order,
             'maxDistances' => [],
         ]);
     }
 
-    public function success(Order $order)
+    public function success(Order $order, ConfirmOrderPayment $confirmPayment)
     {
-        // Pastikan hanya owner order yg bisa lihat
-        if ($order->user_id !== Auth::id()) {
-            abort(403);
+        abort_unless($order->user_id === Auth::id(), 403);
+
+        // Verifies the authorisation with Stripe; only the first call has side effects.
+        if (! $confirmPayment->handle($order)) {
+            return redirect()->route('orders.index')
+                ->with('error', "We couldn't confirm the payment for order #{$order->order_number}. You have not been charged.");
         }
 
-        // --- Update status payment ke pending ---
-        if ($order->payment) {
-            $order->payment->update(['status' => 'pending']);
-        }
+        $order->load('items.product');
 
-        // Decode options dan ambil nama dari ProductOption
         foreach ($order->items as $item) {
-            if (is_string($item->options)) {
-                $options = json_decode($item->options, true);
-            } else {
-                $options = $item->options ?? [];
-            }
+            $item->options_for_view = collect($item->options ?? [])->map(function (array $group) {
+                $group['items'] = collect($group['selected'] ?? [])
+                    ->map(fn (array $selected) => [
+                        'name' => $selected['name'] ?? ProductOption::find($selected['id'] ?? null)?->name,
+                        'price' => $selected['price'] ?? 0,
+                    ])
+                    ->filter(fn (array $option) => $option['name'] !== null)
+                    ->values()
+                    ->all();
 
-            $processedOptions = [];
-
-            foreach ($options as $group) {
-                $groupItems = [];
-
-                if (! empty($group['selected']) && is_array($group['selected'])) {
-                    foreach ($group['selected'] as $selected) {
-                        $option = ProductOption::find($selected['id']);
-                        if ($option) {
-                            $groupItems[] = [
-                                'name' => $option->name,
-                                'price' => $selected['price'] ?? $option->price,
-                            ];
-                        }
-                    }
-                }
-
-                $group['items'] = $groupItems;
-                $processedOptions[] = $group;
-            }
-
-            // Simpan ke property baru untuk view
-            $item->options_for_view = $processedOptions;
+                return $group;
+            })->all();
         }
-
-        // ✅ Tambahin Activity buat seller
-        Activity::create([
-            'business_id' => $order->business_id,
-            'type' => 'order',
-            'title' => 'New Order Received',
-            'description' => "Order #{$order->order_number} received with ".$order->items->count().' item(s).',
-        ]);
-
-        // ✅ Hapus cart setelah payment sukses
-        $cart = Cart::where('user_id', Auth::id())->first();
-        if ($cart) {
-            $cart->items()->delete();
-            $cart->delete();
-        }
-
-        // ✅ Generate PDF invoice
-        $pdf = Pdf::loadView('orders.invoice', compact('order'));
-        $filename = "Invoice-{$order->order_number}.pdf";
-        $path = "invoices/{$filename}";
-
-        // simpan ke storage/app/public/invoices
-        Storage::disk('public')->put($path, $pdf->output());
-
-        // update path ke DB
-        $order->update([
-            'invoice_path' => $path,
-        ]);
 
         return view('order-success', compact('order'));
     }
