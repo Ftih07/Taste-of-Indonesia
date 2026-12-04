@@ -72,8 +72,10 @@ Kartu test: sukses `4242 4242 4242 4242`, butuh 3DS `4000 0025 0000 3155`, ditol
 - [ ] Toko virtual + pickup: hanya lokasi pickup milik toko itu yang diterima.
 - [ ] Bayar dengan 4242 → halaman sukses, order muncul di dashboard seller dengan payment `pending`, invoice PDF terbuat. Cart toko itu kosong, cart toko lain tetap ada.
 - [ ] Refresh halaman sukses beberapa kali → tidak ada aktivitas/invoice dobel.
-- [ ] `/orders`: angka Pending/Processing/On Delivery/Delivered menghitung semua order (bukan hanya halaman aktif); filter *Payment Status* bekerja; order delivered → *Give Review* membuka modal, setelah kirim jadi *Already Reviewed*.
-- [ ] Tracking order pickup hanya punya langkah Order Placed → Confirmed → Picked Up; tombol *Call the Store* muncul bila toko mengisi kontak telepon/WhatsApp.
+- [ ] `/orders`: angka *Waiting for store / Being prepared / On the way / Delivered* menghitung semua order (bukan hanya halaman aktif) dan bisa diklik sebagai filter; filter *Payment* bekerja; order delivered → *Write a review* membuka modal bintang, setelah kirim jadi *Reviewed*.
+- [ ] Tracking order pickup hanya punya langkah Order placed → Accepted → Picked up; tombol *Call the store* muncul bila toko mengisi kontak telepon/WhatsApp.
+- [ ] `/notifications`: klik notifikasi → tandai terbaca dan buka tautannya di situs ini; *Mark all as read*; hapus.
+- [ ] Chat (`/chat/customer`, seller `/chat/seller`): percakapan dengan toko berjudul nama toko; kirim teks dan foto; pesan kosong ditolak; centang dua saat sudah dibaca; di HP daftar dan percakapan bergantian dengan tombol kembali.
 - [ ] Buka `/order/success/{id}` dari order yang **belum dibayar** → diarahkan ke "My Orders" dengan pesan pembayaran belum terkonfirmasi.
 - [ ] Terminal `stripe listen` menampilkan `payment_intent.amount_capturable_updated` → `[204]`.
 - [ ] Kartu ditolak → order tetap `incomplete`, tidak muncul di dashboard seller.

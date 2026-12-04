@@ -246,4 +246,7 @@ Hasil: **134 test / 454 assertion**, baseline Larastan 104.
 | `perf`, `chore(frontend)` | Gambar WebP; 81 aset lama dihapus. |
 | `feat(frontend): port checkout…`, `…payment page`, `…order success`, `…My Orders and order tracking` | Alur pembelian di layout baru dengan desain lama. Ditemukan & diperbaiki: Grand Total di checkout tidak memuat delivery fee, service fee dan biaya kartu (pelanggan ditagih lebih dari yang tertulis); halaman sukses menjanjikan email konfirmasi yang tidak pernah dikirim dan bilang "on its way" padahal kartu baru diotorisasi; statistik My Orders hanya menghitung halaman aktif; filter pembayaran memakai nilai yang tidak pernah cocok; order pickup menampilkan langkah kurir; tombol *Call Support* tidak melakukan apa-apa; error Stripe Payment Element tidak ditampilkan. |
 
-Hasil: **182 test / 625 assertion**, baseline Larastan 72.
+| `feat(frontend): rebuild notifications and chat…` | Ditemukan & diperbaiki: `ChatBox::$chatId` (properti publik Livewire) bisa diubah dari browser sehingga user bisa membaca/mengirim pesan di percakapan orang lain; pesan kosong tersimpan sebagai tipe `system` (terlihat seperti update resmi); URL notifikasi absolut dengan host lama (`127.0.0.1:8000`). |
+| `style(frontend): restyle checkout…` | Halaman alur pembelian disamakan dengan design system (sebelumnya porting tampilan lama). |
+
+Hasil: **189 test / 651 assertion**, baseline Larastan 69.

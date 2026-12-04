@@ -66,8 +66,9 @@ Keputusan alur dari pemilik project (lihat KNOWN-ISSUES §6, Fase 4):
 - [x] Design system Tailwind via Vite (token warna/font dari desain lama, font self-hosted, Font Awesome dari npm), layout publik, navbar tunggal + `NavbarComposer`, footer, flash, komponen kartu/form.
 - [x] Halaman baru: home, direktori (filter server + pagination), toko, login/register/profil, berita (index/detail), event.
 - [x] Gambar hero/about → WebP (1,7 MB → 120 KB); 81 aset lama tak terpakai dihapus (9,8 MB).
-- [x] Checkout, halaman pembayaran Stripe, order sukses, My Orders + tracking → layout publik (desain lama dipertahankan). Grand Total di checkout = jumlah yang diotorisasi Stripe.
-- [ ] **Belum:** notifikasi, chat, daftar/klaim bisnis, Prosperity Expo → pindah ke layout publik.
+- [x] Checkout, halaman pembayaran Stripe, order sukses, My Orders + tracking → layout publik dengan design system (Grand Total di checkout = jumlah yang diotorisasi Stripe).
+- [x] Notifikasi dan chat → layout publik (chat Livewire dikunci, lihat KNOWN-ISSUES).
+- [ ] **Belum:** daftar/klaim bisnis, Prosperity Expo → pindah ke layout publik.
 - [ ] **Belum:** dashboard seller & portal partner masih Bootstrap (konsisten di dalam areanya); restyle ke design system.
 - [ ] **Belum:** cast enum di model (setelah semua view yang membandingkan string status ditulis ulang).
 - [ ] SEO dasar: sitemap.xml; `robots.txt` masih kosong.
