@@ -100,3 +100,30 @@
         @apply text-xs font-semibold uppercase tracking-[0.18em] text-brand-600;
     }
 }
+
+/* Order success: green check that pops in (from the original success page). */
+@layer components {
+    .success-check {
+        @apply grid h-20 w-20 place-items-center rounded-full border-4 border-[#4caf50] text-4xl text-[#4caf50];
+        animation: success-pop 0.6s ease-out both;
+    }
+
+    .success-check i {
+        animation: success-tick 0.4s 0.4s ease-out both;
+    }
+}
+
+@keyframes success-pop {
+    from { transform: scale(0.4); opacity: 0; }
+    70% { transform: scale(1.1); opacity: 1; }
+    to { transform: scale(1); }
+}
+
+@keyframes success-tick {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .success-check, .success-check i { animation: none; }
+}

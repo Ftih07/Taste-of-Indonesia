@@ -109,7 +109,7 @@ class CheckoutController extends Controller
                 ->with('error', "We couldn't confirm the payment for order #{$order->order_number}. You have not been charged.");
         }
 
-        $order->load('items.product');
+        $order->load('items.product', 'business');
 
         return view('order-success', compact('order'));
     }

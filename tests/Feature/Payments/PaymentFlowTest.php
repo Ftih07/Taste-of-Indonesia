@@ -86,7 +86,11 @@ class PaymentFlowTest extends TestCase
         $otherBusinessCart = Cart::factory()->create(['user_id' => $customer->id]);
 
         $this->actingAs($customer)->get(route('order.success', $order))->assertOk();
-        $this->actingAs($customer)->get(route('order.success', $order))->assertOk();
+        $this->actingAs($customer)->get(route('order.success', $order))
+            ->assertOk()
+            ->assertSee('Order Confirmed!')
+            ->assertSee($order->order_number)
+            ->assertSee('Download Invoice');
 
         $this->assertSame('pending', $order->payment->fresh()->status);
         $this->assertSame(1, Activity::count());
