@@ -75,6 +75,9 @@ Kartu test: sukses `4242 4242 4242 4242`, butuh 3DS `4000 0025 0000 3155`, ditol
 - [ ] `/orders`: angka *Waiting for store / Being prepared / On the way / Delivered* menghitung semua order (bukan hanya halaman aktif) dan bisa diklik sebagai filter; filter *Payment* bekerja; order delivered → *Write a review* membuka modal bintang, setelah kirim jadi *Reviewed*.
 - [ ] Tracking order pickup hanya punya langkah Order placed → Accepted → Picked up; tombol *Call the store* muncul bila toko mengisi kontak telepon/WhatsApp.
 - [ ] `/notifications`: klik notifikasi → tandai terbaca dan buka tautannya di situs ini; *Mark all as read*; hapus.
+- [ ] `/register-business` (customer tanpa bisnis): kirim form → kartu "We're reviewing your request"; `/claim-business` ikut menampilkan status itu. Seller terverifikasi diarahkan ke dashboard.
+- [ ] `/claim-business`: cari nama/alamat, pilih listing tanpa pemilik → *Send claim request*; tolak di admin lalu klaim lagi → kembali `pending`.
+- [ ] `/prosperity-expo`: pilih tipe peserta, kirim → halaman tiket dengan QR; *Download PDF ticket* dan *Print* (hanya tiket yang tercetak). Isian tetap ada bila validasi gagal.
 - [ ] Chat (`/chat/customer`, seller `/chat/seller`): percakapan dengan toko berjudul nama toko; kirim teks dan foto; pesan kosong ditolak; centang dua saat sudah dibaca; di HP daftar dan percakapan bergantian dengan tombol kembali.
 - [ ] Buka `/order/success/{id}` dari order yang **belum dibayar** → diarahkan ke "My Orders" dengan pesan pembayaran belum terkonfirmasi.
 - [ ] Terminal `stripe listen` menampilkan `payment_intent.amount_capturable_updated` → `[204]`.

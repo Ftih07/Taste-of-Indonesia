@@ -248,5 +248,6 @@ Hasil: **134 test / 454 assertion**, baseline Larastan 104.
 
 | `feat(frontend): rebuild notifications and chat…` | Ditemukan & diperbaiki: `ChatBox::$chatId` (properti publik Livewire) bisa diubah dari browser sehingga user bisa membaca/mengirim pesan di percakapan orang lain; pesan kosong tersimpan sebagai tipe `system` (terlihat seperti update resmi); URL notifikasi absolut dengan host lama (`127.0.0.1:8000`). |
 | `style(frontend): restyle checkout…` | Halaman alur pembelian disamakan dengan design system (sebelumnya porting tampilan lama). |
+| `feat(frontend): rebuild business register/claim and Prosperity Expo…` | Ditemukan & diperbaiki: pencarian di halaman klaim menyusun HTML dari nama bisnis dengan `innerHTML` (**XSS** lewat nama listing); user bisa mendaftarkan beberapa bisnis atau mengirim klaim berulang; klaim yang pernah ditolak tidak bisa diajukan lagi (status tetap `rejected`); notifikasi pendaftaran menautkan ke dashboard seller (403 bagi user yang belum disetujui); `participant_type` Expo tidak divalidasi (harga bisa diisi bebas), tanpa batas panjang dan tanpa rate limit; form Expo kehilangan isian saat validasi gagal; tiket menampilkan tanggal hari ini, bukan tanggal registrasi. CI memasang `imagick` (QR PNG). |
 
-Hasil: **189 test / 651 assertion**, baseline Larastan 69.
+Hasil: **196 test / 692 assertion**, baseline Larastan 69.
