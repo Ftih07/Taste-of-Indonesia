@@ -1,469 +1,171 @@
-@extends('layouts.app')
+@php
+    $rows = [
+        ['fa-calculator', 'Subtotal', $order->subtotal],
+        ['fa-truck-fast', 'Shipping Cost', $order->shipping_cost],
+        ['fa-motorcycle', 'Delivery Fee', $order->delivery_fee],
+        ['fa-bell-concierge', 'Service Fee', $order->order_fee],
+        ['fa-credit-card', 'Card processing fee', $order->gross_price - $order->total_price],
+    ];
+@endphp
 
-@section('content')
-<div class="min-h-screen" style="background: linear-gradient(135deg, #FFF5E6 0%, #FFF8F0 100%);">
-    <div class="container-fluid py-5">
-        <!-- Header Section -->
-        <div class="text-center mb-5">
-            <div class="d-inline-block position-relative">
-                <h1 class="display-4 fw-bold text-dark mb-2" style="font-family: 'Playfair Display', serif;">Secure Payment</h1>
-                <div class="position-absolute top-100 start-50 translate-middle-x" style="width: 100px; height: 4px; background: linear-gradient(90deg, #FF6B35, #F7931E); border-radius: 2px;"></div>
-            </div>
-            <p class="text-muted mt-4">Complete your payment to enjoy authentic Indonesian cuisine</p>
-            <div class="d-flex justify-content-center align-items-center mt-3">
-                <i class="fas fa-shield-alt text-success me-2"></i>
-                <small class="text-muted">Secured by <strong>Stripe</strong> • SSL Encrypted</small>
-            </div>
-        </div>
+<x-layouts.public title="Secure Payment">
+    <div class="-mb-24 bg-gradient-to-br from-[#fff5e6] to-[#fff8f0] pb-24">
+        <div class="mx-auto max-w-5xl px-4 py-12">
+            <header class="text-center">
+                <h1 class="text-5xl font-bold">Secure Payment</h1>
+                <span class="mx-auto mt-4 block h-1 w-24 rounded-full bg-gradient-to-r from-[#ff6b35] to-[#f7931e]"></span>
+                <p class="mt-4 text-ink-soft">Complete your payment to enjoy authentic Indonesian cuisine</p>
+                <p class="mt-3 text-sm text-ink-muted"><i class="fa-solid fa-shield-halved text-emerald-600"></i> Secured by <strong>Stripe</strong> • SSL Encrypted</p>
+            </header>
 
-        <div class="row justify-content-center">
-            <div class="col-lg-10 col-xl-9">
-                <div class="row g-0 shadow-lg" style="border-radius: 20px; overflow: hidden; background: white;">
-                    <!-- Order Summary Section -->
-                    <div class="col-lg-5">
-                        <div class="h-100 p-4 p-lg-5" style="background: linear-gradient(135deg, #FFF8F5 0%, #FFF5E6 100%); border-right: 1px solid #FFE4D6;">
-                            <!-- Header -->
-                            <div class="d-flex align-items-center mb-4">
-                                <div class="rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px; background: linear-gradient(135deg, #FF6B35, #F7931E);">
-                                    <i class="fas fa-receipt text-white fs-5"></i>
-                                </div>
-                                <div>
-                                    <h4 class="mb-0 fw-bold text-dark">Order Summary</h4>
-                                    <small class="text-muted">Review your delicious order</small>
-                                </div>
-                            </div>
-
-                            <!-- Order Items -->
-                            <div class="mb-4">
-                                @foreach($order->items as $item)
-                                <div class="d-flex justify-content-between align-items-start mb-3 p-3 rounded-3" style="background: rgba(255, 235, 214, 0.3);">
-                                    <div class="flex-grow-1 me-3">
-                                        <div class="d-flex align-items-center mb-1">
-                                            <div class="rounded-circle bg-white d-flex align-items-center justify-content-center me-2" style="width: 30px; height: 30px;">
-                                                <span class="fw-bold small" style="color: #FF6B35;">{{ $item->quantity }}</span>
-                                            </div>
-                                            <h6 class="mb-0 fw-bold text-dark">{{ $item->product->name }}</h6>
-                                        </div>
-                                        <div class="ms-4">
-                                            <small class="text-muted">{{ $item->quantity }} × A${{ number_format($item->unit_price, 2) }}</small>
-                                        </div>
-                                    </div>
-                                    <div class="text-end">
-                                        <span class="fw-bold" style="color: #FF6B35;">A${{ number_format($item->total_price, 2) }}</span>
-                                    </div>
-                                </div>
-                                @endforeach
-                            </div>
-
-                            <!-- Price Breakdown -->
-                            <div class="border-top pt-3" style="border-color: #FFE4D6 !important;">
-                                <div class="d-flex justify-content-between align-items-center py-2">
-                                    <span class="text-muted">
-                                        <i class="fas fa-calculator me-2"></i>Subtotal
-                                    </span>
-                                    <span class="fw-semibold">A${{ number_format($order->items->sum('total_price'), 2) }}</span>
-                                </div>
-
-                                {{-- ✅ tampilkan shipping cost (dari kolom shipping_cost) --}}
-                                <div class="d-flex justify-content-between align-items-center py-2">
-                                    <span class="text-muted">
-                                        <i class="fas fa-shipping-fast me-2"></i>Shipping Cost
-                                    </span>
-                                    <span class="fw-semibold">
-                                        A${{ number_format($order->shipping_cost, 2) }}
-                                    </span>
-                                </div>
-
-                                <div class="d-flex justify-content-between align-items-center py-2">
-                                    <span class="text-muted">
-                                        <i class="fas fa-shipping-fast me-2"></i>Delivery Fee
-                                    </span>
-                                    <span class="fw-semibold">A${{ number_format($order->delivery_fee, 2) }}</span>
-                                </div>
-
-                                <div class="d-flex justify-content-between align-items-center py-2">
-                                    <span class="text-muted">
-                                        <i class="fas fa-concierge-bell me-2"></i>Service Fee
-                                    </span>
-                                    <span class="fw-semibold">A${{ number_format($order->order_fee, 2) }}</span>
-                                </div>
-
-                                <div class="d-flex justify-content-between align-items-center py-2 border-top mt-2 pt-3" style="border-color: #FFE4D6 !important;">
-                                    <span class="text-dark fw-semibold">
-                                        <i class="fas fa-file-invoice-dollar me-2"></i>Gross Value
-                                    </span>
-                                    <span class="fw-bold">A${{ number_format($order->total_price, 2) }}</span>
-                                </div>
-                            </div>
-
-                            <!-- Total Amount -->
-                            <div class="mt-4 p-4 text-white rounded-3" style="background: linear-gradient(135deg, #FF6B35, #F7931E);">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <h5 class="mb-0 fw-bold">
-                                        <i class="fas fa-credit-card me-2"></i>Total to Pay
-                                    </h5>
-                                    <h4 class="mb-0 fw-bold">A${{ number_format($order->gross_price, 2) }}</h4>
-                                </div>
-                            </div>
-
-                            <!-- Trust Indicators -->
-                            <div class="mt-4 text-center">
-                                <div class="d-flex justify-content-center align-items-center mb-2">
-                                    <i class="fas fa-lock me-2" style="color: #28a745;"></i>
-                                    <small class="text-muted">256-bit SSL Encryption</small>
-                                </div>
-                                <div class="d-flex justify-content-center align-items-center">
-                                    <i class="fab fa-cc-visa me-2" style="color: #1A1F71;"></i>
-                                    <i class="fab fa-cc-mastercard me-2" style="color: #EB001B;"></i>
-                                    <i class="fab fa-cc-amex me-2" style="color: #006FCF;"></i>
-                                    <i class="fab fa-apple-pay me-2" style="color: #000;"></i>
-                                    <i class="fab fa-google-pay" style="color: #4285F4;"></i>
-                                </div>
-                            </div>
+            <div class="mt-10 grid overflow-hidden rounded-[20px] bg-white shadow-xl lg:grid-cols-12">
+                {{-- Order summary --}}
+                <section class="border-b border-[#ffe4d6] bg-gradient-to-br from-[#fff8f5] to-[#fff5e6] p-6 lg:col-span-5 lg:border-b-0 lg:border-r lg:p-8">
+                    <div class="flex items-center gap-4">
+                        <span class="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-[#ff6b35] to-[#f7931e] text-white"><i class="fa-solid fa-receipt"></i></span>
+                        <div>
+                            <h2 class="font-sans text-lg font-bold">Order Summary</h2>
+                            <p class="text-sm text-ink-muted">Review your delicious order</p>
                         </div>
                     </div>
 
-                    <!-- Payment Section -->
-                    <div class="col-lg-7">
-                        <div class="h-100 p-4 p-lg-5">
-                            <!-- Payment Header -->
-                            <div class="d-flex align-items-center mb-4">
-                                <div class="rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px; background: linear-gradient(135deg, #28a745, #20c997);">
-                                    <i class="fas fa-credit-card text-white fs-5"></i>
+                    <ul class="mt-6 space-y-3">
+                        @foreach ($order->items as $item)
+                            <li class="flex items-start justify-between gap-3 rounded-xl bg-[#ffebd6]/30 p-3">
+                                <div class="min-w-0">
+                                    <p class="flex items-center gap-2 font-bold">
+                                        <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-sm text-brand-500">{{ $item->quantity }}</span>
+                                        {{ $item->product->name }}
+                                    </p>
+                                    <p class="ml-9 text-xs text-ink-muted">{{ $item->quantity }} × A${{ number_format($item->unit_price, 2) }}</p>
+                                    @foreach ($item->options_for_view as $group)
+                                        <p class="ml-9 text-xs text-ink-muted">{{ $group['group_name'] }}: {{ collect($group['items'])->pluck('name')->implode(', ') }}</p>
+                                    @endforeach
                                 </div>
-                                <div>
-                                    <h4 class="mb-0 fw-bold text-dark">Payment Details</h4>
-                                    <small class="text-muted">Enter your payment information securely</small>
-                                </div>
-                            </div>
+                                <span class="font-bold text-brand-500">A${{ number_format($item->total_price, 2) }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
 
-                            <!-- Security Notice -->
-                            <div class="alert border-0 mb-4" style="background: linear-gradient(135deg, #E8F5E8 0%, #D4EDDA 100%); border-radius: 12px;">
-                                <div class="d-flex align-items-center">
-                                    <i class="fas fa-shield-check me-3" style="color: #28a745; font-size: 1.2rem;"></i>
-                                    <div>
-                                        <h6 class="mb-1 fw-bold" style="color: #28a745;">Secure Payment</h6>
-                                        <small class="text-muted">Your payment information is encrypted and secure. We never store your card details.</small>
-                                    </div>
-                                </div>
+                    <dl class="mt-6 divide-y divide-[#ffe4d6] border-y border-[#ffe4d6] text-sm">
+                        @foreach ($rows as [$icon, $label, $amount])
+                            <div class="flex justify-between py-2">
+                                <dt class="text-ink-muted"><i class="fa-solid {{ $icon }} mr-2 w-4"></i>{{ $label }}</dt>
+                                <dd class="font-semibold">A${{ number_format($amount, 2) }}</dd>
                             </div>
+                        @endforeach
+                    </dl>
 
-                            <!-- Payment Errors Display -->
-                            <div id="payment-errors" class="alert alert-danger d-none mb-3" role="alert">
-                                <i class="fas fa-exclamation-circle me-2"></i>
-                                <span class="error-message"></span>
-                            </div>
+                    <div class="mt-4 flex items-center justify-between rounded-xl bg-gradient-to-br from-[#ff6b35] to-[#f7931e] px-4 py-3 text-white">
+                        <span class="font-bold"><i class="fa-solid fa-credit-card mr-2"></i>Total to Pay</span>
+                        <span class="text-xl font-bold">A${{ number_format($order->gross_price, 2) }}</span>
+                    </div>
 
-                            <!-- Stripe Payment Element -->
-                            <div class="mb-4">
-                                <label class="form-label fw-semibold text-dark mb-3">
-                                    <i class="fas fa-credit-card me-2" style="color: #28a745;"></i>
-                                    Payment Information
-                                </label>
-                                <div class="payment-element-container" style="border: 2px solid #E8F5E8; border-radius: 12px; padding: 20px; background: #FAFFFE; min-height: 200px;">
-                                    <div id="payment-element" style="min-height: 40px;"></div>
-                                </div>
-                            </div>
+                    <div class="mt-6 text-center text-sm text-ink-muted">
+                        <p><i class="fa-solid fa-lock mr-1 text-emerald-600"></i>256-bit SSL Encryption</p>
+                        <p class="mt-2 space-x-2 text-2xl" aria-label="Accepted cards and wallets">
+                            <i class="fa-brands fa-cc-visa text-[#1a1f71]"></i>
+                            <i class="fa-brands fa-cc-mastercard text-[#eb001b]"></i>
+                            <i class="fa-brands fa-cc-amex text-[#006fcf]"></i>
+                            <i class="fa-brands fa-apple-pay text-black"></i>
+                            <i class="fa-brands fa-google-pay text-[#4285f4]"></i>
+                        </p>
+                    </div>
+                </section>
 
-                            <!-- Payment Button -->
-                            <div class="d-grid mb-4">
-                                <button id="submit" class="btn btn-lg text-white fw-bold py-3 position-relative" style="background: linear-gradient(135deg, #28a745, #20c997); border: none; border-radius: 12px; box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3); min-height: 60px; overflow: hidden;">
-                                    <span class="btn-content d-flex align-items-center justify-content-center">
-                                        <i class="fas fa-lock me-2"></i>
-                                        Pay A${{ number_format($order->gross_price, 2) }}
-                                    </span>
-                                    <span class="loading-spinner d-none d-flex align-items-center justify-content-center">
-                                        <i class="fas fa-spinner fa-spin me-2"></i>
-                                        Processing Payment...
-                                    </span>
-                                </button>
-                            </div>
-
-                            <!-- Terms and Privacy -->
-                            <div class="text-center mb-4">
-                                <small class="text-muted">
-                                    By completing this purchase, you agree to our
-                                    <a href="#" class="text-decoration-none fw-semibold" style="color: #FF6B35;">Terms of Service</a>
-                                    and
-                                    <a href="#" class="text-decoration-none fw-semibold" style="color: #FF6B35;">Privacy Policy</a>.
-                                </small>
-                            </div>
-
-                            <!-- Powered by Stripe -->
-                            <div class="text-center mt-3">
-                                <div class="d-inline-flex align-items-center px-3 py-1 rounded-pill" style="background: #F8F9FA; border: 1px solid #E9ECEF;">
-                                    <small class="text-muted me-2">Powered by</small>
-                                    <img src="https://stripe.com/img/v3/home/twitter.png" alt="Stripe" style="height: 16px; width: auto;">
-                                </div>
-                            </div>
+                {{-- Payment --}}
+                <section class="p-6 lg:col-span-7 lg:p-10" x-data="stripePayment(@js([
+                    'key' => config('services.stripe.key'),
+                    'clientSecret' => $clientSecret,
+                    'returnUrl' => route('order.success', $order),
+                ]))">
+                    <div class="flex items-center gap-4">
+                        <span class="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-[#28a745] to-[#20c997] text-white"><i class="fa-solid fa-credit-card"></i></span>
+                        <div>
+                            <h2 class="font-sans text-lg font-bold">Payment Details</h2>
+                            <p class="text-sm text-ink-muted">Enter your payment information securely</p>
                         </div>
                     </div>
-                </div>
+
+                    <div class="mt-6 flex items-center gap-4 rounded-xl bg-gradient-to-br from-[#e8f5e8] to-[#d4edda] p-4">
+                        <i class="fa-solid fa-shield text-xl text-[#28a745]"></i>
+                        <div>
+                            <p class="font-bold text-[#28a745]">Secure Payment</p>
+                            <p class="text-sm text-ink-muted">Your payment information is encrypted and secure. We never store your card details.</p>
+                        </div>
+                    </div>
+
+                    <p x-show="error" x-cloak x-text="error" role="alert" class="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200"></p>
+
+                    <p class="mt-6 font-semibold"><i class="fa-solid fa-credit-card mr-2 text-[#28a745]"></i>Payment Information</p>
+                    <div class="mt-3 min-h-[200px] rounded-xl border-2 border-[#e8f5e8] bg-[#fafffe] p-5 transition focus-within:border-[#28a745]">
+                        <div x-ref="element"></div>
+                        <p x-show="!ready && !error" class="text-sm text-ink-muted">Loading the payment form…</p>
+                    </div>
+
+                    <button type="button" @click="pay" :disabled="!ready || paying"
+                            class="mt-6 flex min-h-[60px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-[#28a745] to-[#20c997] text-lg font-bold text-white shadow-[0_4px_15px_rgba(40,167,69,0.3)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60">
+                        <template x-if="!paying"><span><i class="fa-solid fa-lock mr-2"></i>Pay A${{ number_format($order->gross_price, 2) }}</span></template>
+                        <template x-if="paying"><span><i class="fa-solid fa-spinner fa-spin mr-2"></i>Processing Payment...</span></template>
+                    </button>
+
+                    <p class="mt-4 text-center text-xs text-ink-muted">Your card is authorised now and only charged once {{ $order->business->name }} accepts the order.</p>
+
+                    <p class="mt-4 text-center">
+                        <span class="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs text-ink-muted">
+                            Powered by <i class="fa-brands fa-stripe text-2xl text-[#635bff]" aria-label="Stripe"></i>
+                        </span>
+                    </p>
+                </section>
             </div>
         </div>
     </div>
-</div>
 
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&display=swap');
+    @push('scripts')
+        <script src="https://js.stripe.com/v3/"></script>
+        <script>
+            document.addEventListener('alpine:init', () => {
+                Alpine.data('stripePayment', ({ key, clientSecret, returnUrl }) => ({
+                    ready: false,
+                    paying: false,
+                    error: null,
 
-    /* Payment Button Styling */
-    #submit {
-        transition: all 0.3s ease;
-        min-height: 60px;
-    }
+                    init() {
+                        if (typeof Stripe === 'undefined' || !key) {
+                            this.error = 'Online payment is not available right now. Please try again later.';
+                            return;
+                        }
+                        this.stripe = Stripe(key);
+                        this.elements = this.stripe.elements({
+                            clientSecret,
+                            appearance: {
+                                theme: 'stripe',
+                                variables: {
+                                    colorPrimary: '#28a745', colorBackground: '#fafffe', colorText: '#30313d', colorDanger: '#dc3545',
+                                    fontFamily: 'Poppins, system-ui, sans-serif', borderRadius: '8px',
+                                },
+                            },
+                        });
+                        const element = this.elements.create('payment');
+                        element.on('ready', () => (this.ready = true));
+                        element.on('loaderror', (event) => (this.error = event.error?.message ?? 'The payment form could not be loaded. Please refresh the page.'));
+                        element.mount(this.$refs.element);
+                    },
 
-    #submit:hover:not(:disabled) {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4) !important;
-    }
-
-    #submit:disabled {
-        opacity: 0.7;
-        cursor: not-allowed;
-        transform: none;
-    }
-
-    /* Loading States */
-    .btn-content,
-    .loading-spinner {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        transition: opacity 0.3s ease;
-    }
-
-    /* Payment Element Container */
-    .payment-element-container {
-        transition: border-color 0.3s ease;
-    }
-
-    .payment-element-container:focus-within {
-        border-color: #28a745;
-        box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.1);
-    }
-
-    /* Stripe Element Styling */
-    #payment-element .StripeElement,
-    #payment-element .__PrivateStripeElement {
-        border: none !important;
-        background-color: transparent !important;
-        padding: 0 !important;
-        box-shadow: none !important;
-    }
-
-    #payment-element .Input,
-    #payment-element input {
-        border: 1px solid #E8F5E8 !important;
-        border-radius: 8px !important;
-        padding: 12px 16px !important;
-        background-color: #FAFFFE !important;
-        font-size: 16px !important;
-        transition: border-color 0.3s ease, box-shadow 0.3s ease !important;
-    }
-
-    #payment-element .Input:focus,
-    #payment-element input:focus {
-        border-color: #28a745 !important;
-        box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.25) !important;
-        outline: none !important;
-    }
-
-    #payment-element .Error {
-        color: #dc3545 !important;
-        font-size: 14px !important;
-        margin-top: 8px !important;
-    }
-
-    /* Error Display */
-    #payment-errors {
-        border-radius: 8px;
-    }
-
-    #payment-errors.d-none {
-        display: none !important;
-    }
-
-    /* Animation for payment button */
-    @keyframes pulse {
-        0% {
-            box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7);
-        }
-
-        70% {
-            box-shadow: 0 0 0 10px rgba(40, 167, 69, 0);
-        }
-
-        100% {
-            box-shadow: 0 0 0 0 rgba(40, 167, 69, 0);
-        }
-    }
-
-    #submit.processing {
-        animation: pulse 2s infinite;
-    }
-
-    /* Responsive adjustments */
-    @media (max-width: 991.98px) {
-
-        .col-lg-5,
-        .col-lg-7 {
-            border-right: none !important;
-        }
-
-        .col-lg-5 {
-            border-bottom: 1px solid #FFE4D6;
-        }
-    }
-
-    /* Loading spinner animation */
-    @keyframes spin {
-        0% {
-            transform: rotate(0deg);
-        }
-
-        100% {
-            transform: rotate(360deg);
-        }
-    }
-
-    .fa-spinner.fa-spin {
-        animation: spin 1s linear infinite;
-    }
-</style>
-
-<script src="https://js.stripe.com/v3/"></script>
-<script>
-    const stripe = Stripe("{{ config('services.stripe.key') }}");
-    const options = {
-        clientSecret: "{{ $clientSecret }}",
-        appearance: {
-            theme: 'stripe',
-            variables: {
-                colorPrimary: '#28a745',
-                colorBackground: '#FAFFFE',
-                colorText: '#30313d',
-                colorDanger: '#dc3545',
-                fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                spacingUnit: '4px',
-                borderRadius: '8px',
-                fontSizeBase: '16px',
-                colorBorder: '#E8F5E8',
-            },
-            rules: {
-                '.Input': {
-                    borderColor: '#E8F5E8',
-                    backgroundColor: '#FAFFFE',
-                    padding: '12px 16px',
-                    fontSize: '16px',
-                    borderRadius: '8px',
-                },
-                '.Input:focus': {
-                    borderColor: '#28a745',
-                    boxShadow: '0 0 0 2px rgba(40, 167, 69, 0.25)',
-                },
-                '.Input--invalid': {
-                    borderColor: '#dc3545',
-                },
-                '.Label': {
-                    fontSize: '14px',
-                    fontWeight: '500',
-                    color: '#495057',
-                    marginBottom: '8px',
-                }
-            }
-        }
-    };
-
-    const elements = stripe.elements(options);
-    const paymentElement = elements.create('payment');
-    paymentElement.mount('#payment-element');
-
-    const submitButton = document.getElementById('submit');
-    const btnContent = submitButton.querySelector('.btn-content');
-    const loadingSpinner = submitButton.querySelector('.loading-spinner');
-    const errorDisplay = document.getElementById('payment-errors');
-
-    // Function to show errors
-    function showError(message) {
-        errorDisplay.querySelector('.error-message').textContent = message;
-        errorDisplay.classList.remove('d-none');
-        errorDisplay.scrollIntoView({
-            behavior: 'smooth',
-            block: 'center'
-        });
-
-        // Auto-hide after 10 seconds
-        setTimeout(() => {
-            hideError();
-        }, 10000);
-    }
-
-    // Function to hide errors
-    function hideError() {
-        errorDisplay.classList.add('d-none');
-    }
-
-    submitButton.addEventListener('click', async (event) => {
-        event.preventDefault();
-
-        // Hide any previous errors
-        hideError();
-
-        // Disable button and show loading state
-        submitButton.disabled = true;
-        submitButton.classList.add('processing');
-        btnContent.style.opacity = '0';
-        loadingSpinner.classList.remove('d-none');
-        loadingSpinner.style.opacity = '1';
-
-        try {
-            const {
-                error
-            } = await stripe.confirmPayment({
-                elements,
-                confirmParams: {
-                    return_url: "{{ route('order.success', $order) }}",
-                },
+                    async pay() {
+                        this.error = null;
+                        this.paying = true;
+                        try {
+                            const { error } = await this.stripe.confirmPayment({ elements: this.elements, confirmParams: { return_url: returnUrl } });
+                            // confirmPayment only returns when it fails; on success Stripe redirects to the success page.
+                            if (error) this.error = error.message;
+                        } catch (e) {
+                            this.error = 'An unexpected error occurred. Please try again.';
+                        }
+                        this.paying = false;
+                    },
+                }));
             });
-
-            if (error) {
-                // Show error to customer
-                showError(error.message);
-
-                // Reset button state
-                resetButtonState();
-            }
-        } catch (err) {
-            console.error('Payment error:', err);
-            showError('An unexpected error occurred. Please try again.');
-            resetButtonState();
-        }
-    });
-
-    // Function to reset button state
-    function resetButtonState() {
-        submitButton.disabled = false;
-        submitButton.classList.remove('processing');
-        btnContent.style.opacity = '1';
-        loadingSpinner.classList.add('d-none');
-        loadingSpinner.style.opacity = '0';
-    }
-
-    // Handle payment element ready state
-    paymentElement.on('ready', () => {
-        console.log('Payment element ready');
-    });
-
-    // Handle real-time validation errors from the payment element
-    paymentElement.on('change', (event) => {
-        if (event.error) {
-            showError(event.error.message);
-        } else {
-            hideError();
-        }
-    });
-</script>
-@endsection
+        </script>
+    @endpush
+</x-layouts.public>

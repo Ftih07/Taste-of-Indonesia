@@ -95,8 +95,7 @@ class CheckoutController extends Controller
 
         return view('checkout-payment', [
             'clientSecret' => $authorization->clientSecret,
-            'order' => $order->load('items.product'),
-            'maxDistances' => [],
+            'order' => $order->load('items.product', 'business'),
         ]);
     }
 

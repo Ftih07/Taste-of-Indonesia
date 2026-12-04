@@ -48,7 +48,10 @@ class PaymentFlowTest extends TestCase
         $this->actingAs($customer)->post(route('checkout.process'), [
             'business_id' => $business->id,
             'delivery_option' => 'pickup',
-        ])->assertOk()->assertViewHas('clientSecret', 'pi_fake_1_secret');
+        ])->assertOk()
+            ->assertViewHas('clientSecret', 'pi_fake_1_secret')
+            ->assertSee('Secure Payment')
+            ->assertSee('Pay A$22.18');
 
         // subtotal 20 + order fee 1, grossed up for Stripe fees: (21 + 0.30) / (1 - 0.0396)
         $this->assertSame(2218, $this->gateway->authorizations[0]['amount']);
