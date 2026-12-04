@@ -10,7 +10,6 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
-use App\Models\ProductOption;
 use App\Services\Cart\CartPricingService;
 use App\Services\Checkout\OrderPricing;
 use App\Services\Checkout\OrderTotals;
@@ -240,21 +239,6 @@ class CheckoutController extends Controller
         }
 
         $order->load('items.product');
-
-        foreach ($order->items as $item) {
-            $item->options_for_view = collect($item->options ?? [])->map(function (array $group) {
-                $group['items'] = collect($group['selected'] ?? [])
-                    ->map(fn (array $selected) => [
-                        'name' => $selected['name'] ?? ProductOption::find($selected['id'] ?? null)?->name,
-                        'price' => $selected['price'] ?? 0,
-                    ])
-                    ->filter(fn (array $option) => $option['name'] !== null)
-                    ->values()
-                    ->all();
-
-                return $group;
-            })->all();
-        }
 
         return view('order-success', compact('order'));
     }

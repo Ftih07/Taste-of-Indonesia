@@ -277,12 +277,6 @@ parameters:
 			path: app/Http/Controllers/CartController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$options_for_view\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/CheckoutController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
 			identifier: property.notFound
 			count: 2
@@ -343,64 +337,10 @@ parameters:
 			path: app/Http/Controllers/HomeController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Order\|App\\Models\\OrderItem\:\:\$options_for_view\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/OrderDashboardController.php
-
-		-
-			message: '#^Access to protected property App\\Models\\Order\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Order\>\:\:\$items\.$#'
-			identifier: property.protected
-			count: 1
-			path: app/Http/Controllers/OrderDashboardController.php
-
-		-
-			message: '#^Call to function is_string\(\) with array\<int, mixed\>\|null will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 1
-			path: app/Http/Controllers/OrderDashboardController.php
-
-		-
 			message: '#^Strict comparison using \=\=\= between ''rejected'' and ''rejected'' will always evaluate to true\.$#'
 			identifier: identical.alwaysTrue
 			count: 1
 			path: app/Http/Controllers/OrderDashboardController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$options_for_view\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/OrderTrackingController.php
-
-		-
-			message: '#^Call to function is_string\(\) with array\<int, mixed\>\|null will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 1
-			path: app/Http/Controllers/OrderTrackingController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$options_for_view\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Partner/OrderController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\|App\\Models\\OrderItem\:\:\$options_for_view\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Partner/OrderController.php
-
-		-
-			message: '#^Access to protected property App\\Models\\Order\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Order\>\:\:\$items\.$#'
-			identifier: property.protected
-			count: 1
-			path: app/Http/Controllers/Partner/OrderController.php
-
-		-
-			message: '#^Call to function is_string\(\) with array\<int, mixed\>\|null will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 2
-			path: app/Http/Controllers/Partner/OrderController.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Business\:\:\$categories\.$#'

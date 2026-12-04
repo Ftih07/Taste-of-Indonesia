@@ -42,4 +42,48 @@ class OrderItem extends Model
         // Order history keeps its products after they are (soft) deleted.
         return $this->belongsTo(Product::class)->withTrashed();
     }
+
+    /**
+     * Selected options grouped for display:
+     * [{group_name, items: [{name, price}]}].
+     *
+     * New lines store each option's name and price; older lines only have
+     * ids, so missing names are looked up in one query (options that no
+     * longer exist are skipped).
+     *
+     * @return list<array{group_name: string, items: list<array{name: string, price: float}>}>
+     */
+    public function getOptionsForViewAttribute(): array
+    {
+        $groups = $this->options ?? [];
+
+        $missing = collect($groups)
+            ->flatMap(fn ($group) => $group['selected'] ?? [])
+            ->filter(fn ($selected) => empty($selected['name']) && isset($selected['id']))
+            ->pluck('id')
+            ->unique();
+
+        $names = $missing->isEmpty()
+            ? collect()
+            : ProductOption::whereIn('id', $missing)->get(['id', 'name', 'price'])->keyBy('id');
+
+        $view = [];
+
+        foreach ($groups as $group) {
+            $items = [];
+
+            foreach ($group['selected'] ?? [] as $selected) {
+                $known = $names->get($selected['id'] ?? null);
+                $name = $selected['name'] ?? $known->name ?? null;
+
+                if ($name !== null) {
+                    $items[] = ['name' => $name, 'price' => (float) ($selected['price'] ?? $known->price ?? 0)];
+                }
+            }
+
+            $view[] = ['group_name' => (string) ($group['group_name'] ?? ''), 'items' => $items];
+        }
+
+        return $view;
+    }
 }

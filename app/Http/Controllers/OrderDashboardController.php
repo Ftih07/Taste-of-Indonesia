@@ -11,7 +11,6 @@ use App\Enums\ShippingType;
 use App\Helpers\NotificationHelper;
 use App\Models\Chat;
 use App\Models\Order;
-use App\Models\ProductOption;
 use App\Services\ChatService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -88,39 +87,6 @@ class OrderDashboardController extends Controller
             'items.product',
         ])->where('business_id', $business->id)
             ->findOrFail($id);
-
-        // Decode options dan ambil nama dari ProductOption, simpan di property baru untuk view
-        foreach ($order->items as $item) {
-            if (is_string($item->options)) {
-                $options = json_decode($item->options, true);
-            } else {
-                $options = $item->options ?? [];
-            }
-
-            $processedOptions = [];
-
-            foreach ($options as $group) {
-                $groupItems = [];
-
-                if (! empty($group['selected']) && is_array($group['selected'])) {
-                    foreach ($group['selected'] as $selected) {
-                        $option = ProductOption::find($selected['id']);
-                        if ($option) {
-                            $groupItems[] = [
-                                'name' => $option->name,
-                                'price' => $selected['price'] ?? $option->price,
-                            ];
-                        }
-                    }
-                }
-
-                $group['items'] = $groupItems;
-                $processedOptions[] = $group;
-            }
-
-            // Simpan ke property baru untuk view
-            $item->options_for_view = $processedOptions;
-        }
 
         $allowedStatuses = array_map(fn (DeliveryStatus $status) => $status->value, DeliveryStatus::sellerSettable());
 

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Partner;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\ProductOption;
 use Illuminate\Support\Facades\Auth;
 
 class OrderController extends Controller
@@ -51,35 +50,6 @@ class OrderController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
-        // Proses options sama seperti sebelumnya
-        foreach ($orders as $order) {
-            foreach ($order->items as $item) {
-                $options = is_string($item->options) ? json_decode($item->options, true) : ($item->options ?? []);
-                $processedOptions = [];
-
-                foreach ($options as $group) {
-                    $groupItems = [];
-
-                    if (! empty($group['selected']) && is_array($group['selected'])) {
-                        foreach ($group['selected'] as $selected) {
-                            $option = ProductOption::find($selected['id']);
-                            if ($option) {
-                                $groupItems[] = [
-                                    'name' => $option->name,
-                                    'price' => $selected['price'] ?? $option->price,
-                                ];
-                            }
-                        }
-                    }
-
-                    $group['items'] = $groupItems;
-                    $processedOptions[] = $group;
-                }
-
-                $item->options_for_view = $processedOptions;
-            }
-        }
-
         return view('partner.orders.index', compact('orders'));
     }
 
@@ -92,37 +62,6 @@ class OrderController extends Controller
             'items.product',
         ])->where('partner_id', $partner->id)
             ->findOrFail($id);
-
-        foreach ($order->items as $item) {
-            if (is_string($item->options)) {
-                $options = json_decode($item->options, true);
-            } else {
-                $options = $item->options ?? [];
-            }
-
-            $processedOptions = [];
-
-            foreach ($options as $group) {
-                $groupItems = [];
-
-                if (! empty($group['selected']) && is_array($group['selected'])) {
-                    foreach ($group['selected'] as $selected) {
-                        $option = ProductOption::find($selected['id']);
-                        if ($option) {
-                            $groupItems[] = [
-                                'name' => $option->name,
-                                'price' => $selected['price'] ?? $option->price,
-                            ];
-                        }
-                    }
-                }
-
-                $group['items'] = $groupItems;
-                $processedOptions[] = $group;
-            }
-
-            $item->options_for_view = $processedOptions;
-        }
 
         return view('partner.orders.show', compact('order'));
     }

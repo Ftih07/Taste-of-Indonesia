@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Activity;
 use App\Models\Order;
-use App\Models\ProductOption;
 use App\Models\Testimonial;
 use App\Models\TestimonialImage;
 use Illuminate\Http\Request;
@@ -73,36 +72,6 @@ class OrderTrackingController extends Controller
     {
         if ($order->user_id !== Auth::id()) {
             abort(403);
-        }
-
-        // decode options sama kayak sebelumnya...
-        foreach ($order->items as $item) {
-            $options = is_string($item->options)
-                ? json_decode($item->options, true)
-                : ($item->options ?? []);
-
-            $processedOptions = [];
-
-            foreach ($options as $group) {
-                $groupItems = [];
-
-                if (! empty($group['selected']) && is_array($group['selected'])) {
-                    foreach ($group['selected'] as $selected) {
-                        $option = ProductOption::find($selected['id']);
-                        if ($option) {
-                            $groupItems[] = [
-                                'name' => $option->name,
-                                'price' => $selected['price'] ?? $option->price,
-                            ];
-                        }
-                    }
-                }
-
-                $group['items'] = $groupItems;
-                $processedOptions[] = $group;
-            }
-
-            $item->options_for_view = $processedOptions;
         }
 
         return view('orders.tracking', compact('order'));

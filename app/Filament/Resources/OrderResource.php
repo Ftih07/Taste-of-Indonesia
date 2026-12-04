@@ -9,7 +9,6 @@ use App\Enums\PaymentStatus;
 use App\Filament\Resources\OrderResource\Pages;
 use App\Helpers\NotificationHelper;
 use App\Models\Order;
-use App\Models\ProductOption;
 use App\Models\User;
 use App\Services\ChatService;
 use Filament\Forms;
@@ -253,25 +252,11 @@ class OrderResource extends Resource
                             Textarea::make('options')
                                 ->label('Options')
                                 ->disabled()
-                                ->formatStateUsing(function ($state, $record) {
-                                    $html = '';
-                                    $options = is_string($record->options) ? json_decode($record->options, true) : $record->options;
-                                    if (! empty($options)) {
-                                        foreach ($options as $group) {
-                                            if (! empty($group['selected'])) {
-                                                foreach ($group['selected'] as $selected) {
-                                                    $option = ProductOption::find($selected['id']);
-                                                    if ($option) {
-                                                        $price = $selected['price'] ?? $option->price;
-                                                        $html .= "{$group['group_name']} - {$option->name} (+A$".number_format($price, 2).")\n";
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    return $html;
-                                })
+                                ->formatStateUsing(fn ($record) => collect($record->options_for_view)
+                                    ->flatMap(fn (array $group) => collect($group['items'])->map(
+                                        fn (array $option) => "{$group['group_name']} - {$option['name']} (+A$".number_format($option['price'], 2).')'
+                                    ))
+                                    ->implode("\n"))
                                 ->rows(3),
 
                             TextInput::make('preference_if_unavailable')
@@ -395,20 +380,9 @@ class OrderResource extends Resource
                         foreach ($record->items as $item) {
                             $html .= '<strong>'.e($item->product->name).'</strong> ('.$item->quantity.' × A$'.number_format($item->unit_price, 2).')<br>';
 
-                            // Jika ada options, tampilkan
-                            if (! empty($item->options)) {
-                                // Decode options
-                                $options = is_string($item->options) ? json_decode($item->options, true) : $item->options;
-                                foreach ($options as $group) {
-                                    if (! empty($group['selected'])) {
-                                        foreach ($group['selected'] as $selected) {
-                                            $option = ProductOption::find($selected['id']);
-                                            if ($option) {
-                                                $price = $selected['price'] ?? $option->price;
-                                                $html .= '- '.e($option->name).' (+A$'.number_format($price, 2).')<br>';
-                                            }
-                                        }
-                                    }
+                            foreach ($item->options_for_view as $group) {
+                                foreach ($group['items'] as $option) {
+                                    $html .= '- '.e($option['name']).' (+A$'.number_format($option['price'], 2).')<br>';
                                 }
                             }
                             $html .= "<hr style='margin:4px 0'>";
