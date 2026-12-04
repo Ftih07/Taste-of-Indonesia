@@ -4,6 +4,8 @@
 
 namespace App\Models;
 
+use App\Enums\DeliveryStatus;
+use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -94,8 +96,8 @@ class Order extends Model
     public function scopeValid($query)
     {
         return $query
-            ->whereHas('payment', fn ($q) => $q->whereNotIn('status', ['incomplete', 'failed']))
-            ->whereNotIn('delivery_status', ['waiting', 'canceled']);
+            ->whereHas('payment', fn ($q) => $q->whereNotIn('status', [PaymentStatus::Incomplete->value, PaymentStatus::Failed->value]))
+            ->whereNotIn('delivery_status', [DeliveryStatus::Waiting->value, DeliveryStatus::Canceled->value]);
     }
 
     /** @return BelongsTo<Business, $this> */

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RoleName;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -65,7 +66,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function isAdmin(): bool
     {
-        return $this->roles()->whereIn('name', ['superadmin', 'admin'])->exists();
+        return $this->roles()->whereIn('name', [RoleName::Superadmin->value, RoleName::Admin->value])->exists();
     }
 
     /** @return HasOne<Business, $this> */

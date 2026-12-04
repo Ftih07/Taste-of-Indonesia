@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Orders\ConfirmOrderPayment;
+use App\Enums\DeliveryStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Business;
 use App\Models\Cart;
 use App\Models\Order;
@@ -353,7 +355,7 @@ class CheckoutController extends Controller
         // Simpan Payment dan Order dengan status pending
         $payment = Payment::create([
             'payment_method' => 'stripe',
-            'status' => 'incomplete',
+            'status' => PaymentStatus::Incomplete->value,
             'transaction_id' => $authorization->id,
         ]);
 
@@ -375,7 +377,7 @@ class CheckoutController extends Controller
             'shipping_lng' => $shipping_lng ?? $request->shipping_lng, // 🔹 sama
             'delivery_note' => $request->delivery_note,
             'delivery_option' => $request->delivery_option,
-            'delivery_status' => 'waiting',
+            'delivery_status' => DeliveryStatus::Waiting->value,
 
             // tambahan berat/volume
             'total_weight_actual' => $totalWeightActual,

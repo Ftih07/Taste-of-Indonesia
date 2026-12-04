@@ -2,6 +2,7 @@
 
 namespace App\Actions\Orders;
 
+use App\Enums\PaymentStatus;
 use App\Models\Activity;
 use App\Models\Cart;
 use App\Models\Order;
@@ -36,8 +37,8 @@ class ConfirmOrderPayment
             return false;
         }
 
-        if ($payment->status !== 'incomplete') {
-            return in_array($payment->status, ['pending', 'paid'], true);
+        if ($payment->status !== PaymentStatus::Incomplete->value) {
+            return in_array($payment->status, [PaymentStatus::Pending->value, PaymentStatus::Paid->value], true);
         }
 
         $status = $this->gateway->status((string) $payment->transaction_id);
@@ -55,11 +56,11 @@ class ConfirmOrderPayment
         $confirmedNow = DB::transaction(function () use ($order) {
             $payment = Payment::whereKey($order->payment_id)->lockForUpdate()->firstOrFail();
 
-            if ($payment->status !== 'incomplete') {
+            if ($payment->status !== PaymentStatus::Incomplete->value) {
                 return false;
             }
 
-            $payment->update(['status' => 'pending']);
+            $payment->update(['status' => PaymentStatus::Pending->value]);
 
             Activity::create([
                 'business_id' => $order->business_id,

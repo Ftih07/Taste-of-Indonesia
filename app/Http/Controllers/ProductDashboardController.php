@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\OrdersActivation;
 use App\Models\Activity;
 use App\Models\Category;
 use App\Models\Product;
@@ -71,7 +72,7 @@ class ProductDashboardController extends Controller
         }
 
         // Cek apakah bisnis sudah approved
-        if ($business->orders_status !== 'approved') {
+        if ($business->orders_status !== OrdersActivation::Approved->value) {
             return response()->json(['success' => false, 'message' => 'Bisnis belum disetujui'], 403);
         }
 

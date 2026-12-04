@@ -2,6 +2,8 @@
 
 namespace App\Actions\Orders;
 
+use App\Enums\DeliveryStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\Payments\PaymentGateway;
@@ -24,7 +26,7 @@ class ApproveOrder
         DB::transaction(function () use ($order) {
             $order = Order::with('items', 'payment')->lockForUpdate()->findOrFail($order->id);
 
-            if ($order->payment?->status !== 'pending' || $order->delivery_status !== 'waiting') {
+            if ($order->payment?->status !== PaymentStatus::Pending->value || $order->delivery_status !== DeliveryStatus::Waiting->value) {
                 throw new OrderStateException('This order cannot be approved in its current state.');
             }
 
@@ -48,8 +50,8 @@ class ApproveOrder
                 $products->get($productId)->decrement('stock', $quantity);
             }
 
-            $order->payment->update(['status' => 'paid']);
-            $order->update(['delivery_status' => 'confirmed']);
+            $order->payment->update(['status' => PaymentStatus::Paid->value]);
+            $order->update(['delivery_status' => DeliveryStatus::Confirmed->value]);
         });
     }
 }

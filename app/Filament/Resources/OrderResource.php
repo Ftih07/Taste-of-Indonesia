@@ -4,6 +4,8 @@ namespace App\Filament\Resources;
 
 use App\Actions\Orders\ApproveOrder;
 use App\Actions\Orders\RejectOrder;
+use App\Enums\DeliveryStatus;
+use App\Enums\PaymentStatus;
 use App\Filament\Resources\OrderResource\Pages;
 use App\Helpers\NotificationHelper;
 use App\Models\Order;
@@ -184,22 +186,8 @@ class OrderResource extends Resource
                         ->columnSpan('full'),
 
                     ToggleButtons::make('delivery_status')
-                        ->options([
-                            'waiting' => 'Waiting',
-                            'confirmed' => 'Confirmed',
-                            'assigned' => 'Assigned',
-                            'on_delivery' => 'On Delivery',
-                            'delivered' => 'Delivered',
-                            'canceled' => 'Canceled',
-                        ])
-                        ->colors([
-                            'waiting' => 'warning',
-                            'confirmed' => 'info',
-                            'assigned' => 'info',
-                            'on_delivery' => 'primary',
-                            'delivered' => 'success',
-                            'canceled' => 'danger',
-                        ])
+                        ->options(DeliveryStatus::options())
+                        ->colors(DeliveryStatus::colors())
                         ->inline()
                         ->label('Delivery Status')
                         ->afterStateUpdated(function ($state, $record) {
@@ -346,12 +334,7 @@ class OrderResource extends Resource
 
                     Select::make('payment_status')
                         ->label('Payment Status')
-                        ->options([
-                            'incomplete' => 'Incomplete',
-                            'pending' => 'Pending',
-                            'paid' => 'Paid',
-                            'failed' => 'Failed',
-                        ])
+                        ->options(PaymentStatus::options())
                         ->required()
                         ->disabled(true)
                         ->afterStateHydrated(function ($component, $state, $record) {
@@ -380,14 +363,7 @@ class OrderResource extends Resource
                     ->searchable(),
 
                 BadgeColumn::make('delivery_status')
-                    ->colors([
-                        'waiting' => 'warning',
-                        'confirmed' => 'info',
-                        'assigned' => 'info',
-                        'on_delivery' => 'primary',
-                        'delivered' => 'success',
-                        'canceled' => 'danger',
-                    ])
+                    ->colors(DeliveryStatus::colors())
                     ->sortable(),
 
                 TextColumn::make('gross_price')
@@ -479,14 +455,7 @@ class OrderResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('delivery_status')
-                    ->options([
-                        'waiting' => 'Waiting',
-                        'confirmed' => 'Confirmed',
-                        'on_delivery' => 'On Delivery',
-                        'delivered' => 'Delivered',
-                        'assigned' => 'Assigned',
-                        'canceled' => 'Canceled',
-                    ]),
+                    ->options(DeliveryStatus::options()),
 
                 SelectFilter::make('business_id')
                     ->relationship('business', 'name')
@@ -616,8 +585,8 @@ class OrderResource extends Resource
                         }
                     })
                     ->visible(
-                        fn (Order $record) => $record->delivery_status === 'waiting' &&
-                            $record->payment?->status === 'pending'
+                        fn (Order $record) => $record->delivery_status === DeliveryStatus::Waiting->value &&
+                            $record->payment?->status === PaymentStatus::Pending->value
                     ),
 
                 // Cancel Payment
@@ -650,8 +619,8 @@ class OrderResource extends Resource
                         }
                     })
                     ->visible(
-                        fn (Order $record) => $record->delivery_status === 'waiting' &&
-                            $record->payment?->status === 'pending'
+                        fn (Order $record) => $record->delivery_status === DeliveryStatus::Waiting->value &&
+                            $record->payment?->status === PaymentStatus::Pending->value
                     ),
             ])
             ->headerActions([
@@ -666,21 +635,9 @@ class OrderResource extends Resource
                             ->relationship('business', 'name')
                             ->searchable(),
                         Select::make('payment_status')
-                            ->options([
-                                'pending' => 'Pending',
-                                'paid' => 'Paid',
-                                'failed' => 'Failed',
-                                'incomplete' => 'Incomplete',
-                            ]),
+                            ->options(PaymentStatus::options()),
                         Select::make('delivery_status')
-                            ->options([
-                                'waiting' => 'Waiting',
-                                'confirmed' => 'Confirmed',
-                                'assigned' => 'Assigned',
-                                'on_delivery' => 'On Delivery',
-                                'delivered' => 'Delivered',
-                                'canceled' => 'Canceled',
-                            ]),
+                            ->options(DeliveryStatus::options()),
                     ])
                     ->action(function (array $data) {
                         $params = [];

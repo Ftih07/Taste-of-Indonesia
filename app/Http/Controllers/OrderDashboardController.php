@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Actions\Orders\ApproveOrder;
 use App\Actions\Orders\OrderStateException;
 use App\Actions\Orders\RejectOrder;
+use App\Enums\DeliveryStatus;
+use App\Enums\OrdersActivation;
+use App\Enums\ShippingType;
 use App\Helpers\NotificationHelper;
 use App\Models\Chat;
 use App\Models\Order;
@@ -21,15 +24,15 @@ class OrderDashboardController extends Controller
     {
         $business = Auth::user()->business;
 
-        if ($business->orders_status === 'not_requested') {
+        if ($business->orders_status === OrdersActivation::NotRequested->value) {
             return view('dashboard.orders.request', compact('business'));
         }
 
-        if ($business->orders_status === 'pending') {
+        if ($business->orders_status === OrdersActivation::Pending->value) {
             return view('dashboard.orders.pending', compact('business'));
         }
 
-        if ($business->orders_status === 'approved') {
+        if ($business->orders_status === OrdersActivation::Approved->value) {
             $ordersQuery = Order::with(['user', 'items.product', 'payment'])
                 ->where('business_id', $business->id)
                 ->whereHas('payment', function ($q) {
@@ -71,7 +74,7 @@ class OrderDashboardController extends Controller
             return view('dashboard.orders.index', compact('business', 'orders'));
         }
 
-        if ($business->orders_status === 'rejected') {
+        if ($business->orders_status === OrdersActivation::Rejected->value) {
             return view('dashboard.orders.rejected', compact('business'));
         }
     }
@@ -119,7 +122,7 @@ class OrderDashboardController extends Controller
             $item->options_for_view = $processedOptions;
         }
 
-        $allowedStatuses = ['assigned', 'on_delivery', 'delivered'];
+        $allowedStatuses = array_map(fn (DeliveryStatus $status) => $status->value, DeliveryStatus::sellerSettable());
 
         return view('dashboard.orders.show', compact('business', 'order', 'allowedStatuses'));
     }
@@ -139,10 +142,9 @@ class OrderDashboardController extends Controller
         $this->authorize('manage', $order);
 
         // Status yang diizinkan untuk seller
-        $allowedStatuses = ['assigned', 'on_delivery', 'delivered'];
 
         $validated = $request->validate([
-            'delivery_status' => ['required', Rule::in($allowedStatuses)],
+            'delivery_status' => ['required', Rule::enum(DeliveryStatus::class)->only(DeliveryStatus::sellerSettable())],
         ]);
 
         $order->update([
@@ -250,7 +252,7 @@ class OrderDashboardController extends Controller
     public function updateShipping(Request $request)
     {
         $request->validate([
-            'shipping_type' => 'required|in:flat,per_km,flat_plus_per_km',
+            'shipping_type' => ['required', Rule::enum(ShippingType::class)],
             'flat_rate' => 'nullable|numeric|min:0',
             'per_km_rate' => 'nullable|numeric|min:0',
             'per_km_unit' => 'nullable|numeric|min:1',

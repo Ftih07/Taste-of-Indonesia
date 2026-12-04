@@ -2,6 +2,7 @@
 
 namespace App\Actions\Orders;
 
+use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Services\Payments\PaymentGateway;
 
@@ -20,7 +21,7 @@ class RejectOrder
      */
     public function handle(Order $order): void
     {
-        if ($order->payment?->status !== 'pending') {
+        if ($order->payment?->status !== PaymentStatus::Pending->value) {
             throw new OrderStateException('This order cannot be rejected in its current state.');
         }
 

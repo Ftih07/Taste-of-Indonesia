@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Actions\Orders\MarkOrderPaymentCanceled;
+use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Services\Payments\PaymentGateway;
 use Illuminate\Console\Command;
@@ -25,7 +26,7 @@ class ExpireUnpaidOrders extends Command
 
         Order::query()
             ->with('payment')
-            ->whereHas('payment', fn ($query) => $query->where('status', 'incomplete'))
+            ->whereHas('payment', fn ($query) => $query->where('status', PaymentStatus::Incomplete->value))
             ->where('created_at', '<', now()->subHours((int) $this->option('hours')))
             ->each(function (Order $order) use ($gateway, $markCanceled, &$expired) {
                 try {

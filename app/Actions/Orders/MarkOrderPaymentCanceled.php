@@ -2,6 +2,8 @@
 
 namespace App\Actions\Orders;
 
+use App\Enums\DeliveryStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Order;
 use Illuminate\Support\Facades\DB;
 
@@ -16,12 +18,12 @@ class MarkOrderPaymentCanceled
         return DB::transaction(function () use ($order) {
             $payment = $order->payment()->lockForUpdate()->first();
 
-            if (! $payment || ! in_array($payment->status, ['incomplete', 'pending'], true)) {
+            if (! $payment || ! in_array($payment->status, [PaymentStatus::Incomplete->value, PaymentStatus::Pending->value], true)) {
                 return false;
             }
 
-            $payment->update(['status' => 'failed']);
-            $order->update(['delivery_status' => 'canceled']);
+            $payment->update(['status' => PaymentStatus::Failed->value]);
+            $order->update(['delivery_status' => DeliveryStatus::Canceled->value]);
 
             return true;
         });
