@@ -9,7 +9,7 @@
                         :class="category === {{ $category->id }} ? 'bg-ink text-white' : 'bg-white text-ink-soft ring-1 ring-ink/10 hover:bg-sand'">{{ $category->name }}</button>
             @endforeach
         </div>
-        <label class="relative sm:w-72">
+        <label class="relative block sm:w-72">
             <span class="sr-only">Search the menu</span>
             <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ink-muted"></i>
             <input type="search" x-model.debounce.200ms="search" placeholder="Search the menu" class="input rounded-full pl-10">

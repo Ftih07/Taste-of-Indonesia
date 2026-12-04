@@ -2,7 +2,7 @@
 
 @php
     $image = $business->logo ? asset('storage/'.$business->logo) : null;
-    $orderable = $business->orders_status === 'approved';
+    $orderable = $business->takes_online_orders;
 @endphp
 
 <a href="{{ route('business.show', $business->slug) }}" class="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
@@ -18,8 +18,14 @@
     <div class="flex flex-1 flex-col p-5">
         <p class="eyebrow">{{ $business->type?->title ?? 'Indonesian food' }}</p>
         <h3 class="mt-1 font-sans text-lg font-semibold group-hover:text-brand-600">{{ $business->name }}</h3>
-        @if ($business->address)
-            <p class="mt-2 line-clamp-1 text-sm text-ink-muted"><i class="fa-solid fa-location-dot mr-1"></i>{{ $business->address }}</p>
-        @endif
+        <div class="mt-auto flex items-center gap-3 pt-3 text-sm text-ink-muted">
+            @if ($business->testimonials_count)
+                <span class="font-semibold text-ink"><i class="fa-solid fa-star text-saffron"></i> {{ number_format($business->testimonials_avg_rating, 1) }}</span>
+                <span>({{ $business->testimonials_count }})</span>
+            @endif
+            @if ($business->city)
+                <span class="truncate"><i class="fa-solid fa-location-dot mr-1"></i>{{ $business->city }}</span>
+            @endif
+        </div>
     </div>
 </a>

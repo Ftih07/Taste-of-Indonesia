@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\OrdersActivation;
 use App\Models\Concerns\HasStableSlug;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -90,6 +92,25 @@ class Business extends Model
     ];
 
     protected $appends = ['is_open'];
+
+    /**
+     * Set up to take online orders (approved and offering pickup or
+     * delivery). Opening hours are separate: see is_open.
+     */
+    public function getTakesOnlineOrdersAttribute(): bool
+    {
+        return $this->orders_status === OrdersActivation::Approved->value
+            && ($this->supports_delivery || $this->supports_pickup);
+    }
+
+    /**
+     * @param  Builder<Business>  $query
+     */
+    public function scopeTakingOnlineOrders(Builder $query): void
+    {
+        $query->where('orders_status', OrdersActivation::Approved->value)
+            ->where(fn ($q) => $q->where('supports_delivery', true)->orWhere('supports_pickup', true));
+    }
 
     /**
      * Whether the business is open right now (in the marketplace time zone).

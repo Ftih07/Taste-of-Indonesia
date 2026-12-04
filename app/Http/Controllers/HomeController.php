@@ -117,76 +117,36 @@ class HomeController extends Controller
     }
 
     // Display businesses filtered by category, type, keyword, country, and city
+    /**
+     * Directory of shops and restaurants with server-side filters.
+     */
     public function storeandrestaurant(Request $request)
     {
-        $query = Business::with('testimonials', 'food_categories', 'type');
+        $filled = fn (string $key) => $request->filled($key) && $request->query($key) !== 'all';
 
-        // Filter by food category
-        if ($request->filled('category') && $request->category !== 'all') {
-            $query->whereHas('food_categories', function ($q) use ($request) {
-                $q->where('title', $request->category);
-            });
-        }
+        $businesses = Business::query()
+            ->with('type')
+            ->withAvg('testimonials', 'rating')
+            ->withCount('testimonials')
+            ->when($filled('type'), fn ($q) => $q->whereHas('type', fn ($t) => $t->where('title', $request->query('type'))))
+            ->when($filled('category'), fn ($q) => $q->whereHas('food_categories', fn ($c) => $c->where('title', $request->query('category'))))
+            ->when($filled('city'), fn ($q) => $q->where('city', $request->query('city')))
+            ->when($request->boolean('orders_online') || $request->query('orders_status') === 'approved',
+                fn ($q) => $q->takingOnlineOrders())
+            ->when($request->filled('keyword'), fn ($q) => $q->where(fn ($w) => $w
+                ->where('name', 'like', '%'.$request->query('keyword').'%')
+                ->orWhere('city', 'like', '%'.$request->query('keyword').'%')))
+            ->when($request->query('sort') === 'rating',
+                fn ($q) => $q->orderByDesc('testimonials_avg_rating'),
+                fn ($q) => $q->orderByRaw("CASE WHEN orders_status = 'approved' AND (supports_delivery = 1 OR supports_pickup = 1) THEN 0 ELSE 1 END")->orderBy('name'))
+            ->paginate(12)
+            ->withQueryString();
 
-        // Filter by business type
-        if ($request->filled('type') && $request->type !== 'all') {
-            $query->whereHas('type', function ($q) use ($request) {
-                $q->where('title', $request->type);
-            });
-        }
-
-        // Filter by country
-        if ($request->filled('country') && $request->country !== 'all') {
-            $query->where('country', $request->country);
-        }
-
-        // Filter by city
-        if ($request->filled('city') && $request->city !== 'all') {
-            $query->where('city', $request->city);
-        }
-
-        // 🔹 Filter by orders_status
-        if ($request->filled('orders_status') && $request->orders_status !== 'all') {
-            // misalnya approved / not_approved
-            $query->where('orders_status', $request->orders_status);
-        }
-
-        // Search by name
-        if ($request->filled('keyword')) {
-            $query->where('name', 'like', '%'.$request->keyword.'%');
-        }
-
-        // Sort businesses
-        if ($request->filled('sort')) {
-            // Jika ada filter sort dari user (oldest/newest)
-            $order = $request->sort === 'oldest' ? 'asc' : 'desc';
-            $query->orderBy('created_at', $order);
-        } else {
-            // Jika tidak ada filter, default-nya adalah data terbaru
-            $query->orderBy('created_at', 'desc');
-        }
-
-        $businesses = $query->get();
-
-        // Calculate average rating for each business
-        foreach ($businesses as $business) {
-            $business->average_rating = $business->testimonials->avg('rating') ?? 0;
-        }
-
-        // Get food categories and business types for dropdowns
-        $foodCategories = FoodCategory::all();
-        $businessTypes = Type::all();
-
-        // Get unique countries and cities for filters
-        $countries = Business::select('country')->distinct()->pluck('country')->filter()->sort()->values();
-        $cities = Business::select('city')->distinct()->pluck('city')->filter()->sort()->values();
-
-        return view('store-and-restaurant', compact(
-            'businesses',
-            'foodCategories',
-            'businessTypes',
-            'countries',
-            'cities'
-        ));
+        return view('store-and-restaurant', [
+            'businesses' => $businesses,
+            'types' => Type::orderBy('title')->pluck('title'),
+            'categories' => FoodCategory::orderBy('title')->pluck('title'),
+            'cities' => Business::whereNotNull('city')->where('city', '!=', '')->distinct()->orderBy('city')->pluck('city'),
+        ]);
     }
 }

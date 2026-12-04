@@ -11,6 +11,7 @@ import forms from '@tailwindcss/forms';
 export default {
     content: [
         './resources/views/**/*.blade.php',
+        './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './resources/js/**/*.js',
         './app/View/**/*.php',
     ],
