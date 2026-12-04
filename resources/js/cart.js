@@ -31,6 +31,9 @@ export function registerCart(Alpine) {
             try {
                 const { data } = await window.axios.get('/cart');
                 this.items = data.cart;
+            } catch {
+                // Session expired or network error: show an empty cart rather than an unhandled rejection.
+                this.items = [];
             } finally {
                 this.loading = false;
             }

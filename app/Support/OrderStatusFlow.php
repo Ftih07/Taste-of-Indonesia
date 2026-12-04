@@ -54,6 +54,26 @@ class OrderStatusFlow
     }
 
     /**
+     * The steps the customer sees on the tracking page for this order.
+     *
+     * @return list<DeliveryStatus>
+     */
+    public static function timeline(Order $order): array
+    {
+        if ($order->delivery_option === 'pickup') {
+            return [DeliveryStatus::Waiting, DeliveryStatus::Confirmed, DeliveryStatus::Delivered];
+        }
+
+        return array_values(array_filter([
+            DeliveryStatus::Waiting,
+            DeliveryStatus::Confirmed,
+            self::isCourierOrder($order) ? DeliveryStatus::Assigned : null,
+            DeliveryStatus::OnDelivery,
+            DeliveryStatus::Delivered,
+        ]));
+    }
+
+    /**
      * @param  list<DeliveryStatus>  $statuses
      * @return list<string>
      */

@@ -203,6 +203,33 @@ class Business extends Model
     }
 
     /**
+     * A tel: or WhatsApp link for the first phone contact, if the business listed one.
+     */
+    public function phoneLink(): ?string
+    {
+        foreach ($this->contact ?? [] as $contact) {
+            if (! is_array($contact)) {
+                continue;
+            }
+
+            $digits = preg_replace('/[^\d+]/', '', (string) ($contact['details'] ?? ''));
+            if ($digits === '') {
+                continue;
+            }
+
+            if (($contact['type'] ?? null) === 'telp') {
+                return 'tel:'.$digits;
+            }
+
+            if (($contact['type'] ?? null) === 'wa') {
+                return 'https://wa.me/'.ltrim($digits, '+');
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Get the type of the business.
      *
      * Defines a many-to-one (inverse of one-to-many) relationship where a Business belongs to one Type.
