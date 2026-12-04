@@ -4,11 +4,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Message extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'chat_id',
         'sender_id',
@@ -39,7 +42,7 @@ class Message extends Model
     {
         static::created(function (Message $message) {
             // update updated_at chat agar sidebar ke-urut paling baru
-            \App\Models\Chat::whereKey($message->chat_id)->update(['updated_at' => now()]);
+            Chat::whereKey($message->chat_id)->update(['updated_at' => now()]);
         });
     }
 }

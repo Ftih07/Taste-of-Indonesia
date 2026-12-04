@@ -4,7 +4,11 @@ namespace App\Http\Middleware;
 
 use App\Models\TrafficLog; // Import the TrafficLog Eloquent model.
 use Closure;                // Import Closure for handling the next middleware/request.
-use Illuminate\Http\Request; // Import the Request object.
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+ // Import the Request object.
 
 /**
  * TrackTraffic
@@ -20,9 +24,9 @@ class TrackTraffic
      * Handle an incoming request.
      * This method is executed for every HTTP request that passes through this middleware.
      *
-     * @param  \Illuminate\Http\Request  $request  The incoming HTTP request.
-     * @param  \Closure  $next  The next middleware or the request handler in the application's pipeline.
-     * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
+     * @param  Request  $request  The incoming HTTP request.
+     * @param  Closure  $next  The next middleware or the request handler in the application's pipeline.
+     * @return Response|RedirectResponse
      */
     public function handle(Request $request, Closure $next)
     {

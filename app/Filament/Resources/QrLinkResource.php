@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\QrLinkResource\Pages;
+use App\Http\Controllers\QrLinkDownloadController;
 use App\Models\QrLink;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -59,7 +60,7 @@ class QrLinkResource extends Resource
                     ->icon('heroicon-o-qr-code')
                     ->color('primary')
                     ->action(function ($record) {
-                        app(\App\Http\Controllers\QrLinkDownloadController::class)->generateAndSave($record->id);
+                        app(QrLinkDownloadController::class)->generateAndSave($record->id);
                     })
                     ->requiresConfirmation()
                     ->label('Generate & Save QR'),

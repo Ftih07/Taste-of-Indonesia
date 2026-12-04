@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Resources\RevenueReportResource\Pages\ListRevenueReports;
 use App\Models\Business;
 use App\Models\Order;
+use App\Models\Payout;
 use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -11,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 class RevenueReportResource extends Resource
 {
@@ -31,7 +34,7 @@ class RevenueReportResource extends Resource
     {
         return $table
             ->query(function () {
-                return \App\Models\Order::query()
+                return Order::query()
                     ->whereHas('payment', function ($q) {
                         $q->whereNotIn('status', ['incomplete', 'failed']);
                     })
@@ -69,7 +72,7 @@ class RevenueReportResource extends Resource
                     ->label('Total Payouts')
                     ->money('AUD')
                     ->getStateUsing(function ($record) {
-                        return \App\Models\Payout::where('business_id', $record->business_id)
+                        return Payout::where('business_id', $record->business_id)
                             ->where('status', 'paid')
                             ->sum('amount');
                     })
@@ -81,7 +84,7 @@ class RevenueReportResource extends Resource
                     ->getStateUsing(function ($record) {
                         $totalNet = $record->total_net ?? 0;
 
-                        $paidOut = \App\Models\Payout::where('business_id', $record->business_id)
+                        $paidOut = Payout::where('business_id', $record->business_id)
                             ->where('status', 'paid')
                             ->sum('amount');
 
@@ -121,10 +124,10 @@ class RevenueReportResource extends Resource
                     ->action(function (array $data) {
                         $params = [];
                         if (! empty($data['from'])) {
-                            $params['from'] = \Illuminate\Support\Carbon::parse($data['from'])->format('Y-m-d');
+                            $params['from'] = Carbon::parse($data['from'])->format('Y-m-d');
                         }
                         if (! empty($data['until'])) {
-                            $params['until'] = \Illuminate\Support\Carbon::parse($data['until'])->format('Y-m-d');
+                            $params['until'] = Carbon::parse($data['until'])->format('Y-m-d');
                         }
                         if (! empty($data['business_id'])) {
                             $params['business_id'] = $data['business_id'];
@@ -146,7 +149,7 @@ class RevenueReportResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => \App\Filament\Resources\RevenueReportResource\Pages\ListRevenueReports::route('/'),
+            'index' => ListRevenueReports::route('/'),
         ];
     }
 }

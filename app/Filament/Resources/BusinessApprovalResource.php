@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Resources\BusinessApprovalResource\Pages\EditBusinessApproval;
+use App\Filament\Resources\BusinessApprovalResource\Pages\ListBusinessApprovals;
+use App\Helpers\NotificationHelper;
 use App\Models\Business;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -114,7 +117,7 @@ class BusinessApprovalResource extends Resource
 
                         // Kirim notifikasi ke user
                         if ($record->user_id) {
-                            \App\Helpers\NotificationHelper::send(
+                            NotificationHelper::send(
                                 $record->user_id,
                                 'Bisnis kamu telah disetujui',
                                 'Selamat! Bisnis "'.$record->name.'" telah disetujui dan akan ditampilkan ke publik.',
@@ -145,7 +148,7 @@ class BusinessApprovalResource extends Resource
                         $record->delete();
 
                         if ($userId) {
-                            \App\Helpers\NotificationHelper::send(
+                            NotificationHelper::send(
                                 $userId,
                                 'Bisnis kamu ditolak',
                                 'Bisnis "'.$businessName.'" ditolak. Alasan: '.$data['reason'],
@@ -169,8 +172,8 @@ class BusinessApprovalResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => \App\Filament\Resources\BusinessApprovalResource\Pages\ListBusinessApprovals::route('/'),
-            'edit' => \App\Filament\Resources\BusinessApprovalResource\Pages\EditBusinessApproval::route('/{record}/edit'),
+            'index' => ListBusinessApprovals::route('/'),
+            'edit' => EditBusinessApproval::route('/{record}/edit'),
         ];
     }
 }

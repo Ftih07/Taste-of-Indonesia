@@ -2,11 +2,17 @@
 
 namespace App\Models; // Defines the namespace of this model, following Laravel's MVC structure
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model; // Imports the base Eloquent Model class
-use Illuminate\Support\Facades\Storage; // <- ini harus ada
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
+
+// <- ini harus ada
 
 class Testimonial extends Model
 {
+    use HasFactory;
+
     // Specifies the attributes that are mass assignable
     protected $fillable = [
         'order_id',
@@ -28,7 +34,7 @@ class Testimonial extends Model
      * Define a relationship where a testimonial belongs to a business.
      * This means that each testimonial is associated with a single business.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * @return BelongsTo
      */
     public function business()
     {
@@ -39,7 +45,7 @@ class Testimonial extends Model
      * Define a relationship where a testimonial belongs to a testimonial user.
      * This means that each testimonial is associated with a single user who gave the review.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * @return BelongsTo
      */
     public function testimonial_user()
     {

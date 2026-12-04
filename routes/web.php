@@ -7,13 +7,22 @@ use App\Http\Controllers\BusinessClaimController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\BusinessExportController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Dashboard\TestimonialController;
 use App\Http\Controllers\DashboardBusinessController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventsController;
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NewsController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OrderDashboardController;
+use App\Http\Controllers\OrderTrackingController;
+use App\Http\Controllers\Partner\AuthController;
+use App\Http\Controllers\Partner\OrderController;
+use App\Http\Controllers\ProductDashboardController;
+use App\Http\Controllers\ProsperityExpoRegistrationController;
 use App\Http\Controllers\QrLinkDownloadController;
 use App\Http\Controllers\TestimonialAuthController;
 use App\Http\Middleware\CheckRole;
@@ -42,62 +51,60 @@ Route::put('/dashboard/business', [DashboardBusinessController::class, 'update']
 Route::delete('/dashboard', [BusinessController::class, 'destroy'])->name('dashboard.destroy');
 
 Route::prefix('/dashboard')->middleware(['auth', 'token.expired', 'check.role:seller'])->group(function () {
-    Route::get('/product', [\App\Http\Controllers\ProductDashboardController::class, 'index'])->name('dashboard.product');
-    Route::post('/product', [\App\Http\Controllers\ProductDashboardController::class, 'store'])->name('dashboard.product.store');
-    Route::delete('/product/{id}', [\App\Http\Controllers\ProductDashboardController::class, 'destroy'])->name('dashboard.product.destroy');
-    Route::get('/dashboard/product/{id}/edit', [\App\Http\Controllers\ProductDashboardController::class, 'edit'])->name('dashboard.product.edit');
-    Route::put('/dashboard/product/{id}', [\App\Http\Controllers\ProductDashboardController::class, 'update'])->name('dashboard.product.update');
-    Route::post('/dashboard/product/toggle-sell', [\App\Http\Controllers\ProductDashboardController::class, 'toggleSell'])->name('dashboard.product.toggle-sell');
+    Route::get('/product', [ProductDashboardController::class, 'index'])->name('dashboard.product');
+    Route::post('/product', [ProductDashboardController::class, 'store'])->name('dashboard.product.store');
+    Route::delete('/product/{id}', [ProductDashboardController::class, 'destroy'])->name('dashboard.product.destroy');
+    Route::get('/dashboard/product/{id}/edit', [ProductDashboardController::class, 'edit'])->name('dashboard.product.edit');
+    Route::put('/dashboard/product/{id}', [ProductDashboardController::class, 'update'])->name('dashboard.product.update');
+    Route::post('/dashboard/product/toggle-sell', [ProductDashboardController::class, 'toggleSell'])->name('dashboard.product.toggle-sell');
 
     // Option Groups
-    Route::post('/product/option-group', [\App\Http\Controllers\ProductDashboardController::class, 'storeOptionGroup'])->name('dashboard.product.optionGroup.store');
-    Route::delete('/product/option-group/{id}', [\App\Http\Controllers\ProductDashboardController::class, 'destroyOptionGroup'])->name('dashboard.product.optionGroup.destroy');
-    Route::put('/product/option-group/{id}', [\App\Http\Controllers\ProductDashboardController::class, 'updateOptionGroup'])->name('dashboard.product.optionGroup.update');
+    Route::post('/product/option-group', [ProductDashboardController::class, 'storeOptionGroup'])->name('dashboard.product.optionGroup.store');
+    Route::delete('/product/option-group/{id}', [ProductDashboardController::class, 'destroyOptionGroup'])->name('dashboard.product.optionGroup.destroy');
+    Route::put('/product/option-group/{id}', [ProductDashboardController::class, 'updateOptionGroup'])->name('dashboard.product.optionGroup.update');
 
     // Categories
-    Route::post('/product/category', [\App\Http\Controllers\ProductDashboardController::class, 'storeCategory'])->name('dashboard.product.category.store');
-    Route::delete('/product/category/{id}', [\App\Http\Controllers\ProductDashboardController::class, 'destroyCategory'])->name('dashboard.product.category.destroy');
-    Route::put('/product/category/{id}', [\App\Http\Controllers\ProductDashboardController::class, 'updateCategory'])->name('dashboard.product.category.update');
+    Route::post('/product/category', [ProductDashboardController::class, 'storeCategory'])->name('dashboard.product.category.store');
+    Route::delete('/product/category/{id}', [ProductDashboardController::class, 'destroyCategory'])->name('dashboard.product.category.destroy');
+    Route::put('/product/category/{id}', [ProductDashboardController::class, 'updateCategory'])->name('dashboard.product.category.update');
 
-    Route::get('/orders', [\App\Http\Controllers\OrderDashboardController::class, 'index'])->name('dashboard.orders');
-    Route::get('/orders/{id}', [\App\Http\Controllers\OrderDashboardController::class, 'show'])
+    Route::get('/orders', [OrderDashboardController::class, 'index'])->name('dashboard.orders');
+    Route::get('/orders/{id}', [OrderDashboardController::class, 'show'])
         ->name('dashboard.orders.show');
 
     // Tambahan untuk shipping
-    Route::get('/dashboard/orders/shipping', [\App\Http\Controllers\OrderDashboardController::class, 'shipping'])
+    Route::get('/dashboard/orders/shipping', [OrderDashboardController::class, 'shipping'])
         ->name('dashboard.orders.shipping');
-    Route::patch('/dashboard/orders/shipping', [\App\Http\Controllers\OrderDashboardController::class, 'updateShipping'])
+    Route::patch('/dashboard/orders/shipping', [OrderDashboardController::class, 'updateShipping'])
         ->name('dashboard.orders.shipping.update');
 
-    Route::post('/orders/request', [\App\Http\Controllers\OrderDashboardController::class, 'requestActivation'])->name('dashboard.orders.request');
-    Route::patch('/orders/{order}/status', [\App\Http\Controllers\OrderDashboardController::class, 'updateStatus'])->name('dashboard.orders.updateStatus');
-    Route::patch('/orders/{order}/approve', [\App\Http\Controllers\OrderDashboardController::class, 'approve'])->name('dashboard.orders.approve');
-    Route::patch('/orders/{order}/reject', [\App\Http\Controllers\OrderDashboardController::class, 'reject'])->name('dashboard.orders.reject');
+    Route::post('/orders/request', [OrderDashboardController::class, 'requestActivation'])->name('dashboard.orders.request');
+    Route::patch('/orders/{order}/status', [OrderDashboardController::class, 'updateStatus'])->name('dashboard.orders.updateStatus');
+    Route::patch('/orders/{order}/approve', [OrderDashboardController::class, 'approve'])->name('dashboard.orders.approve');
+    Route::patch('/orders/{order}/reject', [OrderDashboardController::class, 'reject'])->name('dashboard.orders.reject');
 });
 
 Route::middleware(['auth', 'check.role:seller'])->group(function () {
-    Route::get('/dashboard/testimonial', [\App\Http\Controllers\Dashboard\TestimonialController::class, 'index'])->name('dashboard.testimonial');
-    Route::post('/dashboard/testimonial/{testimonial}/reply', [\App\Http\Controllers\Dashboard\TestimonialController::class, 'reply'])->name('dashboard.testimonial.reply');
-    Route::post('/dashboard/testimonial/{testimonial}/like', [\App\Http\Controllers\Dashboard\TestimonialController::class, 'like'])->name('dashboard.testimonial.like');
+    Route::get('/dashboard/testimonial', [TestimonialController::class, 'index'])->name('dashboard.testimonial');
+    Route::post('/dashboard/testimonial/{testimonial}/reply', [TestimonialController::class, 'reply'])->name('dashboard.testimonial.reply');
+    Route::post('/dashboard/testimonial/{testimonial}/like', [TestimonialController::class, 'like'])->name('dashboard.testimonial.like');
 });
 
 // Untuk Partner
 Route::prefix('partner')->name('partner.')->group(function () {
     Route::middleware('guest')->group(function () {
-        Route::get('/login', [\App\Http\Controllers\Partner\AuthController::class, 'showLoginForm'])->name('login');
-        Route::post('/login', [\App\Http\Controllers\Partner\AuthController::class, 'login'])->name('login.submit');
+        Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+        Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
     });
 
     Route::middleware(['auth', 'check.role:partner'])->group(function () {
-        Route::post('/logout', [\App\Http\Controllers\Partner\AuthController::class, 'logout'])->name('logout');
-        Route::get('/orders', [\App\Http\Controllers\Partner\OrderController::class, 'index'])->name('orders.index');
-        Route::get('/orders/{order}', [\App\Http\Controllers\Partner\OrderController::class, 'show'])->name('orders.show');
+        Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+        Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     });
 });
 
 // routes/web.php
-use App\Http\Controllers\ChatController;
-use App\Http\Controllers\OrderTrackingController;
 
 Route::middleware(['auth'])->group(function () {
     // pisah middleware per role sesuai maumu
@@ -138,14 +145,13 @@ Route::middleware(['auth', 'check.role:customer'])->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifications/{notification}/read', [\App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.read');
-    Route::delete('/notifications/{notification}', [\App\Http\Controllers\NotificationController::class, 'destroy'])->name('notifications.destroy');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::delete('/notifications/{notification}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
 });
 
 // Import the controller class that will handle these routes.
 // This line ensures that Laravel knows where to find the `ProsperityExpoRegistrationController`.
-use App\Http\Controllers\ProsperityExpoRegistrationController;
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
@@ -273,14 +279,14 @@ Route::get('/export-business-pdf/{id}', [BusinessExportController::class, 'expor
 
 Route::get('businesses/export-all-pdf', [BusinessExportController::class, 'exportAllPdf'])
     ->name('export-all-businesses-pdf');
-Route::get('/export/payouts', [\App\Http\Controllers\ExportController::class, 'exportPayouts'])->name('export.payouts');
-Route::get('/export/revenue', [\App\Http\Controllers\ExportController::class, 'exportRevenue'])
+Route::get('/export/payouts', [ExportController::class, 'exportPayouts'])->name('export.payouts');
+Route::get('/export/revenue', [ExportController::class, 'exportRevenue'])
     ->name('export.revenue');
-Route::get('/export/orders', [\App\Http\Controllers\ExportController::class, 'exportOrders'])
+Route::get('/export/orders', [ExportController::class, 'exportOrders'])
     ->name('export.orders');
 Route::get('/dashboard/export', [DashboardController::class, 'export'])
     ->name('dashboard.export');
-Route::get('/export/messages', [\App\Http\Controllers\ExportController::class, 'exportMessages'])->name('export.messages');
+Route::get('/export/messages', [ExportController::class, 'exportMessages'])->name('export.messages');
 
 // Define a GET route for displaying the registration form.
 // When a user visits the URL '/prosperity-expo' using a GET request (e.g., by typing it in the browser),

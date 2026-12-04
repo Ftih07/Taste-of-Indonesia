@@ -6,7 +6,10 @@ use App\Models\Business; // Imports the base class for creating custom Filament 
 use App\Models\Testimonial; // Imports Livewire trait to handle file uploads.
 use Filament\Pages\Page; // Imports the Testimonial Eloquent model.
 use Illuminate\Support\Facades\Storage; // Imports the Business Eloquent model.
-use Livewire\WithFileUploads; // Imports the Storage facade for file system operations.
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+
+ // Imports the Storage facade for file system operations.
 
 /**
  * Class ImportTestimonialSeeder
@@ -60,7 +63,7 @@ class ImportTestimonialSeeder extends Page
      * Public Livewire property to hold the uploaded JSON file.
      * Livewire automatically binds the uploaded file object to this property.
      *
-     * @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile|null
+     * @var TemporaryUploadedFile|null
      */
     public $json_file;
 

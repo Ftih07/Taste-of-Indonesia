@@ -4,10 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\ParticipantRegisterProsperityExpo; // Import the Eloquent Model for participants
 use Barryvdh\DomPDF\Facade\Pdf; // Import the Request class to handle incoming HTTP requests
-use Illuminate\Http\Request; // Import Laravel's string manipulation helper (for UUID generation)
-use Illuminate\Support\Facades\Storage; // Import the QR Code facade (assuming simple-qrcode package is installed)
-use Illuminate\Support\Str; // Import the PDF facade (assuming barryvdh/laravel-dompdf package is installed)
-use SimpleSoftwareIO\QrCode\Facades\QrCode; // Import the Storage facade for file operations
+use Illuminate\Http\RedirectResponse; // Import Laravel's string manipulation helper (for UUID generation)
+use Illuminate\Http\Request; // Import the QR Code facade (assuming simple-qrcode package is installed)
+use Illuminate\Support\Facades\Storage; // Import the PDF facade (assuming barryvdh/laravel-dompdf package is installed)
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+ // Import the Storage facade for file operations
 
 // This class handles all the logic related to participant registration for the Prosperity Expo.
 // It manages showing the registration form, processing submissions, generating QR codes and PDFs,
@@ -18,7 +23,7 @@ class ProsperityExpoRegistrationController extends Controller
      * Displays the registration form page for the Prosperity Expo.
      * This method is typically accessed via a GET request to a specific route.
      *
-     * @return \Illuminate\View\View Returns the 'prosperity-expo.create' Blade view.
+     * @return View Returns the 'prosperity-expo.create' Blade view.
      */
     public function create()
     {
@@ -34,7 +39,7 @@ class ProsperityExpoRegistrationController extends Controller
      * and then redirects the user to a thank you page.
      *
      * @param  Request  $request  The incoming HTTP request containing form data.
-     * @return \Illuminate\Http\RedirectResponse Redirects to the thank you page.
+     * @return RedirectResponse Redirects to the thank you page.
      */
     public function store(Request $request)
     {
@@ -107,7 +112,7 @@ class ProsperityExpoRegistrationController extends Controller
      * It fetches the participant's details using the QR code from the URL.
      *
      * @param  string  $qrCode  The unique QR code of the participant.
-     * @return \Illuminate\View\View Returns the 'prosperity-expo.thank-you' Blade view with participant data.
+     * @return View Returns the 'prosperity-expo.thank-you' Blade view with participant data.
      */
     public function thankYou($qrCode)
     {
@@ -123,7 +128,7 @@ class ProsperityExpoRegistrationController extends Controller
      * Allows downloading the generated PDF confirmation for a participant.
      *
      * @param  string  $qrCode  The unique QR code of the participant.
-     * @return \Symfony\Component\HttpFoundation\StreamedResponse Downloads the PDF file.
+     * @return StreamedResponse Downloads the PDF file.
      */
     public function downloadPdf($qrCode)
     {

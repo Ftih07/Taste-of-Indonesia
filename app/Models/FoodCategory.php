@@ -3,7 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory; // Trait for generating fake model instances (for testing/seeding).
-use Illuminate\Database\Eloquent\Model;              // Base Eloquent Model class.
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
+// Base Eloquent Model class.
 
 /**
  * Class FoodCategory
@@ -38,7 +41,7 @@ class FoodCategory extends Model
      * Define the many-to-many relationship with the Business model.
      * A FoodCategory can belong to many Businesses, and a Business can have many FoodCategories.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     * @return BelongsToMany
      */
     public function businesses()
     {

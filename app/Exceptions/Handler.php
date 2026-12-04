@@ -3,8 +3,12 @@
 namespace App\Exceptions; // Defines the namespace for the application's custom exception handler.
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler; // Imports Laravel's base exception handler.
-use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface; // Imports the Throwable interface, which all exceptions implement.
-use Throwable; // Imports the interface for HTTP-specific exceptions.
+use Illuminate\Http\Request; // Imports the Throwable interface, which all exceptions implement.
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
+
+ // Imports the interface for HTTP-specific exceptions.
 
 /**
  * Class Handler
@@ -24,7 +28,7 @@ class Handler extends ExceptionHandler
      * This is typically used for exceptions that are expected and don't require
      * immediate developer attention (e.g., 404 Not Found, 403 Forbidden).
      *
-     * @var array<int, class-string<\Throwable>>
+     * @var array<int, class-string<Throwable>>
      */
     protected $dontReport = [
         // Example: \Illuminate\Auth\Access\AuthorizationException::class,
@@ -73,9 +77,9 @@ class Handler extends ExceptionHandler
      * an HTTP response that can be sent back to the user's browser.
      * It's the primary place to customize the error pages your application displays.
      *
-     * @param  \Illuminate\Http\Request  $request  The incoming HTTP request.
-     * @param  \Throwable  $exception  The exception that occurred.
-     * @return \Symfony\Component\HttpFoundation\Response
+     * @param  Request  $request  The incoming HTTP request.
+     * @param  Throwable  $exception  The exception that occurred.
+     * @return Response
      */
     public function render($request, Throwable $exception)
     {

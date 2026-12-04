@@ -1,9 +1,14 @@
 <?php
 
-use App\Http\Middleware\TrackTraffic; // Import the base Application class for Laravel.
-use Illuminate\Foundation\Application; // Import the Exceptions configuration class.
-use Illuminate\Foundation\Configuration\Exceptions; // Import the Middleware configuration class.
-use Illuminate\Foundation\Configuration\Middleware; // Import the custom TrackTraffic middleware.
+use App\Http\Middleware\CheckRole; // Import the base Application class for Laravel.
+use App\Http\Middleware\LoginThrottle; // Import the Exceptions configuration class.
+use App\Http\Middleware\TokenExpired; // Import the Middleware configuration class.
+use App\Http\Middleware\TrackTraffic;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+
+ // Import the custom TrackTraffic middleware.
 
 /**
  * Laravel Application Bootstrap File
@@ -47,9 +52,9 @@ return Application::configure(basePath: dirname(__DIR__)) // Start configuring t
         $middleware->append(TrackTraffic::class);
 
         $middleware->alias([
-            'check.role' => \App\Http\Middleware\CheckRole::class,
-            'token.expired' => \App\Http\Middleware\TokenExpired::class, // contoh
-            'login.throttle' => \App\Http\Middleware\LoginThrottle::class, // ✅ Tambahkan ini
+            'check.role' => CheckRole::class,
+            'token.expired' => TokenExpired::class, // contoh
+            'login.throttle' => LoginThrottle::class, // ✅ Tambahkan ini
         ]);
 
         // --- Important Middleware Context ---

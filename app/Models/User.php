@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
  */
 class User extends Authenticatable implements FilamentUser
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     /**
@@ -80,7 +81,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function addRole(string $roleName): void
     {
-        $role = \App\Models\Role::where('name', $roleName)->first();
+        $role = Role::where('name', $roleName)->first();
         if ($role && ! $this->hasRole($roleName)) {
             $this->roles()->attach($role->id);
         }
@@ -102,12 +103,12 @@ class User extends Authenticatable implements FilamentUser
 
     public function businessClaim()
     {
-        return $this->hasOne(\App\Models\BusinessClaim::class);
+        return $this->hasOne(BusinessClaim::class);
     }
 
     public function notifications()
     {
-        return $this->hasMany(\App\Models\Notification::class);
+        return $this->hasMany(Notification::class);
     }
 
     public function testimonialLikes()
@@ -117,11 +118,11 @@ class User extends Authenticatable implements FilamentUser
 
     public function orders()
     {
-        return $this->hasMany(\App\Models\Order::class, 'user_id');
+        return $this->hasMany(Order::class, 'user_id');
     }
 
     public function cart()
     {
-        return $this->hasOne(\App\Models\Cart::class);
+        return $this->hasOne(Cart::class);
     }
 }

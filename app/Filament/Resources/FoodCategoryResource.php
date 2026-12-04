@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\FoodCategoryResource\Pages;
 use App\Models\FoodCategory;
+use Carbon\Carbon;
 use Filament\Forms;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Form;
@@ -169,11 +170,11 @@ class FoodCategoryResource extends Resource
                         $indicators = [];
 
                         if ($data['created_from'] ?? null) {
-                            $indicators[] = 'Created from '.\Carbon\Carbon::parse($data['created_from'])->toFormattedDateString();
+                            $indicators[] = 'Created from '.Carbon::parse($data['created_from'])->toFormattedDateString();
                         }
 
                         if ($data['created_until'] ?? null) {
-                            $indicators[] = 'Created until '.\Carbon\Carbon::parse($data['created_until'])->toFormattedDateString();
+                            $indicators[] = 'Created until '.Carbon::parse($data['created_until'])->toFormattedDateString();
                         }
 
                         return $indicators;

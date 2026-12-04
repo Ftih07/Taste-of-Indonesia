@@ -123,7 +123,7 @@ class CheckoutController extends Controller
             'delivery_option' => 'required|in:pickup,delivery',
         ]);
 
-        $business = \App\Models\Business::findOrFail($request->business_id);
+        $business = Business::findOrFail($request->business_id);
 
         // 🔹 kalau virtual, langsung balikin flat ongkir aja
         if ($business->is_virtual) {
@@ -148,7 +148,7 @@ class CheckoutController extends Controller
             ]);
         }
 
-        $apiKey = env('GOOGLE_MAPS_API_KEY');
+        $apiKey = config('services.google_maps.key');
         $distance_url = "https://maps.googleapis.com/maps/api/distancematrix/json?origins={$business->latitude},{$business->longitude}&destinations={$request->shipping_lat},{$request->shipping_lng}&units=metric&key={$apiKey}";
         $distance_data = json_decode(file_get_contents($distance_url), true);
 
@@ -233,7 +233,7 @@ class CheckoutController extends Controller
             $distance_km = 0;
         } else {
             // ✅ Normal delivery
-            $apiKey = env('GOOGLE_MAPS_API_KEY');
+            $apiKey = config('services.google_maps.key');
             $distance_url = "https://maps.googleapis.com/maps/api/distancematrix/json?origins={$cart->business->latitude},{$cart->business->longitude}&destinations={$request->shipping_lat},{$request->shipping_lng}&units=metric&key={$apiKey}";
             $distance_data = json_decode(file_get_contents($distance_url), true);
 
@@ -313,7 +313,7 @@ class CheckoutController extends Controller
         $chargeableWeight = max($totalWeightActual, $totalWeightVolumetric);
 
         // 2️⃣ Ambil tarif per kg bisnis
-        $business = \App\Models\Business::findOrFail($request->business_id);
+        $business = Business::findOrFail($request->business_id);
         $pricePerKg = $business->price_per_kg ?? 0;
 
         // 3️⃣ Hitung shipping cost (ongkir berdasar berat)
@@ -338,7 +338,7 @@ class CheckoutController extends Controller
         // ===================================
 
         // Set API key Stripe
-        Stripe::setApiKey(env('STRIPE_SECRET'));
+        Stripe::setApiKey(config('services.stripe.secret'));
 
         // Buat PaymentIntent dengan manual capture
         $paymentIntent = PaymentIntent::create([

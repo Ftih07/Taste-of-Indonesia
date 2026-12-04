@@ -148,7 +148,7 @@ class RevenueReportExport implements FromCollection, ShouldAutoSize, WithColumnF
                     $row = $i + 2;
                     $cell = "F{$row}";
                     $balance = ($record->total_net ?? 0) - (
-                        \App\Models\Payout::where('business_id', $record->business_id)
+                        Payout::where('business_id', $record->business_id)
                             ->where('status', 'paid')->sum('amount')
                     );
 

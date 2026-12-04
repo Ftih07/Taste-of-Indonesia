@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\TestimonialUser;
+use App\Models\User;
+
 return [
 
     /*
@@ -67,12 +70,12 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', App\Models\User::class),
+            'model' => env('AUTH_MODEL', User::class),
         ],
         // Testimonial Users
         'testimonial_users' => [
             'driver' => 'eloquent',
-            'model' => App\Models\TestimonialUser::class,
+            'model' => TestimonialUser::class,
         ],
         // 'users' => [
         //     'driver' => 'database',

@@ -4,14 +4,17 @@ namespace App\Exports; // Defines the namespace for the export class.
 
 use App\Models\Business; // Imports the Business Eloquent model.
 use Carbon\Carbon; // Trait to specify that the export gets its data from a collection.
-use Maatwebsite\Excel\Concerns\FromCollection; // Trait to add a header row to the export.
-use Maatwebsite\Excel\Concerns\ShouldAutoSize; // Trait to map data from the collection to the export row.
-use Maatwebsite\Excel\Concerns\WithHeadings; // Trait to apply styles to the export.
-use Maatwebsite\Excel\Concerns\WithMapping; // Trait to set the title of the worksheet.
-use Maatwebsite\Excel\Concerns\WithStyles; // Trait to automatically size columns.
-use Maatwebsite\Excel\Concerns\WithTitle; // Imports the Worksheet class for styling.
-use PhpOffice\PhpSpreadsheet\Style\Fill; // Imports Fill class for background colors in styles.
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet; // Imports Carbon for date and time formatting.
+use Illuminate\Support\Collection; // Trait to add a header row to the export.
+use Maatwebsite\Excel\Concerns\FromCollection; // Trait to map data from the collection to the export row.
+use Maatwebsite\Excel\Concerns\ShouldAutoSize; // Trait to apply styles to the export.
+use Maatwebsite\Excel\Concerns\WithHeadings; // Trait to set the title of the worksheet.
+use Maatwebsite\Excel\Concerns\WithMapping; // Trait to automatically size columns.
+use Maatwebsite\Excel\Concerns\WithStyles; // Imports the Worksheet class for styling.
+use Maatwebsite\Excel\Concerns\WithTitle; // Imports Fill class for background colors in styles.
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+
+ // Imports Carbon for date and time formatting.
 
 /**
  * Class BusinessesExport
@@ -35,7 +38,7 @@ class BusinessesExport implements FromCollection,        // Allows setting the t
      * related models (`type`, `qrLink`, `galleries`, `products`) to prevent N+1 query issues,
      * ensuring that related data is available when mapping each business.
      *
-     * @return \Illuminate\Support\Collection
+     * @return Collection
      */
     public function collection()
     {

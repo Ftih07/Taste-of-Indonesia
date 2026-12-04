@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\FoodCategory;
 use App\Models\QrLink;
 use App\Models\Type;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -62,8 +63,8 @@ class DashboardBusinessController extends Controller
                         $close = str_replace('.', ':', $close);
 
                         // Parse pakai Carbon
-                        $openTime = \Carbon\Carbon::parse($open)->format('H:i');
-                        $closeTime = \Carbon\Carbon::parse($close)->format('H:i');
+                        $openTime = Carbon::parse($open)->format('H:i');
+                        $closeTime = Carbon::parse($close)->format('H:i');
 
                         // Gabung lagi ke format standar
                         $time = $openTime.' - '.$closeTime;

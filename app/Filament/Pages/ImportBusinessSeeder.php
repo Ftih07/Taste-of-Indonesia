@@ -5,8 +5,12 @@ namespace App\Filament\Pages; // Defines the namespace for this Filament custom 
 use App\Models\Business; // Imports the base Filament Page class.
 use App\Models\Type; // Imports the Storage facade for file system operations.
 use Filament\Pages\Page; // Imports Livewire trait for handling file uploads.
-use Illuminate\Support\Facades\Storage; // Imports the Business Eloquent model.
-use Livewire\WithFileUploads; // Imports the Type Eloquent model.
+use Illuminate\Database\Eloquent\Collection; // Imports the Business Eloquent model.
+use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+
+ // Imports the Type Eloquent model.
 
 /**
  * Class ImportBusinessSeeder
@@ -46,7 +50,7 @@ class ImportBusinessSeeder extends Page
      * Public property to temporarily store the uploaded JSON file.
      * Livewire automatically handles binding the uploaded file to this property.
      *
-     * @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile|null
+     * @var TemporaryUploadedFile|null
      */
     public $json_file;
 
@@ -150,7 +154,7 @@ class ImportBusinessSeeder extends Page
      * This method is automatically called when `$this->types` is accessed in the Blade view,
      * allowing the dynamic population of a dropdown (e.g., a <select> element).
      */
-    public function getTypesProperty(): \Illuminate\Database\Eloquent\Collection
+    public function getTypesProperty(): Collection
     {
         // Retrieve all records from the 'types' table.
         return Type::all();

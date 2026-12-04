@@ -435,7 +435,7 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                     Tables\Actions\DeleteBulkAction::make(),
 
                     // Custom Bulk Action: Mark multiple selected participants as 'present'
-                    Tables\Actions\BulkAction::make('mark_present_bulk')
+                    BulkAction::make('mark_present_bulk')
                         ->label('Mark Selected as Present')
                         ->icon('heroicon-o-check-circle')
                         ->color('success')
@@ -454,7 +454,7 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                         ->deselectRecordsAfterCompletion(), // Deselects records after the action is done
 
                     // Custom Bulk Action: Export selected participants to Excel
-                    Tables\Actions\BulkAction::make('export_selected')
+                    BulkAction::make('export_selected')
                         ->label('Export Selected')
                         ->icon('heroicon-o-document-arrow-down')
                         ->color('info')
@@ -468,7 +468,7 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                                 'selected-participants-'.now()->format('Y-m-d').'.xlsx'
                             );
                         }),
-                    Tables\Actions\BulkAction::make('export_selected')
+                    BulkAction::make('export_selected')
                         ->label('Export Selected (CSV)')
                         ->icon('heroicon-o-document-arrow-down')
                         ->color('info')
@@ -476,13 +476,13 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                             try {
                                 $ids = $records->pluck('id')->toArray();
 
-                                return \Maatwebsite\Excel\Facades\Excel::download(
+                                return Excel::download(
                                     new ParticipantRegisterProsperityExpoExport($ids),
                                     'selected-participants-'.now()->format('Y-m-d').'.csv',
                                     \Maatwebsite\Excel\Excel::CSV // ✅ Export as CSV
                                 );
                             } catch (\Exception $e) {
-                                \Filament\Notifications\Notification::make()
+                                Notification::make()
                                     ->title('Export Failed')
                                     ->body('Error while generating the CSV file.')
                                     ->danger()

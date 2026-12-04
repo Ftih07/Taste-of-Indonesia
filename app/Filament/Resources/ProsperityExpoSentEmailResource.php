@@ -73,7 +73,7 @@ class ProsperityExpoSentEmailResource extends Resource
                     ->requiresConfirmation()
                     ->action(function (Collection $records) {
                         foreach ($records as $record) {
-                            Mail::to($record->email)->send(new \App\Mail\ProsperityExpoMail($record));
+                            Mail::to($record->email)->send(new ProsperityExpoMail($record));
 
                             $record->update(['sent_at' => now()]);
                         }

@@ -3,7 +3,9 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\OrderResource\Pages;
+use App\Helpers\NotificationHelper;
 use App\Models\Order;
+use App\Models\ProductOption;
 use App\Models\User;
 use App\Services\ChatService;
 use Filament\Forms;
@@ -23,7 +25,10 @@ use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
+use Stripe\PaymentIntent;
+use Stripe\Stripe;
 
 class OrderResource extends Resource
 {
@@ -45,7 +50,7 @@ class OrderResource extends Resource
     }
 
     // 🔹 Method filter query
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
             ->whereHas('payment', function ($q) {
@@ -147,23 +152,23 @@ class OrderResource extends Resource
                         ])
                         ->disabled(),
 
-                    Forms\Components\TextInput::make('total_weight_actual')
+                    TextInput::make('total_weight_actual')
                         ->label('Total Actual Weight (kg)')
                         ->disabled(),
 
-                    Forms\Components\TextInput::make('total_volume')
+                    TextInput::make('total_volume')
                         ->label('Total Volume (cm³)')
                         ->disabled(),
 
-                    Forms\Components\TextInput::make('total_weight_volumetric')
+                    TextInput::make('total_weight_volumetric')
                         ->label('Total Volumetric Weight (kg)')
                         ->disabled(),
 
-                    Forms\Components\TextInput::make('chargeable_weight')
+                    TextInput::make('chargeable_weight')
                         ->label('Chargeable Weight (kg)')
                         ->disabled(),
 
-                    Forms\Components\TextInput::make('shipping_cost')
+                    TextInput::make('shipping_cost')
                         ->label('Shipping Cost (A$)')
                         ->disabled(),
 
@@ -213,7 +218,7 @@ class OrderResource extends Resource
                                 );
                                 $chatCustomer->touch();
 
-                                \App\Helpers\NotificationHelper::send(
+                                NotificationHelper::send(
                                     $record->user_id,
                                     'Order Update',
                                     "Hey there, order #{$record->order_number} has just been updated — it's now: {$statusText}",
@@ -233,7 +238,7 @@ class OrderResource extends Resource
                                 );
                                 $chatPartner->touch();
 
-                                \App\Helpers\NotificationHelper::send(
+                                NotificationHelper::send(
                                     $record->partner_id,
                                     'Order Update',
                                     "G'day! Order #{$record->order_number} is now: {$statusText}",
@@ -267,7 +272,7 @@ class OrderResource extends Resource
                                         foreach ($options as $group) {
                                             if (! empty($group['selected'])) {
                                                 foreach ($group['selected'] as $selected) {
-                                                    $option = \App\Models\ProductOption::find($selected['id']);
+                                                    $option = ProductOption::find($selected['id']);
                                                     if ($option) {
                                                         $price = $selected['price'] ?? $option->price;
                                                         $html .= "{$group['group_name']} - {$option->name} (+A$".number_format($price, 2).")\n";
@@ -421,7 +426,7 @@ class OrderResource extends Resource
                                 foreach ($options as $group) {
                                     if (! empty($group['selected'])) {
                                         foreach ($group['selected'] as $selected) {
-                                            $option = \App\Models\ProductOption::find($selected['id']);
+                                            $option = ProductOption::find($selected['id']);
                                             if ($option) {
                                                 $price = $selected['price'] ?? $option->price;
                                                 $html .= "- {$option->name} (+A$".number_format($price, 2).')<br>';
@@ -456,7 +461,7 @@ class OrderResource extends Resource
                     ->label('Shipping Cost')
                     ->money('AUD'), // ini sudah otomatis A$
 
-                Tables\Columns\TextColumn::make('shipping_address')
+                TextColumn::make('shipping_address')
                     ->label('Alamat')
                     ->url(fn ($record) => $record->shipping_lat && $record->shipping_lng
                         ? "https://www.google.com/maps/search/?api=1&query={$record->shipping_lat},{$record->shipping_lng}"
@@ -585,8 +590,8 @@ class OrderResource extends Resource
                             }
 
                             // ✅ 2. Kalau stok cukup → baru capture Stripe
-                            \Stripe\Stripe::setApiKey(env('STRIPE_SECRET'));
-                            $paymentIntent = \Stripe\PaymentIntent::retrieve($record->payment->transaction_id);
+                            Stripe::setApiKey(config('services.stripe.secret'));
+                            $paymentIntent = PaymentIntent::retrieve($record->payment->transaction_id);
                             $paymentIntent->capture();
 
                             // ✅ 3. Kurangi stok
@@ -611,7 +616,7 @@ class OrderResource extends Resource
                                 'system'
                             );
 
-                            \App\Helpers\NotificationHelper::send(
+                            NotificationHelper::send(
                                 $customerId,
                                 'Payment Sorted',
                                 "All good! Payment for order #{$record->order_number} is locked in and we're getting it processed now.",
@@ -643,14 +648,14 @@ class OrderResource extends Resource
                     ->requiresConfirmation()
                     ->action(function (Order $record) {
                         try {
-                            \Stripe\Stripe::setApiKey(env('STRIPE_SECRET'));
-                            $paymentIntent = \Stripe\PaymentIntent::retrieve($record->payment->transaction_id);
+                            Stripe::setApiKey(config('services.stripe.secret'));
+                            $paymentIntent = PaymentIntent::retrieve($record->payment->transaction_id);
                             $paymentIntent->cancel();
 
                             $record->payment->update(['status' => 'failed']);
                             $record->update(['delivery_status' => 'canceled']);
 
-                            \App\Helpers\NotificationHelper::send(
+                            NotificationHelper::send(
                                 $record->user_id,
                                 'Payment Cancelled',
                                 "Heads up — order #{$record->order_number} has been cancelled. No stress, if you've paid we'll shoot the refund back soon.",

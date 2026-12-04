@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ReviewScrapper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Str;
 
 class ReviewScrapperController extends Controller
 {
@@ -28,7 +29,7 @@ class ReviewScrapperController extends Controller
             'updated_at' => $reviewScrapper->updated_at,
         ];
 
-        $filename = \Illuminate\Support\Str::slug($reviewScrapper->name).'-'.date('Y-m-d').'.json';
+        $filename = Str::slug($reviewScrapper->name).'-'.date('Y-m-d').'.json';
 
         return Response::make(
             json_encode($data, JSON_PRETTY_PRINT),

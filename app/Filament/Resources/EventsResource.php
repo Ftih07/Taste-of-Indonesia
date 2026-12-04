@@ -74,7 +74,7 @@ class EventsResource extends Resource
                                         Group::make()
                                             ->schema([
                                                 // Event Title input field.
-                                                Forms\Components\TextInput::make('title')
+                                                TextInput::make('title')
                                                     ->label('Event Title') // Label displayed to the user
                                                     ->placeholder('Enter event title') // Placeholder text
                                                     ->required() // Makes the field mandatory
@@ -82,14 +82,14 @@ class EventsResource extends Resource
                                                     ->columnSpan(2), // Spans 2 columns in a 3-column layout
 
                                                 // Event Type input field.
-                                                Forms\Components\TextInput::make('type_events')
+                                                TextInput::make('type_events')
                                                     ->label('Event Type')
                                                     ->placeholder('e.g., Food Festival, Cultural Celebration, Launch Event')
                                                     ->required()
                                                     ->maxLength(100),
 
                                                 // Display Date input field (for display purposes only).
-                                                Forms\Components\TextInput::make('date_events')
+                                                TextInput::make('date_events')
                                                     ->label('Display Date')
                                                     ->placeholder('Custom date format for display')
                                                     ->helperText('This is for display purposes only'), // Small helper text
@@ -103,7 +103,7 @@ class EventsResource extends Resource
                                             ->required()
                                             ->columnSpanFull(), // Spans all available columns
 
-                                        Forms\Components\TextInput::make('meta_keywords')
+                                        TextInput::make('meta_keywords')
                                             ->label('Meta Keywords')
                                             ->placeholder('e.g. festival, food, cultural, Melbourne')
                                             ->helperText('Comma separated keywords for SEO')
@@ -124,14 +124,14 @@ class EventsResource extends Resource
                                         Group::make()
                                             ->schema([
                                                 // Venue Name input field.
-                                                Forms\Components\TextInput::make('place_name')
+                                                TextInput::make('place_name')
                                                     ->label('Venue Name')
                                                     ->placeholder('e.g., Melbourne Convention Centre')
                                                     ->required()
                                                     ->maxLength(255),
 
                                                 // Street Address input field.
-                                                Forms\Components\TextInput::make('street_name')
+                                                TextInput::make('street_name')
                                                     ->label('Street Address')
                                                     ->placeholder('e.g., 1 Convention Centre Pl')
                                                     ->required()
@@ -140,7 +140,7 @@ class EventsResource extends Resource
                                             ->columns(2), // Arranges the fields in 2 columns
 
                                         // Map Embed Link input field.
-                                        Forms\Components\TextInput::make('iframe')
+                                        TextInput::make('iframe')
                                             ->label('Map Embed Link')
                                             ->placeholder('Google Maps iframe or location link')
                                             ->helperText('Optional: Add a map link for better navigation')

@@ -25,7 +25,7 @@ class PayoutsExport implements FromCollection, ShouldAutoSize, WithColumnFormatt
 
     private ?string $to;
 
-    /** @var \Illuminate\Support\Collection<int,\App\Models\Payout> */
+    /** @var Collection<int,Payout> */
     private Collection $rows;
 
     public function __construct(?string $from = null, ?string $to = null)

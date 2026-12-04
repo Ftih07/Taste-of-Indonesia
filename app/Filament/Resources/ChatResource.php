@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Exports\ChatMessagesExport;
 use App\Filament\Resources\ChatResource\Pages;
 use App\Models\Chat;
 use Filament\Forms;
@@ -91,7 +92,7 @@ class ChatResource extends Resource
                     ])
                     ->action(function (array $data) {
                         return Excel::download(
-                            new \App\Exports\ChatMessagesExport(
+                            new ChatMessagesExport(
                                 $data['business_id'] ?? null,
                                 $data['start_date'] ?? null,
                                 $data['end_date'] ?? null,

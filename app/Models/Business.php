@@ -2,9 +2,13 @@
 
 namespace App\Models;
 
-use Carbon\Carbon; // Facade for string manipulation, used here for slug generation.
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Factories\HasFactory; // Facade for string manipulation, used here for slug generation.
 use Illuminate\Database\Eloquent\Model; // Base Eloquent Model class.
 // Trait to enable soft deletion functionality.
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
@@ -16,6 +20,8 @@ use Illuminate\Support\Str;
  */
 class Business extends Model
 {
+    use HasFactory;
+
     /**
      * The attributes that are mass assignable.
      *
@@ -130,7 +136,7 @@ class Business extends Model
      * Defines a one-to-many relationship where a Business can have many GalleryBusiness entries.
      * The foreign key 'business_id' on the 'gallery_businesses' table is used to link them.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @return HasMany
      */
     public function galleries()
     {
@@ -143,7 +149,7 @@ class Business extends Model
      * Defines a one-to-many relationship where a Business can have many Testimonial entries.
      * The foreign key 'business_id' on the 'testimonials' table is used to link them.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @return HasMany
      */
     public function testimonials()
     {
@@ -156,7 +162,7 @@ class Business extends Model
      * Defines a one-to-many relationship where a Business can have many Product entries.
      * By default, Laravel assumes the foreign key 'business_id' on the 'products' table.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @return HasMany
      */
     public function products()
     {
@@ -169,7 +175,7 @@ class Business extends Model
      * Defines a many-to-one (inverse of one-to-many) relationship where a Business belongs to one Type.
      * The foreign key 'type_id' on the 'businesses' table links to the 'types' table.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * @return BelongsTo
      */
     public function type()
     {
@@ -185,7 +191,7 @@ class Business extends Model
      * 'business_id' is the foreign key for this model on the pivot table.
      * 'food_category_id' is the foreign key for the related model on the pivot table.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     * @return BelongsToMany
      */
     public function food_categories()
     {
@@ -198,11 +204,11 @@ class Business extends Model
      * Defines a many-to-one (inverse of one-to-many) relationship where a Business belongs to one QrLink.
      * By default, Laravel assumes the foreign key 'qr_link_id' on the 'businesses' table.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * @return BelongsTo
      */
     public function qrLink()
     {
-        return $this->belongsTo(\App\Models\QrLink::class);
+        return $this->belongsTo(QrLink::class);
     }
 
     /**
@@ -328,7 +334,7 @@ class Business extends Model
 
     public function optionGroups()
     {
-        return $this->hasMany(\App\Models\ProductOptionGroup::class);
+        return $this->hasMany(ProductOptionGroup::class);
     }
 
     public function owner()

@@ -2,10 +2,16 @@
 
 namespace App\Models; // Defines the namespace of this model, following Laravel's MVC structure
 
-use Illuminate\Database\Eloquent\Model; // Imports the base Eloquent Model class
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+// Imports the base Eloquent Model class
 
 class Product extends Model
 {
+    use HasFactory;
+
     // Specifies the attributes that are mass assignable
     protected $fillable = [
         'business_id',
@@ -29,7 +35,7 @@ class Product extends Model
      * Define a relationship where a product belongs to a business.
      * This means that each product is associated with a single business.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * @return BelongsTo
      */
     public function business()
     {

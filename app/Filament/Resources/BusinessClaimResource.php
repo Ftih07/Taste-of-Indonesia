@@ -3,8 +3,10 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\BusinessClaimResource\Pages;
+use App\Helpers\NotificationHelper;
 use App\Models\BusinessClaim;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -62,7 +64,7 @@ class BusinessClaimResource extends Resource
                             $record->user->assignRole('seller');
 
                             // Kirim notifikasi ke user
-                            \App\Helpers\NotificationHelper::send(
+                            NotificationHelper::send(
                                 $record->user_id,
                                 'Klaim bisnis disetujui',
                                 'Selamat! Klaim bisnis "'.$record->business->name.'" telah disetujui.',
@@ -71,12 +73,12 @@ class BusinessClaimResource extends Resource
 
                             $record->delete(); // Hapus klaim setelah disetujui
 
-                            \Filament\Notifications\Notification::make()
+                            Notification::make()
                                 ->title('Klaim disetujui dan bisnis berhasil ditransfer ke user.')
                                 ->success()
                                 ->send();
                         } else {
-                            \Filament\Notifications\Notification::make()
+                            Notification::make()
                                 ->title('Gagal menyetujui klaim.')
                                 ->body('User sudah memiliki bisnis atau bisnis sudah diklaim.')
                                 ->danger()
@@ -93,7 +95,7 @@ class BusinessClaimResource extends Resource
                         $record->delete(); // Observer juga bisa jalan jika kamu pakai
 
                         // Kirim notifikasi ke user bahwa klaimnya ditolak
-                        \App\Helpers\NotificationHelper::send(
+                        NotificationHelper::send(
                             $userId,
                             'Klaim bisnis kamu ditolak',
                             'Klaim atas bisnis "'.$businessName.'" telah ditolak oleh admin.',
@@ -101,7 +103,7 @@ class BusinessClaimResource extends Resource
                         );
 
                         // Notifikasi ke admin (Filament)
-                        \Filament\Notifications\Notification::make()
+                        Notification::make()
                             ->title('Klaim bisnis ditolak dan dihapus.')
                             ->success()
                             ->send();

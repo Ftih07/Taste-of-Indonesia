@@ -4,7 +4,10 @@ namespace App\Models; // Defines the namespace of this model, following Laravel'
 
 use Illuminate\Auth\Authenticatable; // Imports the contract for authentication
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract; // Implements authentication features
-use Illuminate\Database\Eloquent\Model; // Imports the base Eloquent Model class
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+// Imports the base Eloquent Model class
 
 class TestimonialUser extends Model implements AuthenticatableContract
 {
@@ -20,7 +23,7 @@ class TestimonialUser extends Model implements AuthenticatableContract
      * Define a relationship where a TestimonialUser has many testimonials.
      * This means that each user can create multiple testimonials.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @return HasMany
      */
     public function testimonials()
     {

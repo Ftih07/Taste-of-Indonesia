@@ -11,21 +11,24 @@ use Filament\Forms;
 use Filament\Forms\Components\Group;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Form;
-use Filament\Resources\Resource;
+use Filament\Notifications\Notification;
 // Used if your model supports soft deletes
-use Filament\Tables; // For organizing form fields into visual sections
-use Filament\Tables\Columns\ImageColumn; // For grouping form fields horizontally
-use Filament\Tables\Columns\TextColumn; // For displaying text in table columns
-use Filament\Tables\Filters\SelectFilter; // For displaying images in table columns
+use Filament\Resources\Resource; // For organizing form fields into visual sections
+use Filament\Tables; // For grouping form fields horizontally
+use Filament\Tables\Columns\ImageColumn; // For displaying text in table columns
+use Filament\Tables\Columns\TextColumn; // For displaying images in table columns
 // For displaying data as a badge
-use Filament\Tables\Filters\TrashedFilter; // For filtering based on a selection
-use Filament\Tables\Table; // For filtering soft-deleted records
-use Illuminate\Database\Eloquent\Builder; // Laravel's date and time library for formatting
-use Illuminate\Database\Eloquent\Model; // Base Eloquent Model class
+use Filament\Tables\Filters\SelectFilter; // For filtering based on a selection
+use Filament\Tables\Filters\TrashedFilter; // For filtering soft-deleted records
+use Filament\Tables\Table; // Laravel's date and time library for formatting
+use Illuminate\Database\Eloquent\Builder; // Base Eloquent Model class
 // Import classes needed for ZIP file creation and streaming
-use Illuminate\Support\Facades\Storage; // PHP's built-in class for creating and extracting ZIP archives
-use Symfony\Component\HttpFoundation\StreamedResponse; // Laravel's file storage facade
-use ZipArchive; // For efficient downloading of large files
+use Illuminate\Database\Eloquent\Model; // PHP's built-in class for creating and extracting ZIP archives
+use Illuminate\Support\Facades\Storage; // Laravel's file storage facade
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use ZipArchive;
+
+ // For efficient downloading of large files
 
 // This class defines the Filament resource for managing 'GalleryBusiness' records.
 // It controls the forms for creating/editing, and the table for listing business gallery images.
@@ -346,7 +349,7 @@ class GalleryBusinessResource extends Resource
 
                             // If no images are selected or available, send a notification and exit.
                             if ($images->isEmpty()) {
-                                \Filament\Notifications\Notification::make()
+                                Notification::make()
                                     ->title('No images to download')
                                     ->warning()
                                     ->send();
@@ -375,7 +378,7 @@ class GalleryBusinessResource extends Resource
                                         $zip->addFile($filePath, $fileName); // Add the file to the ZIP.
                                     } else {
                                         // Optional: Send a warning notification if an image file is missing.
-                                        \Filament\Notifications\Notification::make()
+                                        Notification::make()
                                             ->title('Warning: Image not found')
                                             ->body("Image '{$fileName}' could not be found and was skipped from the download.")
                                             ->warning()
@@ -386,7 +389,7 @@ class GalleryBusinessResource extends Resource
                                 $zip->close(); // Close the ZIP archive, saving changes.
 
                                 // Send a success notification to the user.
-                                \Filament\Notifications\Notification::make()
+                                Notification::make()
                                     ->title('Download started')
                                     ->body($images->count().' images are being prepared for download.')
                                     ->success()
@@ -408,7 +411,7 @@ class GalleryBusinessResource extends Resource
 
                             } else {
                                 // If ZIP archive creation failed, send an error notification.
-                                \Filament\Notifications\Notification::make()
+                                Notification::make()
                                     ->title('Error creating ZIP file')
                                     ->body('Could not create the ZIP archive. Please check permissions.')
                                     ->danger()

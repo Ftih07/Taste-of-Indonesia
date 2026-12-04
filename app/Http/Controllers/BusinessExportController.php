@@ -40,7 +40,7 @@ class BusinessExportController extends Controller
     public function exportWordZip()
     {
         // ambil semua business
-        $businesses = \App\Models\Business::with('type')->get();
+        $businesses = Business::with('type')->get();
 
         // folder sementara di storage/app/exports
         $exportPath = storage_path('app/exports');
@@ -94,7 +94,7 @@ class BusinessExportController extends Controller
 
     public function exportPdf()
     {
-        $businesses = \App\Models\Business::with('type')->get();
+        $businesses = Business::with('type')->get();
 
         $pdf = Pdf::loadView('exports.businesses-pdfword', compact('businesses'))
             ->setPaper('a4', 'portrait');

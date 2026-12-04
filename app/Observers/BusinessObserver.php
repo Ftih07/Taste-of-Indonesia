@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Helpers\NotificationHelper;
 use App\Models\Business;
 use App\Models\Role;
+use App\Models\User;
 
 class BusinessObserver
 {
@@ -25,7 +26,7 @@ class BusinessObserver
         // Case: cabut kepemilikan
         $originalUserId = $business->getOriginal('user_id');
         if ($originalUserId && is_null($business->user_id)) {
-            $user = \App\Models\User::find($originalUserId);
+            $user = User::find($originalUserId);
 
             if ($user && $user->hasRole('seller')) {
                 $user->removeRole('seller');

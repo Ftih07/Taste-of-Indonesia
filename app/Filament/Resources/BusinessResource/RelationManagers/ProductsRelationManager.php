@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\BusinessResource\RelationManagers;
 
+use App\Models\Category;
 use Filament\Forms;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
+use Illuminate\Database\Eloquent\Builder;
 
 class ProductsRelationManager extends RelationManager
 {
@@ -84,7 +86,7 @@ class ProductsRelationManager extends RelationManager
                     ->relationship(
                         name: 'optionGroups',
                         titleAttribute: 'name',
-                        modifyQueryUsing: function (\Illuminate\Database\Eloquent\Builder $query) {
+                        modifyQueryUsing: function (Builder $query) {
                             $query->where('business_id', $this->getOwnerRecord()->id);
                         },
                     ),
@@ -94,7 +96,7 @@ class ProductsRelationManager extends RelationManager
                     ->relationship(
                         name: 'categories',
                         titleAttribute: 'name',
-                        modifyQueryUsing: function (\Illuminate\Database\Eloquent\Builder $query) {
+                        modifyQueryUsing: function (Builder $query) {
                             $query->where('business_id', $this->getOwnerRecord()->id);
                         },
                     ),
@@ -138,7 +140,7 @@ class ProductsRelationManager extends RelationManager
                         Forms\Components\MultiSelect::make('categories')
                             ->label('Select Categories')
                             ->options(
-                                \App\Models\Category::query()
+                                Category::query()
                                     ->where('business_id', $this->getOwnerRecord()->id)
                                     ->pluck('name', 'id')
                             )

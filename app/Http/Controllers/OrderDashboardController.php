@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\NotificationHelper;
 use App\Models\Chat;
 use App\Models\Order;
 use App\Models\ProductOption;
@@ -10,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Stripe\PaymentIntent;
 use Stripe\Stripe;
 
 class OrderDashboardController extends Controller
@@ -172,7 +174,7 @@ class OrderDashboardController extends Controller
             $chat->touch();
         }
 
-        \App\Helpers\NotificationHelper::send(
+        NotificationHelper::send(
             $order->user_id,
             'Order Status',
             "Good news! Order #{$order->order_number} is now: {$statusText}",
@@ -198,8 +200,8 @@ class OrderDashboardController extends Controller
                 }
 
                 // ✅ 2. Capture Stripe (kalau stok cukup)
-                \Stripe\Stripe::setApiKey(env('STRIPE_SECRET'));
-                $paymentIntent = \Stripe\PaymentIntent::retrieve($order->payment->transaction_id);
+                Stripe::setApiKey(config('services.stripe.secret'));
+                $paymentIntent = PaymentIntent::retrieve($order->payment->transaction_id);
                 $paymentIntent->capture();
 
                 // ✅ 3. Kurangi stok
@@ -224,7 +226,7 @@ class OrderDashboardController extends Controller
                     'system'
                 );
 
-                \App\Helpers\NotificationHelper::send(
+                NotificationHelper::send(
                     $customerId,
                     'All Good!',
                     "Your order #{$order->order_number} is locked in and we're getting it sorted now.",
@@ -248,8 +250,8 @@ class OrderDashboardController extends Controller
 
         try {
             // Stripe cancel
-            \Stripe\Stripe::setApiKey(env('STRIPE_SECRET'));
-            $paymentIntent = \Stripe\PaymentIntent::retrieve($order->payment->transaction_id);
+            Stripe::setApiKey(config('services.stripe.secret'));
+            $paymentIntent = PaymentIntent::retrieve($order->payment->transaction_id);
             $paymentIntent->cancel();
 
             // Update database
@@ -258,7 +260,7 @@ class OrderDashboardController extends Controller
 
             try {
                 \Log::info('DEBUG: About to send a notification to user_id='.$order->user_id);
-                \App\Helpers\NotificationHelper::send(
+                NotificationHelper::send(
                     $order->user_id,
                     'Order Cancelled',
                     "Heads up - order #{$order->order_number} didn't go through. If you've paid, we'll refund you soon.",

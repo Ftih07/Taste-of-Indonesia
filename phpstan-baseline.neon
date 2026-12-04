@@ -1,0 +1,865 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method App\\Exports\\ChatMessagesExport\:\:query\(\) has invalid return type Laravel\\Scout\\Builder\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Exports/ChatMessagesExport.php
+
+		-
+			message: '#^Relation ''business'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Exports/OrdersExport.php
+
+		-
+			message: '#^Relation ''payment'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Exports/OrdersExport.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Exports/OrdersExport.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Exports/OrdersExport.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>status" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Exports/OrdersExport.php
+
+		-
+			message: '#^Relation ''business'' is not found in App\\Models\\Payout model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Exports/PayoutsExport.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Exports/PayoutsExport.php
+
+		-
+			message: '#^Relation ''business'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Exports/RevenueReportExport.php
+
+		-
+			message: '#^Relation ''payment'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Exports/RevenueReportExport.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Exports/RevenueReportExport.php
+
+		-
+			message: '#^Access to an undefined property App\\Filament\\Pages\\BulkEmailSender\:\:\$form\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Pages/BulkEmailSender.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Business\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Resources/BusinessApprovalResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\BusinessApprovalResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/BusinessApprovalResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BusinessClaim\:\:\$business\.$#'
+			identifier: property.notFound
+			count: 8
+			path: app/Filament/Resources/BusinessClaimResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\BusinessClaim\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Filament/Resources/BusinessClaimResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\BusinessClaimResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/BusinessClaimResource.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Support\\Collection\:\:load\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Resources/BusinessResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\BusinessResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/BusinessResource.php
+
+		-
+			message: '#^Relation ''roles'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Filament/Resources/BusinessResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Filament/Resources/BusinessResource/RelationManagers/ProductsRelationManager.php
+
+		-
+			message: '#^Class App\\Filament\\Resources\\BusinessScrappingResource not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Filament/Resources/BusinessScrappingResource/Pages/CreateBusinessScrapping.php
+
+		-
+			message: '#^Class App\\Filament\\Resources\\BusinessScrappingResource not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Filament/Resources/BusinessScrappingResource/Pages/EditBusinessScrapping.php
+
+		-
+			message: '#^Class App\\Filament\\Resources\\BusinessScrappingResource not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Filament/Resources/BusinessScrappingResource/Pages/ListBusinessScrappings.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\ChatResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/ChatResource.php
+
+		-
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ChatResource/Pages/ViewChat.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\EventsResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/EventsResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\FoodCategoryResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/FoodCategoryResource.php
+
+		-
+			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Filament/Resources/GalleryBusinessResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\GalleryBusinessResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/GalleryBusinessResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\GalleryResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/GalleryResource.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\Gallery\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Filament/Resources/GalleryResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\NewsResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/NewsResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Resources/OrderResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$payment\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/Filament/Resources/OrderResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\OrderResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/OrderResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\ProductResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/ProductResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\QnAResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/QnAResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\QrLinkResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/QrLinkResource.php
+
+		-
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/QrLinkResource/Pages/ViewQrLink.php
+
+		-
+			message: '#^Relation ''business'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Filament/Resources/RevenueReportResource.php
+
+		-
+			message: '#^Relation ''payment'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Filament/Resources/RevenueReportResource.php
+
+		-
+			message: '#^Cannot access property \$additional_data on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$address on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$created_at on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$maps_url on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$name on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$phone on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$rating on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$reviews on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$updated_at on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$website on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\TestimonialResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/TestimonialResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\TypeResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/TypeResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\UserResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/UserResource.php
+
+		-
+			message: '#^Parameter \#2 \$offset of function array_slice expects int, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Filament/Widgets/TrafficChart.php
+
+		-
+			message: '#^Parameter \#3 \$length of function array_slice expects int\|null, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Filament/Widgets/TrafficChart.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/BusinessClaimController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/BusinessController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$cart\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/BusinessController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$optionGroups\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/BusinessController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$option_data\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/BusinessController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CartItem\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Http/Controllers/CartController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CartItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\CartItem\>\:\:\$cart\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/CartController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CartItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\CartItem\>\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/CartController.php
+
+		-
+			message: '#^Parameter \#1 \$json of function json_decode expects string, array\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Http/Controllers/CartController.php
+
+		-
+			message: '#^Relation ''cart'' is not found in App\\Models\\CartItem model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/CartController.php
+
+		-
+			message: '#^Relation ''product'' is not found in App\\Models\\CartItem model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/CartController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between int and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/CartController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Cart\:\:\$business\.$#'
+			identifier: property.notFound
+			count: 9
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Cart\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$payment\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Relation ''business'' is not found in App\\Models\\Cart model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Relation ''items'' is not found in App\\Models\\Cart model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Relation ''items'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Dashboard/TestimonialController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Dashboard/TestimonialController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Testimonial model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Dashboard/TestimonialController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/DashboardBusinessController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\OrderItem\>\:\:valid\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Relation ''order'' is not found in App\\Models\\OrderItem model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Relation ''product'' is not found in App\\Models\\OrderItem model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$image\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/HomeController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/HomeController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Business\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/HomeController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/HomeController.php
+
+		-
+			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/HomeController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$business\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/OrderDashboardController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OrderDashboardController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$options\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OrderDashboardController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$options_for_view\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OrderDashboardController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$payment\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/Http/Controllers/OrderDashboardController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/Http/Controllers/OrderDashboardController.php
+
+		-
+			message: '#^Access to protected property Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Order\>\:\:\$items\.$#'
+			identifier: property.protected
+			count: 1
+			path: app/Http/Controllers/OrderDashboardController.php
+
+		-
+			message: '#^Relation ''items'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/OrderDashboardController.php
+
+		-
+			message: '#^Relation ''payment'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/OrderDashboardController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/OrderDashboardController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OrderTrackingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Order\>\:\:\$testimonial\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/OrderTrackingController.php
+
+		-
+			message: '#^Relation ''testimonial'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/OrderTrackingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Partner/OrderController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$options\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Partner/OrderController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Order\:\:\$options_for_view\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Partner/OrderController.php
+
+		-
+			message: '#^Access to protected property Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Order\>\:\:\$items\.$#'
+			identifier: property.protected
+			count: 1
+			path: app/Http/Controllers/Partner/OrderController.php
+
+		-
+			message: '#^Relation ''items'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Partner/OrderController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Order model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Partner/OrderController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
+			identifier: property.notFound
+			count: 11
+			path: app/Http/Controllers/ProductDashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProductDashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$orders_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProductDashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ProductDashboardController.php
+
+		-
+			message: '#^Relation ''categories'' is not found in App\\Models\\Product model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/ProductDashboardController.php
+
+		-
+			message: '#^Relation ''optionGroups'' is not found in App\\Models\\Product model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/ProductDashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$qr_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/StickerController.php
+
+		-
+			message: '#^Parameter \#2 \$syntax of method Carbon\\Carbon\:\:diffForHumans\(\) expects array\|int\|null, true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/TestimonialAuthController.php
+
+		-
+			message: '#^Parameter \#2 \$syntax of method Carbon\\Carbon\:\:diffForHumans\(\) expects array\|int\|null, true given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Middleware/LoginThrottle.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\ChatBox\:\:\$messages\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/ChatBox.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\ChatBox\:\:\$partner\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/ChatBox.php
+
+		-
+			message: '#^Access to an undefined property App\\Livewire\\ChatSidebar\:\:\$chats\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Livewire/ChatSidebar.php
+
+		-
+			message: '#^Property App\\Models\\Chat\:\:\$latestMessage is not writable\.$#'
+			identifier: assign.propertyReadOnly
+			count: 1
+			path: app/Livewire/ChatSidebar.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\Business\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\Business\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^Property ''is_open'' is not a computed property, remove from \$appends\.$#'
+			identifier: rules.modelAppends
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$message\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Chat.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\Events\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Events.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\Events\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Events.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Models/Events.php
+
+		-
+			message: '#^PHPDoc tag @var does not specify variable name\.$#'
+			identifier: varTag.noVariable
+			count: 1
+			path: app/Models/FoodCategory.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\FoodCategory\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/FoodCategory.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\Gallery\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Gallery.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\GalleryBusiness\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/GalleryBusiness.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\News\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/News.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\News\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/News.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\ParticipantRegisterProsperityExpo\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/ParticipantRegisterProsperityExpo.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Product\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Product.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\QnA\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/QnA.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$profile_picture\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Testimonial.php
+
+		-
+			message: '#^PHPDoc tag @var does not specify variable name\.$#'
+			identifier: varTag.noVariable
+			count: 1
+			path: app/Models/TrafficLog.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\TrafficLog\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/TrafficLog.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Business\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Observers/BusinessObserver.php
+
+		-
+			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			identifier: argument.type
+			count: 3
+			path: routes/web.php

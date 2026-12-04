@@ -14,6 +14,7 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Table;
+use Illuminate\Support\Carbon;
 
 class PayoutResource extends Resource
 {
@@ -79,10 +80,10 @@ class PayoutResource extends Resource
                         $params = [];
 
                         if (! empty($data['from'])) {
-                            $params['from'] = \Illuminate\Support\Carbon::parse($data['from'])->format('Y-m-d');
+                            $params['from'] = Carbon::parse($data['from'])->format('Y-m-d');
                         }
                         if (! empty($data['to'])) {
-                            $params['to'] = \Illuminate\Support\Carbon::parse($data['to'])->format('Y-m-d');
+                            $params['to'] = Carbon::parse($data['to'])->format('Y-m-d');
                         }
 
                         return redirect()->route('export.payouts', $params);

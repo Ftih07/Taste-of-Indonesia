@@ -4,17 +4,19 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\BusinessResource\Pages;
 use App\Filament\Resources\BusinessResource\RelationManagers;
-use App\Http\Controllers\StickerController; // Unused import: StickerController is not directly used in this Filament Resource.
+use App\Helpers\NotificationHelper; // Unused import: StickerController is not directly used in this Filament Resource.
+use App\Http\Controllers\StickerController;
 use App\Models\Business;
+use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Tabs;
+use Filament\Forms\Components\Tabs; // Unused import: SoftDeletingScope is not directly applied in the table query here.
 use Filament\Forms\Components\Tabs\Tab;
-use Filament\Forms\Form; // Unused import: SoftDeletingScope is not directly applied in the table query here.
+use Filament\Forms\Form; // Unused import: Pdf facade is not directly used for PDF generation within this class.
 use Filament\Notifications\Notification;
-use Filament\Resources\Resource; // Unused import: Pdf facade is not directly used for PDF generation within this class.
+use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Filters\Filter;
@@ -22,6 +24,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 
 /**
  * BusinessResource
@@ -91,18 +95,18 @@ class BusinessResource extends Resource
         return $form
             ->schema([
                 // Main Tabs component for organizing business information into logical sections.
-                Forms\Components\Tabs::make('Business Information')
+                Tabs::make('Business Information')
                     ->tabs([
                         // Tab 1: Basic Information
                         // Contains fundamental details about the business.
-                        Forms\Components\Tabs\Tab::make('Basic Information')
+                        Tab::make('Basic Information')
                             ->icon('heroicon-o-information-circle') // Icon for this tab.
                             ->schema([
                                 // Group for Business Type and Unique Code, displayed in two columns.
                                 Forms\Components\Group::make()
                                     ->schema([
                                         // Select field for 'Business Type', related to the 'type' model.
-                                        Forms\Components\Select::make('type_id')
+                                        Select::make('type_id')
                                             ->label('Business Type')
                                             ->relationship('type', 'title') // Establishes a relationship to fetch types.
                                             ->required() // This field is mandatory.
@@ -124,7 +128,7 @@ class BusinessResource extends Resource
                                             ->label('Business Name')
                                             ->required() // This field is mandatory.
                                             ->placeholder('Enter business name'),
-                                        Forms\Components\Select::make('status_mode')
+                                        Select::make('status_mode')
                                             ->label('Business Status')
                                             ->options([
                                                 'auto' => 'Auto (Follow Schedule)',
@@ -145,14 +149,14 @@ class BusinessResource extends Resource
                                             ->disabled(),
 
                                         // Multi-select field for 'Food Categories', related to 'food_categories'.
-                                        Forms\Components\Select::make('food_categories')
+                                        Select::make('food_categories')
                                             ->label('Food Categories')
                                             ->relationship('food_categories', 'title') // Establishes a relationship to fetch categories.
                                             ->multiple() // Allows selection of multiple categories.
                                             ->preload() // Loads all options initially for a better user experience.
                                             ->placeholder('Select food categories'),
 
-                                        Forms\Components\Select::make('orders_status')
+                                        Select::make('orders_status')
                                             ->label('Orders Status')
                                             ->options([
                                                 'not_requested' => 'Not Requested',
@@ -190,7 +194,7 @@ class BusinessResource extends Resource
 
                         // Tab 2: Location & Contact
                         // Manages geographical location and communication details.
-                        Forms\Components\Tabs\Tab::make('Location & Contact')
+                        Tab::make('Location & Contact')
                             ->icon('heroicon-o-map-pin') // Icon for this tab.
                             ->schema([
                                 // Section for 'Location Information'.
@@ -263,7 +267,7 @@ class BusinessResource extends Resource
                                             ->label('Contact Details')
                                             ->schema([
                                                 // Select field for 'Contact Type' (e.g., Email, WhatsApp).
-                                                Forms\Components\Select::make('type')
+                                                Select::make('type')
                                                     ->label('Contact Type')
                                                     ->options([ // Predefined options for contact types.
                                                         'email' => 'Email',
@@ -287,7 +291,7 @@ class BusinessResource extends Resource
 
                         // Tab 3: Business Operations
                         // Details related to how the business operates.
-                        Forms\Components\Tabs\Tab::make('Operations')
+                        Tab::make('Operations')
                             ->icon('heroicon-o-clock') // Icon for this tab.
                             ->schema([
                                 // Section for 'Operating Hours'.
@@ -336,14 +340,14 @@ class BusinessResource extends Resource
 
                         // Tab 4: QR Code & Links
                         // Manages QR codes and external ordering/reservation links.
-                        Forms\Components\Tabs\Tab::make('QR Code & Links')
+                        Tab::make('QR Code & Links')
                             ->icon('heroicon-o-qr-code') // Icon for this tab.
                             ->schema([
                                 // Section for 'QR Code Management'.
                                 Forms\Components\Section::make('QR Code Management')
                                     ->schema([
                                         // Select field for 'QR Code', related to the 'qrLink' model.
-                                        Forms\Components\Select::make('qr_link_id')
+                                        Select::make('qr_link_id')
                                             ->label('QR Code')
                                             ->relationship('qrLink', 'name') // Establishes a relationship to fetch QR links.
                                             ->searchable() // Allows searching within the QR code options.
@@ -357,7 +361,7 @@ class BusinessResource extends Resource
                                                 // Checks if a QR code is assigned and has a path.
                                                 if (! $record || ! $record->qrLink || ! $record->qrLink->qr_path) {
                                                     // Displays a message if no QR code is assigned.
-                                                    return new \Illuminate\Support\HtmlString(
+                                                    return new HtmlString(
                                                         '<div class="text-center p-4 border border-gray-300 rounded-lg bg-gray-50">'
                                                             .'<p class="text-gray-500">No QR Code Assigned</p>'
                                                             .'</div>'
@@ -368,7 +372,7 @@ class BusinessResource extends Resource
                                                 $url = asset('storage/'.$record->qrLink->qr_path);
 
                                                 // Displays the QR code image and its URL.
-                                                return new \Illuminate\Support\HtmlString(
+                                                return new HtmlString(
                                                     '<div class="text-center p-4 border border-gray-300 rounded-lg">'
                                                         .'<img src="'.$url.'" style="width:150px; height:150px; margin: 0 auto;" class="rounded" />'
                                                         .'<p class="text-sm text-gray-600 mt-2">'.$url.'</p>'
@@ -386,7 +390,7 @@ class BusinessResource extends Resource
                                             ->label('Online Ordering Platforms')
                                             ->schema([
                                                 // Select field for 'Platform' (e.g., Menulog, DoorDash).
-                                                Forms\Components\Select::make('platform')
+                                                Select::make('platform')
                                                     ->label('Platform')
                                                     ->options([ // Predefined options for ordering platforms.
                                                         'Menulog' => 'Menulog',
@@ -424,7 +428,7 @@ class BusinessResource extends Resource
                                             ->label('Reservation Platforms')
                                             ->schema([
                                                 // Select field for 'Platform' (e.g., OpenTable, Quandoo).
-                                                Forms\Components\Select::make('platform')
+                                                Select::make('platform')
                                                     ->label('Platform')
                                                     ->options([ // Predefined options for reservation platforms.
                                                         'OpenTable' => 'OpenTable',
@@ -453,7 +457,7 @@ class BusinessResource extends Resource
 
                         // Tab 5: Social Media
                         // Manages social media profiles for the business.
-                        Forms\Components\Tabs\Tab::make('Social Media')
+                        Tab::make('Social Media')
                             ->icon('heroicon-o-share') // Icon for this tab.
                             ->schema([
                                 // Section for 'Social Media Accounts'.
@@ -464,7 +468,7 @@ class BusinessResource extends Resource
                                             ->label('Social Media Links')
                                             ->schema([
                                                 // Select field for 'Platform' (e.g., Instagram, Facebook).
-                                                Forms\Components\Select::make('platform')
+                                                Select::make('platform')
                                                     ->label('Platform')
                                                     ->options([ // Predefined options for social media platforms.
                                                         'website' => 'Website',
@@ -492,7 +496,7 @@ class BusinessResource extends Resource
 
                         // Tab 6: Gallery & Products
                         // Manages image galleries and menu product listings.
-                        Forms\Components\Tabs\Tab::make('Gallery & Products')
+                        Tab::make('Gallery & Products')
                             ->icon('heroicon-o-photo') // Icon for this tab.
                             ->schema([
                                 // Section for 'Image Gallery'.
@@ -530,10 +534,10 @@ class BusinessResource extends Resource
                     ->columnSpanFull() // Makes the tabs span the full width of the form.
                     ->persistTabInQueryString(), // Retains the active tab across page loads via URL query string.
 
-                Forms\Components\Tabs::make('Business Product Management')
+                Tabs::make('Business Product Management')
                     ->tabs([
                         // Tab Kategori
-                        Forms\Components\Tabs\Tab::make('Categories')
+                        Tab::make('Categories')
                             ->schema([
                                 Forms\Components\Section::make('Product Categories')
                                     ->schema([
@@ -549,12 +553,12 @@ class BusinessResource extends Resource
                                     ]),
                             ]),
 
-                        Forms\Components\Tabs\Tab::make('Shipping Settings')
+                        Tab::make('Shipping Settings')
                             ->schema([
                                 Forms\Components\Section::make('Shipping Configuration')
                                     ->schema([
 
-                                        Forms\Components\Select::make('shipping_type')
+                                        Select::make('shipping_type')
                                             ->label('Shipping Type')
                                             ->options([
                                                 'flat' => 'Flat Rate',
@@ -595,7 +599,7 @@ class BusinessResource extends Resource
                                     ->columns(2),
                             ]),
 
-                        Forms\Components\Tabs\Tab::make('Delivery Setting')
+                        Tab::make('Delivery Setting')
                             ->schema([
                                 Forms\Components\Section::make('Delivery Options')
                                     ->schema([
@@ -611,7 +615,7 @@ class BusinessResource extends Resource
                                     ])
                                     ->columns(2),
 
-                                Forms\Components\Select::make('pickupLocations')
+                                Select::make('pickupLocations')
                                     ->label('Pickup Locations')
                                     ->multiple()
                                     ->relationship(
@@ -917,7 +921,7 @@ class BusinessResource extends Resource
             // Defines the base query for retrieving records for the table.
             ->query(function () {
                 // Eager load 'products' and count them for the 'products_count' column.
-                return \App\Models\Business::query()->withCount('products');
+                return Business::query()->withCount('products');
             })
             ->filters([
                 SelectFilter::make('orders_status')
@@ -1016,14 +1020,14 @@ class BusinessResource extends Resource
                     }),
             ])
             ->actions([
-                Tables\Actions\Action::make('assignOwner')
+                Action::make('assignOwner')
                     ->label('Assign Kepemilikan')
                     ->icon('heroicon-o-user-plus')
                     ->requiresConfirmation()
                     ->form([
-                        Forms\Components\Select::make('user_id')
+                        Select::make('user_id')
                             ->label('Pilih Partner')
-                            ->options(\App\Models\User::whereHas('roles', fn ($q) => $q->where('name', 'partner'))
+                            ->options(User::whereHas('roles', fn ($q) => $q->where('name', 'partner'))
                                 ->pluck('name', 'id'))
                             ->searchable()
                             ->required(),
@@ -1033,7 +1037,7 @@ class BusinessResource extends Resource
                     })
                     ->hidden(fn ($record) => $record->user_id !== null), // sembunyi kalau udah ada owner
 
-                Tables\Actions\Action::make('Cabut Kepemilikan')
+                Action::make('Cabut Kepemilikan')
                     ->color('danger')
                     ->requiresConfirmation()
                     ->action(function (Business $record) {
@@ -1047,12 +1051,12 @@ class BusinessResource extends Resource
                             $record->save();
 
                             // Hapus role seller dari user
-                            $user = \App\Models\User::find($userId);
+                            $user = User::find($userId);
                             if ($user) {
                                 $user->removeRole('seller');
 
                                 // Kirim notifikasi ke user
-                                \App\Helpers\NotificationHelper::send(
+                                NotificationHelper::send(
                                     $userId,
                                     'Kepemilikan Bisnis Dicabut',
                                     'Kepemilikan Anda atas bisnis "'.$businessName.'" telah dicabut oleh admin.',
@@ -1061,12 +1065,12 @@ class BusinessResource extends Resource
                             }
 
                             // Notifikasi ke admin di Filament
-                            \Filament\Notifications\Notification::make()
+                            Notification::make()
                                 ->title('Kepemilikan bisnis berhasil dicabut.')
                                 ->success()
                                 ->send();
                         } else {
-                            \Filament\Notifications\Notification::make()
+                            Notification::make()
                                 ->title('Tidak ada user yang memiliki bisnis ini.')
                                 ->danger()
                                 ->send();
@@ -1088,7 +1092,7 @@ class BusinessResource extends Resource
                     ->color('warning'), // Warning color for edit button
 
                 // Action to manage/view QR code.
-                Tables\Actions\Action::make('manage_qr')
+                Action::make('manage_qr')
                     ->label('QR Code') // Button label
                     ->icon('heroicon-o-qr-code') // QR code icon
                     // Color changes based on whether a QR code is assigned.
@@ -1099,7 +1103,7 @@ class BusinessResource extends Resource
                     ->visible(fn ($record) => $record->qrLink), // Only visible if a QR code is assigned.
 
                 // Action to generate a sticker for the business.
-                Tables\Actions\Action::make('generate_sticker')
+                Action::make('generate_sticker')
                     ->label('Sticker') // Button label
                     ->icon('heroicon-o-tag') // Tag icon
                     // Calls the generate method on StickerController with the current record.
@@ -1141,11 +1145,11 @@ class BusinessResource extends Resource
                         ->icon('heroicon-o-document-arrow-down') // Download icon
                         ->color('danger') // Danger color
                         // Action to generate and download the PDF.
-                        ->action(function (\Illuminate\Support\Collection $records) {
+                        ->action(function (Collection $records) {
                             // Load necessary relationships for the PDF export.
                             $businesses = $records->load(['type', 'qrLink', 'galleries', 'products']);
                             // Generate PDF using DomPDF facade.
-                            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('exports.businesses-pdf', [
+                            $pdf = Pdf::loadView('exports.businesses-pdf', [
                                 'businesses' => $businesses,
                             ])->setPaper('a4', 'landscape'); // Set paper size and orientation.
 
@@ -1169,7 +1173,7 @@ class BusinessResource extends Resource
                                 ->required(), // This field is required.
                         ])
                         // Action to update the 'qr_link_id' for each selected record.
-                        ->action(function (array $data, \Illuminate\Support\Collection $records) {
+                        ->action(function (array $data, Collection $records) {
                             // Iterate over each selected business record.
                             $records->each(function ($record) use ($data) {
                                 // Update the 'qr_link_id' for the current record.

@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Chat extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'business_id',
         'user_one_id',
@@ -65,7 +69,7 @@ class Chat extends Model
     public function getLatestMessageTextAttribute(): ?string
     {
         return $this->latestMessage?->message
-            ? \Illuminate\Support\Str::limit($this->latestMessage->message, 30) // batasi biar pendek
+            ? Str::limit($this->latestMessage->message, 30) // batasi biar pendek
             : null;
     }
 }

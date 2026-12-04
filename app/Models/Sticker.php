@@ -13,6 +13,6 @@ class Sticker extends Model
 
     public function business()
     {
-        return $this->belongsTo(\App\Models\Business::class);
+        return $this->belongsTo(Business::class);
     }
 }

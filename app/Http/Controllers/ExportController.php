@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Exports\ChatMessagesExport;
+use App\Exports\OrdersExport;
 use App\Exports\PayoutsExport;
+use App\Exports\RevenueReportExport;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -28,12 +30,12 @@ class ExportController extends Controller
         $until = $request->query('until');
         $businessId = $request->query('business_id');
 
-        $export = new \App\Exports\RevenueReportExport($from, $until, $businessId);
+        $export = new RevenueReportExport($from, $until, $businessId);
         $filename = 'revenue_report'
             .($from || $until ? "_{$from}_to_{$until}" : '')
             .'.xlsx';
 
-        return \Maatwebsite\Excel\Facades\Excel::download($export, $filename);
+        return Excel::download($export, $filename);
     }
 
     public function exportOrders(Request $request)
@@ -44,12 +46,12 @@ class ExportController extends Controller
         $paymentStatus = $request->query('payment_status');
         $deliveryStatus = $request->query('delivery_status');
 
-        $export = new \App\Exports\OrdersExport($from, $until, $businessId, $paymentStatus, $deliveryStatus);
+        $export = new OrdersExport($from, $until, $businessId, $paymentStatus, $deliveryStatus);
         $filename = 'orders_report'
             .($from || $until ? "_{$from}_to_{$until}" : '')
             .'.xlsx';
 
-        return \Maatwebsite\Excel\Facades\Excel::download($export, $filename);
+        return Excel::download($export, $filename);
     }
 
     public function exportMessages(Request $request)

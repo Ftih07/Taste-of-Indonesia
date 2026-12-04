@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ReviewScrapperResource\Pages;
 use App\Models\ReviewScrapper;
+use App\Services\GoogleMapsScraper;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -90,7 +91,7 @@ class ReviewScrapperResource extends Resource
                     ->label('Scrape Data')
                     ->icon('heroicon-o-arrow-path')
                     ->action(function (ReviewScrapper $record) {
-                        app(\App\Services\GoogleMapsScraper::class)->scrapeFromUrl($record->maps_url);
+                        app(GoogleMapsScraper::class)->scrapeFromUrl($record->maps_url);
                     }),
                 Tables\Actions\Action::make('download_json')
                     ->label('Download JSON')
