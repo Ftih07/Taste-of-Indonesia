@@ -45,8 +45,11 @@
 
             <div class="relative">
                 <div class="absolute -right-10 -top-10 h-72 w-72 rounded-full bg-saffron/30 blur-3xl" aria-hidden="true"></div>
-                <img src="{{ asset('assets/images/home/hero/hero.png') }}" alt="Indonesian dishes and grocery products"
-                     class="relative aspect-[5/4] w-full rounded-[2.5rem] object-cover shadow-card" fetchpriority="high">
+                <picture>
+                    <source srcset="{{ asset('assets/images/home/hero/hero.webp') }}" type="image/webp">
+                    <img src="{{ asset('assets/images/home/hero/hero.png') }}" alt="Indonesian dishes and grocery products"
+                         width="1200" height="960" class="relative aspect-[5/4] w-full rounded-[2.5rem] object-cover shadow-card" fetchpriority="high">
+                </picture>
                 <div class="absolute -bottom-6 left-6 flex items-center gap-4 rounded-2xl bg-white px-5 py-3 shadow-card">
                     <span class="text-xs font-medium text-ink-muted">Supported by</span>
                     <img src="{{ asset('assets/images/logo/Logo-ICAV.png') }}" alt="Indonesian Culinary Association of Victoria" class="h-8 w-auto">
@@ -145,7 +148,10 @@
     {{-- About --}}
     <section id="about" class="bg-white">
         <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:px-8">
-            <img src="{{ asset('assets/images/home/about-us/images.png') }}" alt="" class="w-full rounded-[2rem] object-cover" loading="lazy">
+            <picture>
+                <source srcset="{{ asset('assets/images/home/about-us/images.webp') }}" type="image/webp">
+                <img src="{{ asset('assets/images/home/about-us/images.png') }}" alt="" class="w-full rounded-[2rem] object-cover" loading="lazy">
+            </picture>
             <div>
                 <p class="eyebrow">About us</p>
                 <h2 class="mt-2 text-3xl font-bold sm:text-4xl">What is <span class="text-brand-500">Taste</span> of Indonesia?</h2>
