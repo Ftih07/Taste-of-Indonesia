@@ -164,6 +164,7 @@ class BusinessController extends Controller
             'city' => 'nullable|string',
             'address' => 'nullable|string',
             'location' => 'nullable|string',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
         ]);
 
         $logoPath = $request->hasFile('logo')
@@ -179,6 +180,7 @@ class BusinessController extends Controller
             'city' => $request->city,
             'address' => $request->address,
             'location' => $request->location,
+            'logo' => $logoPath,
             'is_verified' => false,
         ]);
 
