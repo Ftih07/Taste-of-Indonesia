@@ -2,6 +2,7 @@
 
 namespace App\Services\Cart;
 
+use App\Models\Cart;
 use App\Models\Product;
 use Illuminate\Validation\ValidationException;
 
@@ -84,6 +85,27 @@ class CartPricingService
             totalPrice: round(($unitPrice + $optionsPerUnit) * $quantity, 2),
             options: $normalized === [] ? null : $normalized,
         );
+    }
+
+    /**
+     * Re-price every line of a cart from current database prices, so stale
+     * or tampered totals never reach the payment provider.
+     */
+    public function reprice(Cart $cart): void
+    {
+        foreach ($cart->items as $item) {
+            $line = $this->price($item->product, $item->quantity, $item->options);
+
+            $item->fill([
+                'unit_price' => $line->unitPrice,
+                'total_price' => $line->totalPrice,
+                'options' => $line->options,
+            ]);
+
+            if ($item->isDirty()) {
+                $item->save();
+            }
+        }
     }
 
     /**
