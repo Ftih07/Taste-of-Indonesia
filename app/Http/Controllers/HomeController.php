@@ -15,10 +15,6 @@ use Illuminate\Http\Request;
 class HomeController extends Controller
 {
     // Display the 'show' view
-    public function show()
-    {
-        return view('show');
-    }
 
     // Display the home page with filtered businesses
     public function home(Request $request)

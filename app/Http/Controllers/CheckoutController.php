@@ -419,16 +419,6 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function stripeSuccess(Request $request)
-    {
-        return view('stripe-success');
-    }
-
-    public function stripeCancel()
-    {
-        return view('stripe-cancel');
-    }
-
     public function success(Order $order)
     {
         // Pastikan hanya owner order yg bisa lihat

@@ -57,11 +57,12 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        if ($panel->getId() === 'admin') {
-            return $this->id === 2;
-        }
+        return $panel->getId() === 'admin' && $this->isAdmin();
+    }
 
-        return false; // default deny
+    public function isAdmin(): bool
+    {
+        return $this->roles()->whereIn('name', ['superadmin', 'admin'])->exists();
     }
 
     public function business()

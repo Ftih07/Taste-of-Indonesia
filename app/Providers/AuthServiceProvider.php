@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Testimonial;
+use App\Models\User;
 use App\Policies\TestimonialPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
@@ -23,10 +24,8 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Ini penting agar policy dikenali
         $this->registerPolicies();
 
-        // Kalau mau define gate manual bisa di sini juga (opsional)
-        // Gate::define('delete-testimonial', [TestimonialPolicy::class, 'delete']);
+        Gate::define('access-admin', fn (User $user) => $user->isAdmin());
     }
 }
