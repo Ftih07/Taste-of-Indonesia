@@ -5,6 +5,7 @@ namespace App\Models; // Defines the namespace of this model, following Laravel'
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 // Imports the base Eloquent Model class
 
@@ -31,13 +32,8 @@ class Product extends Model
         'stock',
     ];
 
-    /**
-     * Define a relationship where a product belongs to a business.
-     * This means that each product is associated with a single business.
-     *
-     * @return BelongsTo
-     */
-    public function business()
+    /** @return BelongsTo<Business, $this> */
+    public function business(): BelongsTo
     {
         return $this->belongsTo(Business::class); // Defines a one-to-many inverse relationship
     }
@@ -47,12 +43,14 @@ class Product extends Model
         'is_sell' => 'boolean',
     ];
 
-    public function categories()
+    /** @return BelongsToMany<Category, $this> */
+    public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class, 'category_product');
     }
 
-    public function optionGroups()
+    /** @return BelongsToMany<ProductOptionGroup, $this> */
+    public function optionGroups(): BelongsToMany
     {
         return $this->belongsToMany(ProductOptionGroup::class, 'product_option_group_product', 'product_id', 'product_option_groups_id');
     }

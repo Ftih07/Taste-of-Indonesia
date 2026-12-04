@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Casts\SelectedOptions;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OrderItem extends Model
 {
@@ -24,15 +26,17 @@ class OrderItem extends Model
     ];
 
     protected $casts = [
-        'options' => 'array',
+        'options' => SelectedOptions::class,
     ];
 
-    public function order()
+    /** @return BelongsTo<Order, $this> */
+    public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
     }
 
-    public function product()
+    /** @return BelongsTo<Product, $this> */
+    public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }

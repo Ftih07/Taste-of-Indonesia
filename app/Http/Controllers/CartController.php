@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Product;
+use App\Services\Cart\CartPricingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -44,172 +45,132 @@ class CartController extends Controller
         ]);
     }
 
-    public function add(Request $request)
+    public function add(Request $request, CartPricingService $pricing)
     {
-        if (! Auth::check()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'You must be logged in to add items to the cart.',
-            ], 401);
-        }
-
-        $request->validate([
-            'product_id' => 'required|exists:products,id',
-            'business_id' => 'required|exists:businesses,id',
-            'quantity' => 'required|integer|min:1',
-            'unit_price' => 'required|numeric|min:0',
-            'note' => 'nullable|string',
-            'preference_if_unavailable' => 'nullable|string',
+        $validated = $request->validate([
+            'product_id' => 'required|integer|exists:products,id',
+            'business_id' => 'required|integer|exists:businesses,id',
+            'quantity' => 'required|integer|min:1|max:100',
+            'note' => 'nullable|string|max:500',
+            'preference_if_unavailable' => 'nullable|string|max:255',
             'options' => 'nullable|json',
         ]);
 
-        // Cek is_sell produk
-        $product = Product::find($request->product_id);
-        if (! $product || ! $product->is_sell) {
+        $product = Product::findOrFail($validated['product_id']);
+
+        if ($product->business_id !== (int) $validated['business_id']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This product does not belong to the selected business.',
+            ], 422);
+        }
+
+        if (! $product->is_sell) {
             return response()->json([
                 'success' => false,
                 'message' => 'This product is not available for sale.',
             ], 400);
         }
 
-        // 🔹 Tambahin cek stok
-        if ($product->stock !== null && $product->stock < $request->quantity) {
+        $cart = Cart::firstOrCreate([
+            'user_id' => Auth::id(),
+            'business_id' => $product->business_id,
+        ]);
+
+        // Prices come from the database; the client only chooses option ids.
+        $line = $pricing->price($product, 1, $validated['options'] ?? null);
+
+        $existingItem = $cart->items()
+            ->where('product_id', $product->id)
+            ->get()
+            ->first(fn (CartItem $item) => $item->options == $line->options);
+
+        $quantity = $validated['quantity'] + ($existingItem->quantity ?? 0);
+
+        if ($product->stock < $quantity) {
             return response()->json([
                 'success' => false,
                 'message' => "Only {$product->stock} stock left for {$product->name}.",
             ], 400);
         }
 
-        $cart = Cart::firstOrCreate([
-            'user_id' => Auth::id(),
-            'business_id' => $request->business_id,
+        $item = $existingItem ?? new CartItem(['cart_id' => $cart->id, 'product_id' => $product->id]);
+        $item->fill([
+            'quantity' => $quantity,
+            'unit_price' => $line->unitPrice,
+            'total_price' => round($line->totalPrice * $quantity, 2),
+            'options' => $line->options,
         ]);
 
-        $options = $request->input('options', null);
-
-        $existingItem = CartItem::where('cart_id', $cart->id)
-            ->where('product_id', $request->product_id)
-            ->where('options', $options)
-            ->first();
-
-        if ($existingItem) {
-            $existingItem->quantity += $request->quantity;
-
-            // Hitung total price dengan opsi
-            $optionsArr = json_decode($existingItem->options, true) ?? [];
-            $optionsPrice = 0;
-            foreach ($optionsArr as $group) {
-                foreach ($group['selected'] ?? [] as $opt) {
-                    $optionsPrice += ($opt['price'] ?? 0) * $existingItem->quantity;
-                }
-            }
-            $existingItem->total_price = ($existingItem->unit_price * $existingItem->quantity) + $optionsPrice;
-
-            if ($request->note) {
-                $existingItem->note = $request->note;
-            }
-            if ($request->preference_if_unavailable) {
-                $existingItem->preference_if_unavailable = $request->preference_if_unavailable;
-            }
-
-            $existingItem->save();
-            $existingItem->load('product');
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Cart item quantity updated.',
-                'cart_count' => $cart->items()->count(),
-                'item' => $existingItem,
-            ]);
+        if (! empty($validated['note'])) {
+            $item->note = $validated['note'];
         }
 
-        // Item baru
-        $optionsArr = json_decode($options, true) ?? [];
-        $optionsPrice = 0;
-        foreach ($optionsArr as $group) {
-            foreach ($group['selected'] ?? [] as $opt) {
-                $optionsPrice += ($opt['price'] ?? 0) * $request->quantity;
-            }
+        if (! empty($validated['preference_if_unavailable'])) {
+            $item->preference_if_unavailable = $validated['preference_if_unavailable'];
         }
-        $totalPrice = ($request->unit_price * $request->quantity) + $optionsPrice;
 
-        $item = CartItem::create([
-            'cart_id' => $cart->id,
-            'product_id' => $request->product_id,
-            'quantity' => $request->quantity,
-            'unit_price' => $request->unit_price,
-            'total_price' => $totalPrice,
-            'note' => $request->note,
-            'preference_if_unavailable' => $request->preference_if_unavailable,
-            'options' => $options,
-        ]);
-
+        $item->save();
         $item->load('product');
 
         return response()->json([
             'success' => true,
-            'message' => 'Product added to cart!',
+            'message' => $existingItem ? 'Cart item quantity updated.' : 'Product added to cart!',
             'cart_count' => $cart->items()->count(),
             'item' => $item,
         ]);
     }
 
-    public function update(Request $request, $rowId)
+    public function update(Request $request, $rowId, CartPricingService $pricing)
     {
-        $item = CartItem::findOrFail($rowId);
+        $item = CartItem::with('cart', 'product')->findOrFail((int) $rowId);
 
-        if ($item->cart->user_id !== auth()->id()) {
+        if ($item->cart->user_id !== Auth::id()) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
         $validated = $request->validate([
-            'note' => 'nullable|string',
-            'preference_if_unavailable' => 'nullable|string',
+            'note' => 'nullable|string|max:500',
+            'preference_if_unavailable' => 'nullable|string|max:255',
             'options' => 'nullable|json',
-            'quantity' => 'nullable|integer|min:1',
+            'quantity' => 'nullable|integer|min:1|max:100',
         ]);
 
-        if (isset($validated['quantity'])) {
-            $item->quantity = $validated['quantity'];
+        $quantity = $validated['quantity'] ?? $item->quantity;
+
+        if ($item->product->stock < $quantity) {
+            return response()->json([
+                'success' => false,
+                'message' => "Only {$item->product->stock} stock left for {$item->product->name}.",
+            ], 400);
         }
+
+        $line = $pricing->price(
+            $item->product,
+            $quantity,
+            array_key_exists('options', $validated) ? $validated['options'] : $item->options,
+        );
+
+        $item->fill([
+            'quantity' => $quantity,
+            'unit_price' => $line->unitPrice,
+            'total_price' => $line->totalPrice,
+            'options' => $line->options,
+        ]);
+
         if (isset($validated['note'])) {
             $item->note = $validated['note'];
         }
+
         if (isset($validated['preference_if_unavailable'])) {
             $item->preference_if_unavailable = $validated['preference_if_unavailable'];
         }
-        if (isset($validated['options'])) {
-            $item->options = $validated['options'];
-        }
-
-        if (isset($validated['quantity'])) {
-            $product = $item->product;
-            if ($product->stock !== null && $product->stock < $validated['quantity']) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "Only {$product->stock} stock left for {$product->name}.",
-                ], 400);
-            }
-
-            $item->quantity = $validated['quantity'];
-        }
-
-        // Hitung ulang total_price
-        $optionsArr = json_decode($item->options, true) ?? [];
-        $optionsPrice = 0;
-        foreach ($optionsArr as $group) {
-            foreach ($group['selected'] ?? [] as $opt) {
-                $optionsPrice += ($opt['price'] ?? 0) * $item->quantity;
-            }
-        }
-        $item->total_price = ($item->unit_price * $item->quantity) + $optionsPrice;
 
         $item->save();
 
         return response()->json(['success' => true, 'message' => 'Cart item updated successfully']);
     }
 
-    // Ambil 1 item cart lengkap dengan product-nya
     public function getCartItem($rowId)
     {
         $item = CartItem::with('product.optionGroups.options')->findOrFail($rowId);

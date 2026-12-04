@@ -692,7 +692,8 @@
                         // Dapatkan ID opsi yang sudah dipilih user di cart
                         let selectedOptionIds = [];
                         try {
-                            const selectedOptionGroups = JSON.parse(item.options) || [];
+                            const rawOptions = item.options;
+                            const selectedOptionGroups = (typeof rawOptions === 'string' ? JSON.parse(rawOptions) : rawOptions) || [];
                             selectedOptionGroups.forEach(group => {
                                 group.selected.forEach(opt => {
                                     selectedOptionIds.push(opt.id);

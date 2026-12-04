@@ -379,57 +379,27 @@ parameters:
 			path: app/Http/Controllers/BusinessController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\CartItem\:\:\$product\.$#'
+			message: '#^Access to an undefined property App\\Models\\Product\:\:\$image_url\.$#'
 			identifier: property.notFound
-			count: 5
-			path: app/Http/Controllers/CartController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\CartItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\CartItem\>\:\:\$cart\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/CartController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\CartItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\CartItem\>\:\:\$product\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/CartController.php
-
-		-
-			message: '#^Parameter \#1 \$json of function json_decode expects string, array\|null given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/CartController.php
-
-		-
-			message: '#^Relation ''cart'' is not found in App\\Models\\CartItem model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
-			path: app/Http/Controllers/CartController.php
-
-		-
-			message: '#^Relation ''product'' is not found in App\\Models\\CartItem model\.$#'
-			identifier: larastan.relationExistence
-			count: 5
-			path: app/Http/Controllers/CartController.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between int and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Http/Controllers/CartController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Cart\:\:\$business\.$#'
+			message: '#^Access to an undefined property App\\Models\\CartItem\:\:\$calculated_volumeCm3\.$#'
 			identifier: property.notFound
-			count: 9
+			count: 2
 			path: app/Http/Controllers/CheckoutController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Cart\:\:\$items\.$#'
+			message: '#^Access to an undefined property App\\Models\\CartItem\:\:\$calculated_weightKg\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
+			path: app/Http/Controllers/CheckoutController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CartItem\:\:\$calculated_weightVolumetricKg\.$#'
+			identifier: property.notFound
+			count: 2
 			path: app/Http/Controllers/CheckoutController.php
 
 		-
@@ -442,18 +412,6 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\Order\:\:\$payment\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/CheckoutController.php
-
-		-
-			message: '#^Relation ''business'' is not found in App\\Models\\Cart model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/CheckoutController.php
-
-		-
-			message: '#^Relation ''items'' is not found in App\\Models\\Cart model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
 			path: app/Http/Controllers/CheckoutController.php
 
 		-
@@ -490,24 +448,6 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
 			identifier: property.notFound
 			count: 2
-			path: app/Http/Controllers/DashboardController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\OrderItem\>\:\:valid\(\)\.$#'
-			identifier: method.notFound
-			count: 3
-			path: app/Http/Controllers/DashboardController.php
-
-		-
-			message: '#^Relation ''order'' is not found in App\\Models\\OrderItem model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
-			path: app/Http/Controllers/DashboardController.php
-
-		-
-			message: '#^Relation ''product'' is not found in App\\Models\\OrderItem model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
 			path: app/Http/Controllers/DashboardController.php
 
 		-
@@ -652,36 +592,6 @@ parameters:
 			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
 			identifier: property.notFound
 			count: 11
-			path: app/Http/Controllers/ProductDashboardController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ProductDashboardController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$orders_status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ProductDashboardController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ProductDashboardController.php
-
-		-
-			message: '#^Relation ''categories'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/ProductDashboardController.php
-
-		-
-			message: '#^Relation ''optionGroups'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
 			path: app/Http/Controllers/ProductDashboardController.php
 
 		-

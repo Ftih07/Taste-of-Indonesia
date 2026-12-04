@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\ProductOption;
+use App\Services\Cart\CartPricingService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,6 +27,8 @@ class CheckoutController extends Controller
             ->where('business_id', $businessId)
             ->with('items.product', 'business')
             ->firstOrFail();
+
+        $this->repriceCart($cart);
 
         // mapping product_id => { name, max_distance }
         $maxDistances = $cart->items->mapWithKeys(function ($item) {
@@ -182,6 +185,8 @@ class CheckoutController extends Controller
             ->where('business_id', $request->business_id)
             ->with('items.product', 'business')
             ->firstOrFail();
+
+        $this->repriceCart($cart);
 
         $business = $cart->business;
 
@@ -493,5 +498,28 @@ class CheckoutController extends Controller
         ]);
 
         return view('order-success', compact('order'));
+    }
+
+    /**
+     * Re-price every line from current database prices before showing or
+     * charging the cart, so stale or tampered totals never reach Stripe.
+     */
+    private function repriceCart(Cart $cart): void
+    {
+        $pricing = app(CartPricingService::class);
+
+        foreach ($cart->items as $item) {
+            $line = $pricing->price($item->product, $item->quantity, $item->options);
+
+            $item->fill([
+                'unit_price' => $line->unitPrice,
+                'total_price' => $line->totalPrice,
+                'options' => $line->options,
+            ]);
+
+            if ($item->isDirty()) {
+                $item->save();
+            }
+        }
     }
 }
