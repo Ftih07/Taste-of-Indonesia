@@ -101,7 +101,7 @@ class ProductDashboardController extends Controller
             'serving' => 'nullable|string',
             'desc' => 'nullable|string',
             'max_distance' => 'nullable|numeric|min:1',
-            'stock' => 'required|numeric|min:0',
+            'stock' => 'required|integer|min:0',
             'weight' => 'nullable|numeric|min:0',
             'length' => 'nullable|numeric|min:0',
             'width' => 'nullable|numeric|min:0',

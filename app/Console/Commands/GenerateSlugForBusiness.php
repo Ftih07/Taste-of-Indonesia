@@ -48,7 +48,7 @@ class GenerateSlugForBusiness extends Command
             // `Str::slug()` converts the string to a URL-friendly format (lowercase, hyphens instead of spaces).
             // `uniqid()` is appended to ensure uniqueness, especially if multiple businesses have the same name,
             // preventing slug collisions.
-            $b->slug = Str::slug($b->name.'-'.uniqid());
+            $b->slug = Business::uniqueSlug($b->name);
 
             // Save the business model, which persists the newly generated slug to the database.
             $b->save();

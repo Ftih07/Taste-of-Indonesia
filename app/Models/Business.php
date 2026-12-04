@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasStableSlug;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Str;
 
 /**
  * Class Business
@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
  */
 class Business extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasStableSlug, SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -234,26 +234,6 @@ class Business extends Model
     }
 
     /**
-     * The "booted" method of the model.
-     *
-     * This method is called once when the model is initialized. It's a good place to
-     * register global scopes, event listeners, or other one-time setup tasks for the model.
-     */
-    protected static function booted(): void
-    {
-        static::creating(function ($business) {
-            $business->slug = Str::slug($business->name.'-'.uniqid());
-        });
-
-        static::updating(function ($business) {
-            // Cek kalau nama berubah
-            if ($business->isDirty('name')) {
-                $business->slug = Str::slug($business->name.'-'.uniqid());
-            }
-        });
-    }
-
-    /**
      * Accessor to calculate the completeness status of the business profile.
      * This method evaluates several key attributes and relationships to determine
      * how complete the business's information is, returning a human-readable status string.
@@ -369,5 +349,10 @@ class Business extends Model
             'pickup_business_id',
             'virtual_business_id'
         );
+    }
+
+    protected function slugSource(): string
+    {
+        return (string) $this->name;
     }
 }

@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasStableSlug;
 use Illuminate\Database\Eloquent\Model; // Base Eloquent Model class.
 use Illuminate\Database\Eloquent\SoftDeletes; // Carbon library for date and time manipulation.
 use Illuminate\Support\Carbon; // Facade for string manipulation, used here for slug generation.
-use Illuminate\Support\Str; // Trait to enable soft deletion functionality.
+
+// Trait to enable soft deletion functionality.
 
 /**
  * Class Events
@@ -20,7 +22,7 @@ class Events extends Model
     // Use the SoftDeletes trait to enable soft deleting records.
     // This means instead of permanent deletion, records will have their 'deleted_at'
     // timestamp set, allowing for easy restoration and historical data retention.
-    use SoftDeletes;
+    use HasStableSlug, SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -82,29 +84,8 @@ class Events extends Model
         return $startTimeFormatted.' to '.$endTimeFormatted;
     }
 
-    /**
-     * The "boot" method of the model.
-     *
-     * This method is called once when the model is initialized. It's a good place to
-     * register global scopes, event listeners, or other one-time setup tasks for the model.
-     * In this case, it's used to automatically generate a slug for the event.
-     */
-    protected static function boot(): void
+    protected function slugSource(): string
     {
-        parent::boot(); // Call the parent boot method.
-
-        // Register an event listener for when an Events model is being created (inserted for the first time).
-        static::creating(function ($event) {
-            // Generates a URL-friendly slug from the event's title.
-            // Slugs are typically used in URLs for better readability and SEO.
-            $event->slug = Str::slug($event->title);
-        });
-
-        // Register an event listener for when an Events model is being updated.
-        static::updating(function ($event) {
-            // Regenerates the slug from the event's title whenever the event is updated.
-            // This ensures the slug stays in sync if the title changes.
-            $event->slug = Str::slug($event->title);
-        });
+        return (string) $this->title;
     }
 }
