@@ -32,6 +32,8 @@ class TestimonialController extends Controller
 
     public function reply(Request $request, Testimonial $testimonial)
     {
+        $this->authorize('reply', $testimonial);
+
         $user = Auth::user();
 
         $request->validate([

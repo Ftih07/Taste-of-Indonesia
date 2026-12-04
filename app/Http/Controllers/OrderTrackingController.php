@@ -111,14 +111,21 @@ class OrderTrackingController extends Controller
     public function storeReview(Request $request)
     {
         $request->validate([
-            'order_id' => 'required|exists:orders,id',
-            'business_id' => 'required|exists:businesses,id',
+            'order_id' => 'required|integer',
             'rating' => 'required|integer|min:1|max:5',
-            'description' => 'required|string',
-            'images.*' => 'nullable|image|max:2048',
+            'description' => 'required|string|max:2000',
+            'images' => 'nullable|array|max:5',
+            'images.*' => 'image|max:2048',
         ]);
 
-        $order = Order::with('testimonial')->findOrFail($request->order_id);
+        // Only the customer who placed the order can review it, and only once it was delivered.
+        $order = Order::with('testimonial')
+            ->where('user_id', Auth::id())
+            ->findOrFail($request->integer('order_id'));
+
+        if ($order->delivery_status !== 'delivered') {
+            return back()->with('error', 'You can review an order once it has been delivered.');
+        }
 
         // Cegah review ganda
         if ($order->testimonial) {
@@ -127,7 +134,7 @@ class OrderTrackingController extends Controller
 
         $testimonial = Testimonial::create([
             'order_id' => $request->order_id,
-            'business_id' => $request->business_id,
+            'business_id' => $order->business_id,
             'user_id' => auth()->id(),
             'name' => auth()->user()->name,
             'description' => $request->description,
@@ -146,7 +153,7 @@ class OrderTrackingController extends Controller
         }
 
         Activity::create([
-            'business_id' => $request->business_id,
+            'business_id' => $order->business_id,
             'type' => 'testimonial',
             'title' => 'New Verified Review',
             'description' => "{$request->user()->name} reviewed order #{$order->order_number} with rating {$request->rating}.",

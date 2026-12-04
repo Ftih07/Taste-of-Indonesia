@@ -7,24 +7,6 @@ parameters:
 			path: app/Exports/ChatMessagesExport.php
 
 		-
-			message: '#^Relation ''business'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Exports/OrdersExport.php
-
-		-
-			message: '#^Relation ''payment'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Exports/OrdersExport.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Exports/OrdersExport.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 2
@@ -47,18 +29,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Exports/PayoutsExport.php
-
-		-
-			message: '#^Relation ''business'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Exports/RevenueReportExport.php
-
-		-
-			message: '#^Relation ''payment'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Exports/RevenueReportExport.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -111,12 +81,6 @@ parameters:
 		-
 			message: '#^Method App\\Filament\\Resources\\BusinessResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
 			identifier: return.type
-			count: 1
-			path: app/Filament/Resources/BusinessResource.php
-
-		-
-			message: '#^Relation ''roles'' is not found in App\\Models\\User model\.$#'
-			identifier: larastan.relationExistence
 			count: 1
 			path: app/Filament/Resources/BusinessResource.php
 
@@ -199,18 +163,6 @@ parameters:
 			path: app/Filament/Resources/NewsResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$items\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Filament/Resources/OrderResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$payment\.$#'
-			identifier: property.notFound
-			count: 6
-			path: app/Filament/Resources/OrderResource.php
-
-		-
 			message: '#^Method App\\Filament\\Resources\\OrderResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
 			identifier: return.type
 			count: 1
@@ -239,18 +191,6 @@ parameters:
 			identifier: property.nonObject
 			count: 1
 			path: app/Filament/Resources/QrLinkResource/Pages/ViewQrLink.php
-
-		-
-			message: '#^Relation ''business'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Filament/Resources/RevenueReportResource.php
-
-		-
-			message: '#^Relation ''payment'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Filament/Resources/RevenueReportResource.php
 
 		-
 			message: '#^Cannot access property \$additional_data on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
@@ -349,18 +289,6 @@ parameters:
 			path: app/Filament/Widgets/TrafficChart.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/BusinessClaimController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/BusinessController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$cart\.$#'
 			identifier: property.notFound
 			count: 1
@@ -403,28 +331,16 @@ parameters:
 			path: app/Http/Controllers/CheckoutController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$items\.$#'
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$options_for_view\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/CheckoutController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$payment\.$#'
-			identifier: property.notFound
+			message: '#^Call to function is_string\(\) with array\<int, mixed\>\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
 			count: 1
 			path: app/Http/Controllers/CheckoutController.php
-
-		-
-			message: '#^Relation ''items'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/CheckoutController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Dashboard/TestimonialController.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
@@ -439,16 +355,28 @@ parameters:
 			path: app/Http/Controllers/Dashboard/TestimonialController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 2
 			path: app/Http/Controllers/DashboardBusinessController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$image\.$#'
 			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/DashboardController.php
+			count: 3
+			path: app/Http/Controllers/DashboardBusinessController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/DashboardBusinessController.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/DashboardBusinessController.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$image\.$#'
@@ -475,123 +403,75 @@ parameters:
 			path: app/Http/Controllers/HomeController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$business\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/OrderDashboardController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$items\.$#'
+			message: '#^Access to an undefined property App\\Models\\Order\|App\\Models\\OrderItem\:\:\$options_for_view\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/OrderDashboardController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$options\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/OrderDashboardController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$options_for_view\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/OrderDashboardController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$payment\.$#'
-			identifier: property.notFound
-			count: 6
-			path: app/Http/Controllers/OrderDashboardController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
-			identifier: property.notFound
-			count: 6
-			path: app/Http/Controllers/OrderDashboardController.php
-
-		-
-			message: '#^Access to protected property Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Order\>\:\:\$items\.$#'
+			message: '#^Access to protected property App\\Models\\Order\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Order\>\:\:\$items\.$#'
 			identifier: property.protected
 			count: 1
 			path: app/Http/Controllers/OrderDashboardController.php
 
 		-
-			message: '#^Relation ''items'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
+			message: '#^Call to function is_string\(\) with array\<int, mixed\>\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
 			path: app/Http/Controllers/OrderDashboardController.php
 
 		-
-			message: '#^Relation ''payment'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
+			message: '#^Strict comparison using \=\=\= between ''rejected'' and ''rejected'' will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
 			path: app/Http/Controllers/OrderDashboardController.php
 
 		-
-			message: '#^Relation ''user'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/OrderDashboardController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$items\.$#'
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$options_for_view\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/OrderTrackingController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Order\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Order\>\:\:\$testimonial\.$#'
-			identifier: property.notFound
+			message: '#^Call to function is_string\(\) with array\<int, mixed\>\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
 			count: 1
 			path: app/Http/Controllers/OrderTrackingController.php
 
 		-
-			message: '#^Relation ''testimonial'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/OrderTrackingController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$items\.$#'
+			message: '#^Access to an undefined property App\\Models\\OrderItem\:\:\$options_for_view\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Partner/OrderController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$options\.$#'
+			message: '#^Access to an undefined property App\\Models\\Order\|App\\Models\\OrderItem\:\:\$options_for_view\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Partner/OrderController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Order\:\:\$options_for_view\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Partner/OrderController.php
-
-		-
-			message: '#^Access to protected property Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Order\>\:\:\$items\.$#'
+			message: '#^Access to protected property App\\Models\\Order\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Order\>\:\:\$items\.$#'
 			identifier: property.protected
 			count: 1
 			path: app/Http/Controllers/Partner/OrderController.php
 
 		-
-			message: '#^Relation ''items'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
+			message: '#^Call to function is_string\(\) with array\<int, mixed\>\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 2
 			path: app/Http/Controllers/Partner/OrderController.php
 
 		-
-			message: '#^Relation ''user'' is not found in App\\Models\\Order model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Partner/OrderController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$business\.$#'
+			message: '#^Access to an undefined property App\\Models\\Business\:\:\$categories\.$#'
 			identifier: property.notFound
-			count: 11
+			count: 2
+			path: app/Http/Controllers/ProductDashboardController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Business\:\:\$productOptionGroups\.$#'
+			identifier: property.notFound
+			count: 1
 			path: app/Http/Controllers/ProductDashboardController.php
 
 		-

@@ -135,12 +135,7 @@ class OrderDashboardController extends Controller
 
     public function updateStatus(Request $request, Order $order)
     {
-        $business = Auth::user()->business;
-
-        // Pastikan order ini punya business yang sama
-        if ($order->business_id !== $business->id) {
-            abort(403, 'Unauthorized action.');
-        }
+        $this->authorize('manage', $order);
 
         // Status yang diizinkan untuk seller
         $allowedStatuses = ['assigned', 'on_delivery', 'delivered'];
@@ -187,6 +182,8 @@ class OrderDashboardController extends Controller
 
     public function approve(Order $order)
     {
+        $this->authorize('manage', $order);
+
         if ($order->payment->status === 'pending' && $order->delivery_status === 'waiting') {
             try {
                 // ✅ 1. Cek stok dulu
@@ -244,6 +241,8 @@ class OrderDashboardController extends Controller
 
     public function reject(Order $order)
     {
+        $this->authorize('manage', $order);
+
         if ($order->payment->status !== 'pending') {
             return back()->withErrors(['order' => 'The order is not valid for rejection.']);
         }

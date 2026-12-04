@@ -9,6 +9,8 @@ use App\Models\ProductOptionGroup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 
 class ProductDashboardController extends Controller
 {
@@ -104,7 +106,9 @@ class ProductDashboardController extends Controller
             'width' => 'nullable|numeric|min:0',
             'height' => 'nullable|numeric|min:0',
             'option_groups' => 'array',
+            'option_groups.*' => ['integer', $this->ownedBy('product_option_groups')],
             'categories' => 'array',
+            'categories.*' => ['integer', $this->ownedBy('categories')],
         ]);
 
         $product = new Product($validated);
@@ -124,11 +128,11 @@ class ProductDashboardController extends Controller
         ]);
 
         if ($request->has('option_groups')) {
-            $product->optionGroups()->sync($request->option_groups);
+            $product->optionGroups()->sync($validated['option_groups']);
         }
 
         if ($request->has('categories')) {
-            $product->categories()->sync($request->categories);
+            $product->categories()->sync($validated['categories']);
         }
 
         return redirect()->route('dashboard.product')->with('success', 'Product created.');
@@ -142,9 +146,7 @@ class ProductDashboardController extends Controller
         $product = Product::with(['optionGroups', 'categories'])->findOrFail($id);
 
         // Pastikan milik bisnis user
-        if ($product->business_id !== $business->id) {
-            abort(403);
-        }
+        $this->authorize('manage', $product);
 
         $optionGroups = $business->productOptionGroups;
         $categories = $business->categories;
@@ -157,9 +159,7 @@ class ProductDashboardController extends Controller
         $user = auth()->user();
         $product = Product::findOrFail($id);
 
-        if ($product->business_id !== $user->business->id) {
-            abort(403);
-        }
+        $this->authorize('manage', $product);
 
         $validated = $request->validate([
             'name' => 'required|string',
@@ -174,7 +174,9 @@ class ProductDashboardController extends Controller
             'width' => 'nullable|numeric|min:0',
             'height' => 'nullable|numeric|min:0',
             'option_groups' => 'array',
+            'option_groups.*' => ['integer', $this->ownedBy('product_option_groups')],
             'categories' => 'array',
+            'categories.*' => ['integer', $this->ownedBy('categories')],
         ]);
 
         $product->fill($validated);
@@ -197,8 +199,8 @@ class ProductDashboardController extends Controller
             'description' => "{$product->name} has been updated",
         ]);
 
-        $product->optionGroups()->sync($request->option_groups ?? []);
-        $product->categories()->sync($request->categories ?? []);
+        $product->optionGroups()->sync($validated['option_groups'] ?? []);
+        $product->categories()->sync($validated['categories'] ?? []);
 
         return redirect()->route('dashboard.product')->with('success', 'Product updated successfully.');
     }
@@ -208,9 +210,7 @@ class ProductDashboardController extends Controller
         $product = Product::findOrFail($id);
 
         // Optional: pastikan hanya produk milik user tersebut
-        if ($product->business_id !== Auth::user()->business->id) {
-            abort(403);
-        }
+        $this->authorize('manage', $product);
 
         if ($product->image) {
             Storage::disk('public')->delete($product->image);
@@ -258,6 +258,7 @@ class ProductDashboardController extends Controller
     public function destroyOptionGroup($id)
     {
         $group = ProductOptionGroup::findOrFail($id);
+        $this->authorize('manage', $group);
         $group->delete();
 
         return back()->with('success', 'Option group deleted.');
@@ -325,6 +326,7 @@ class ProductDashboardController extends Controller
     public function destroyCategory($id)
     {
         $category = Category::findOrFail($id);
+        $this->authorize('manage', $category);
         $category->delete();
 
         return back()->with('success', 'Category deleted.');
@@ -337,16 +339,22 @@ class ProductDashboardController extends Controller
         ]);
 
         $category = Category::findOrFail($id);
+        $this->authorize('manage', $category);
 
         // Tambahkan pengecekan supaya hanya bisa edit category milik bisnis user
-        if ($category->business_id !== auth()->user()->business->id) {
-            abort(403);
-        }
 
         $category->update([
             'name' => $request->name,
         ]);
 
         return redirect()->route('dashboard.product')->with('success', 'Category updated.');
+    }
+
+    /**
+     * Rule: the id exists in $table and belongs to the signed-in seller's business.
+     */
+    private function ownedBy(string $table): Exists
+    {
+        return Rule::exists($table, 'id')->where('business_id', Auth::user()->business->id);
     }
 }

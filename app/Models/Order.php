@@ -6,6 +6,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
 class Order extends Model
@@ -45,37 +48,44 @@ class Order extends Model
         'order_date' => 'datetime',
     ];
 
-    public function cart()
+    /** @return BelongsTo<Cart, $this> */
+    public function cart(): BelongsTo
     {
         return $this->belongsTo(Cart::class);
     }
 
-    public function payment()
+    /** @return BelongsTo<Payment, $this> */
+    public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function business()
+    /** @return BelongsTo<Business, $this> */
+    public function business(): BelongsTo
     {
         return $this->belongsTo(Business::class);
     }
 
-    public function items()
+    /** @return HasMany<OrderItem, $this> */
+    public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
     }
 
-    public function partner()
+    /** @return BelongsTo<User, $this> */
+    public function partner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'partner_id');
     }
 
-    public function testimonial()
+    /** @return HasOne<Testimonial, $this> */
+    public function testimonial(): HasOne
     {
         return $this->hasOne(Testimonial::class);
     }
@@ -87,7 +97,8 @@ class Order extends Model
             ->whereNotIn('delivery_status', ['waiting', 'canceled']);
     }
 
-    public function pickupBusiness()
+    /** @return BelongsTo<Business, $this> */
+    public function pickupBusiness(): BelongsTo
     {
         return $this->belongsTo(Business::class, 'pickup_business_id');
     }

@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -65,12 +68,14 @@ class User extends Authenticatable implements FilamentUser
         return $this->roles()->whereIn('name', ['superadmin', 'admin'])->exists();
     }
 
-    public function business()
+    /** @return HasOne<Business, $this> */
+    public function business(): HasOne
     {
         return $this->hasOne(Business::class);
     }
 
-    public function roles()
+    /** @return BelongsToMany<Role, $this> */
+    public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class);
     }
@@ -117,7 +122,8 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(TestimonialLike::class);
     }
 
-    public function orders()
+    /** @return HasMany<Order, $this> */
+    public function orders(): HasMany
     {
         return $this->hasMany(Order::class, 'user_id');
     }
