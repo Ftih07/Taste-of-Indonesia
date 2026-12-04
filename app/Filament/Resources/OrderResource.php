@@ -7,7 +7,6 @@ use App\Actions\Orders\RejectOrder;
 use App\Enums\DeliveryStatus;
 use App\Enums\PaymentStatus;
 use App\Filament\Resources\OrderResource\Pages;
-use App\Helpers\NotificationHelper;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\ChatService;
@@ -189,50 +188,8 @@ class OrderResource extends Resource
                         ->colors(DeliveryStatus::colors())
                         ->inline()
                         ->label('Delivery Status')
-                        ->afterStateUpdated(function ($state, $record) {
-                            $superadminId = 2; // sesuaikan ID superadmin
-                            $statusText = ucfirst(str_replace('_', ' ', $state));
-
-                            // === 1. Kirim ke customer ===
-                            if ($record->user_id) {
-                                $chatCustomer = ChatService::getOrCreateChat($superadminId, $record->user_id);
-
-                                ChatService::sendMessage(
-                                    $chatCustomer->id,
-                                    $superadminId,
-                                    "Hey there! Order #{$record->order_number} just got updated — it's now: {$statusText}",
-                                    'system'
-                                );
-                                $chatCustomer->touch();
-
-                                NotificationHelper::send(
-                                    $record->user_id,
-                                    'Order Update',
-                                    "Hey there, order #{$record->order_number} has just been updated — it's now: {$statusText}",
-                                    route('orders.index', $record->id)
-                                );
-                            }
-
-                            // === 2. Kirim ke partner (jika ada) ===
-                            if ($record->partner_id) {
-                                $chatPartner = ChatService::getOrCreateChat($superadminId, $record->partner_id);
-
-                                ChatService::sendMessage(
-                                    $chatPartner->id,
-                                    $superadminId,
-                                    "G'day! Order #{$record->order_number} is now: {$statusText}",
-                                    'system'
-                                );
-                                $chatPartner->touch();
-
-                                NotificationHelper::send(
-                                    $record->partner_id,
-                                    'Order Update',
-                                    "G'day! Order #{$record->order_number} is now: {$statusText}",
-                                    route('orders.index', $record->id)
-                                );
-                            }
-                        }),
+                        // Saving fires OrderStatusChanged, which notifies the customer and partner.
+                        ->helperText('The customer and the delivery partner are notified when the order is saved.'),
 
                 ])->columns(2),
 
@@ -463,19 +420,7 @@ class OrderResource extends Resource
                     ->action(function ($record, array $data) {
                         $record->update(['partner_id' => $data['partner_id']]);
 
-                        $partner = User::find($data['partner_id']);
-                        $statusText = "Good on ya! Order #{$record->order_number} is now yours to handle.";
-
-                        // === 1 chat superadmin ↔ partner ===
-                        $chat = ChatService::getOrCreateChat(2, $partner->id);
-
-                        ChatService::sendMessage(
-                            $chat->id,
-                            2, // superadmin sebagai pengirim
-                            $statusText,
-                            'system'
-                        );
-                        $chat->touch();
+                        self::messagePartner((int) $data['partner_id'], "Good on ya! Order #{$record->order_number} is now yours to handle.");
 
                         Notification::make()
                             ->title('Partner assigned successfully')
@@ -493,18 +438,7 @@ class OrderResource extends Resource
                         $partner = $record->partner;
                         $record->update(['partner_id' => null]);
 
-                        $statusText = "You've been unassigned from Order #{$record->order_number}.";
-
-                        // === 1 chat superadmin ↔ partner ===
-                        $chat = ChatService::getOrCreateChat(2, $partner->id);
-
-                        ChatService::sendMessage(
-                            $chat->id,
-                            2, // superadmin sebagai pengirim
-                            $statusText,
-                            'system'
-                        );
-                        $chat->touch();
+                        self::messagePartner($partner->id, "You've been unassigned from Order #{$record->order_number}.");
 
                         Notification::make()
                             ->title('Partner removed successfully')
@@ -525,26 +459,6 @@ class OrderResource extends Resource
                     ->action(function (Order $record) {
                         try {
                             app(ApproveOrder::class)->handle($record);
-
-                            // === Trigger Chat ===
-                            $businessId = $record->business_id;
-                            $customerId = $record->user_id;
-                            $superadminId = 2;
-
-                            $chat = ChatService::getOrCreateChat($customerId, $superadminId, $businessId);
-                            ChatService::sendMessage(
-                                $chat->id,
-                                $superadminId,
-                                "All good! Your order's locked in and we're getting it sorted now.",
-                                'system'
-                            );
-
-                            NotificationHelper::send(
-                                $customerId,
-                                'Payment Sorted',
-                                "All good! Payment for order #{$record->order_number} is locked in and we're getting it processed now.",
-                                route('orders.index', $record->id)
-                            );
 
                             Notification::make()
                                 ->title('Payment confirmed successfully!')
@@ -572,13 +486,6 @@ class OrderResource extends Resource
                     ->action(function (Order $record) {
                         try {
                             app(RejectOrder::class)->handle($record);
-
-                            NotificationHelper::send(
-                                $record->user_id,
-                                'Payment Cancelled',
-                                "Heads up — order #{$record->order_number} has been cancelled. No stress, if you've paid we'll shoot the refund back soon.",
-                                route('orders.index', $record->id)
-                            );
 
                             Notification::make()
                                 ->title('Payment canceled successfully!')
@@ -627,6 +534,18 @@ class OrderResource extends Resource
             ->bulkActions([
                 Tables\Actions\DeleteBulkAction::make(),
             ]);
+    }
+
+    /**
+     * System message from the support account to a delivery partner.
+     */
+    private static function messagePartner(int $partnerId, string $text): void
+    {
+        $chat = ChatService::withSupport($partnerId);
+
+        if ($chat) {
+            ChatService::sendMessage($chat->id, User::supportAgent()->id, $text, 'system');
+        }
     }
 
     public static function getPages(): array

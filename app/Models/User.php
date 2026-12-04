@@ -64,6 +64,18 @@ class User extends Authenticatable implements FilamentUser
         return $panel->getId() === 'admin' && $this->isAdmin();
     }
 
+    /**
+     * The account that speaks for the platform in chats (system messages,
+     * admin conversations): the first super admin.
+     */
+    public static function supportAgent(): ?self
+    {
+        return once(fn () => static::query()
+            ->whereHas('roles', fn ($query) => $query->where('name', RoleName::Superadmin->value))
+            ->orderBy('id')
+            ->first());
+    }
+
     public function isAdmin(): bool
     {
         return $this->roles()->whereIn('name', [RoleName::Superadmin->value, RoleName::Admin->value])->exists();

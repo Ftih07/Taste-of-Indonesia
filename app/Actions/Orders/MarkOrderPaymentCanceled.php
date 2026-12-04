@@ -22,8 +22,14 @@ class MarkOrderPaymentCanceled
                 return false;
             }
 
+            $wasAuthorised = $payment->status === PaymentStatus::Pending->value;
+
             $payment->update(['status' => PaymentStatus::Failed->value]);
-            $order->update(['delivery_status' => DeliveryStatus::Canceled->value]);
+
+            // Orders the customer never paid for are closed without notifying anyone.
+            $wasAuthorised
+                ? $order->update(['delivery_status' => DeliveryStatus::Canceled->value])
+                : $order->updateQuietly(['delivery_status' => DeliveryStatus::Canceled->value]);
 
             return true;
         });

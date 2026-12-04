@@ -8,10 +8,7 @@ use App\Actions\Orders\RejectOrder;
 use App\Enums\DeliveryStatus;
 use App\Enums\OrdersActivation;
 use App\Enums\ShippingType;
-use App\Helpers\NotificationHelper;
-use App\Models\Chat;
 use App\Models\Order;
-use App\Services\ChatService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -117,34 +114,7 @@ class OrderDashboardController extends Controller
             'delivery_status' => $validated['delivery_status'],
         ]);
 
-        $statusText = ucfirst(str_replace('_', ' ', $validated['delivery_status']));
-
-        // === Kirim pesan otomatis ke chat ===
-        $chat = Chat::where(function ($q) use ($order) {
-            $q->where('user_one_id', $order->user_id)
-                ->where('user_two_id', $order->business->user_id);
-        })->orWhere(function ($q) use ($order) {
-            $q->where('user_two_id', $order->user_id)
-                ->where('user_one_id', $order->business->user_id);
-        })->first();
-
-        if ($chat) {
-            ChatService::sendMessage(
-                $chat->id,
-                auth()->id(),
-                "Hey mate, order #{$order->order_number} just changed - it's now {$statusText}.",
-                'system'
-            );
-            $chat->touch();
-        }
-
-        NotificationHelper::send(
-            $order->user_id,
-            'Order Status',
-            "Good news! Order #{$order->order_number} is now: {$statusText}",
-            route('orders.index', $order->id)
-        );
-
+        // The customer is notified by NotifyOrderStatusChange.
         return redirect()->route('dashboard.orders')
             ->with('success', 'Order status updated successfully.');
     }
@@ -165,22 +135,6 @@ class OrderDashboardController extends Controller
             return back()->withErrors(['stripe' => 'Failed to capture the payment. Please try again.']);
         }
 
-        $sellerId = $order->business->user_id;
-        $chat = ChatService::getOrCreateChat($order->user_id, $sellerId, $order->business_id);
-        ChatService::sendMessage(
-            $chat->id,
-            $sellerId,
-            "Hi there! Thanks for your order. It's confirmed and we're working on it now.",
-            'system'
-        );
-
-        NotificationHelper::send(
-            $order->user_id,
-            'All Good!',
-            "Your order #{$order->order_number} is locked in and we're getting it sorted now.",
-            route('orders.index')
-        );
-
         return back()->with('success', 'Order received successfully and payment confirmed.');
     }
 
@@ -197,13 +151,6 @@ class OrderDashboardController extends Controller
 
             return back()->withErrors(['stripe' => 'Failed to cancel the payment. Please try again.']);
         }
-
-        NotificationHelper::send(
-            $order->user_id,
-            'Order Cancelled',
-            "Heads up - order #{$order->order_number} didn't go through. The hold on your card has been released.",
-            route('orders.index')
-        );
 
         return back()->with('success', 'Payment canceled successfully!');
     }

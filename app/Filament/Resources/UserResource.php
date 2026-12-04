@@ -70,16 +70,16 @@ class UserResource extends Resource
                         $record->removeRole('customer');
                         $record->addRole('partner');
 
-                        $superadminId = 2; // ganti sesuai ID superadmin
+                        $chat = ChatService::withSupport($record->id);
 
-                        // Buat chat partner ↔ superadmin
-                        $chat = ChatService::getOrCreateChat($record->id, $superadminId);
-                        ChatService::sendMessage(
-                            $chat->id,
-                            $superadminId,
-                            'Selamat! Kamu sudah di-assign sebagai partner. Silakan cek dashboard kamu.',
-                            'system'
-                        );
+                        if ($chat) {
+                            ChatService::sendMessage(
+                                $chat->id,
+                                User::supportAgent()->id,
+                                'Selamat! Kamu sudah di-assign sebagai partner. Silakan cek dashboard kamu.',
+                                'system'
+                            );
+                        }
                     }),
 
                 Action::make('removePartner')

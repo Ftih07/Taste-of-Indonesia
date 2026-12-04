@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Models\Business;
+use App\Models\Order;
 use App\Observers\BusinessObserver;
+use App\Observers\OrderObserver;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Payments\StripePaymentGateway;
 use Illuminate\Support\ServiceProvider;
@@ -29,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Business::observe(BusinessObserver::class);
+        Order::observe(OrderObserver::class);
 
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
     }
