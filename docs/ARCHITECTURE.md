@@ -1,6 +1,6 @@
 # Arsitektur — Taste of Indonesia
 
-> Snapshot kondisi kode per **4 Desember 2026**, setelah Fase 0 & 1 (hardening keamanan) di branch `refactor/phase-0-1-hardening`. Dokumen ini menggambarkan apa yang *ada*, bukan apa yang *ideal*. Untuk masalahnya lihat [KNOWN-ISSUES.md](KNOWN-ISSUES.md), untuk rencana perbaikan lihat [ROADMAP.md](ROADMAP.md).
+> Snapshot kondisi kode per **4 Desember 2026**, setelah Fase 0–3 (branch terakhir `refactor/phase-3-architecture`). Dokumen ini menggambarkan apa yang *ada*, bukan apa yang *ideal*. Untuk masalahnya lihat [KNOWN-ISSUES.md](KNOWN-ISSUES.md), untuk rencana perbaikan lihat [ROADMAP.md](ROADMAP.md).
 
 ## 1. Gambaran produk
 
@@ -29,7 +29,11 @@ Marketplace + direktori bisnis kuliner Indonesia di Australia:
 
 ```
 app/
-  Actions/Orders/            ConfirmOrderPayment, ApproveOrder, RejectOrder, MarkOrderPaymentCanceled
+  Actions/Orders/            PlaceOrder, ConfirmOrderPayment, ApproveOrder, RejectOrder, MarkOrderPaymentCanceled
+  Events/, Listeners/        OrderStatusChanged → NotifyOrderStatusChange
+  Jobs/                      SendProsperityExpoInvitation
+  Http/Requests/             CheckoutRequest, ProductRequest, UpdateBusinessRequest
+  Enums/                     DeliveryStatus, PaymentStatus, OrdersActivation, ShippingType, RoleName
   Http/Controllers/          ~28 controller, sebagian besar logika masih di controller (belum ada FormRequest)
     Dashboard/               TestimonialController (dipakai seller DAN customer)
     Partner/                 AuthController, OrderController
@@ -60,7 +64,7 @@ Semua user ada di satu tabel `users`, dan peran disimpan di `roles` + `role_user
 
 ```mermaid
 flowchart LR
-    G[Guest] -->|register/login /testimonial/*| C[customer]
+    G[Guest] -->|/register, /login| C[customer]
     G -->|Google OAuth| C
     C -->|register bisnis / klaim bisnis| P{Admin approve}
     P -->|role seller ditambahkan| S[seller]
@@ -78,7 +82,7 @@ flowchart LR
 | Partner `/partner` | `auth`, `check.role:partner` | Login terpisah `/partner/login` |
 | Admin `/admin` | Filament `Authenticate` + `User::canAccessPanel()` | Role `superadmin`/`admin` (`User::isAdmin()`, gate `access-admin` untuk route download) |
 
-`CheckRole` (`check.role:a,b`) lolos jika user punya **salah satu** role tersebut; kalau gagal, user di-redirect ke home. Guest yang membuka route ber-`auth` di-redirect ke `/testimonial/login`. Kepemilikan data seller dicek lewat policy (`$this->authorize('manage', $model)`).
+`CheckRole` (`check.role:a,b`) lolos jika user punya **salah satu** role tersebut; kalau gagal, user di-redirect ke home. Guest yang membuka route ber-`auth` di-redirect ke `/login`. Kepemilikan data seller dicek lewat policy (`$this->authorize('manage', $model)`).
 
 ## 5. Alur utama
 
@@ -179,12 +183,12 @@ Untuk ditampilkan, JSON ini di-*decode* lalu tiap `id` di-lookup ulang ke `produ
 ### 5.5 Notifikasi, chat, aktivitas
 
 - **Notifikasi**: tabel custom `notifications` (`user_id, title, message, url, image, is_read`) yang ditulis lewat `NotificationHelper::send()`. Ini bukan Laravel Notifications.
-- **Chat**: `chats` (user_one, user_two, business) + `messages`, dengan UI Livewire (`ChatBox`, `ChatSidebar`) dan halaman `/chat/{customer|seller|partner}`. `ChatService` mengirim pesan sistem saat status order berubah. Admin (id 2) jadi lawan bicara default.
+- **Chat**: `chats` (user_one, user_two, business) + `messages`, dengan UI Livewire (`ChatBox`, `ChatSidebar`) dan halaman `/chat/{customer|seller|partner}`. Setiap perubahan status order (jalur mana pun) memicu event `OrderStatusChanged`; listener `NotifyOrderStatusChange` mengirim satu notifikasi + satu pesan chat (dari seller bila seller yang mengubah, selain itu dari akun support = superadmin pertama, `User::supportAgent()`).
 - **Activity**: log per bisnis (produk ditambah, order masuk, testimoni) untuk timeline di dashboard seller.
 
 ### 5.6 Analitik trafik
 
-Middleware global `TrackTraffic` meng-*insert* 1 baris `traffic_logs` (IP, URL, user agent) untuk **setiap** request, termasuk request Livewire/Filament dan aset yang lewat PHP. Saat ini isinya sudah 51 ribu baris. Data ini dipakai widget `TrafficChart` dan `UserActivityChart` (heatmap 7×24). Pembersihan dilakukan manual lewat `php artisan traffic:clear`.
+Middleware global `TrackTraffic` mencatat 1 baris `traffic_logs` (IP, URL, user agent) untuk setiap **page view asli**: GET yang sukses, bukan AJAX/JSON, bukan admin, Livewire, API, webhook, atau bot. Penyimpanan dilakukan di `terminate()`, setelah respons terkirim. Data lama (±51 ribu baris, termasuk request admin & Livewire) tetap ada. Widget `TrafficChart` dan `UserActivityChart` (bubble chart hari × jam) masing-masing memakai satu query `GROUP BY`. Pembersihan manual: `php artisan traffic:clear`.
 
 ### 5.7 Modul sampingan
 

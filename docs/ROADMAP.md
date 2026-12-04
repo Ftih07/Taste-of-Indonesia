@@ -41,18 +41,18 @@ Setiap fix disertai **feature test** yang membuktikan celahnya sudah tertutup. I
 - [x] **B3** Satu sumber kebenaran ongkir: `ShippingCalculator` (fee pickup sama di preview & checkout) + `DistanceService` (HTTP client Laravel, timeout, cache per pasangan koordinat).
 - [x] Satukan logika unread chat ke `read_at` saja.
 
-## Fase 3 — Refactor arsitektur (bahan cerita portfolio)
+## Fase 3 — Refactor arsitektur ✅ (selesai 4 Des 2026)
 
-- [ ] **Actions/Services**: `PlaceOrderAction`, `ShippingCalculator` (sudah ada: `ApproveOrder`, `RejectOrder`, `ConfirmOrderPayment`, `CartPricingService`, `PaymentGateway`). Hapus properti dinamis di `CheckoutController` (`calculated_weightKg`, dll).
-- [ ] Ganti user id `2` yang di-hardcode sebagai lawan chat default (`ChatService`, `OrderResource`) dengan config/role.
-- [ ] **FormRequests** untuk semua `store`/`update`.
-- [ ] **Events & Listeners**: `OrderPlaced`, `OrderStatusChanged` → listener kirim chat sistem, notifikasi, activity. Ini menghapus duplikasi di `OrderDashboardController` dan `OrderResource`.
-- [ ] **OrderItemPresenter** / accessor `options_for_view` dengan eager-load opsi, menggantikan 5 salinan loop decode opsi.
-- [ ] Notifikasi: migrasi ke Laravel Database Notifications (atau rename helper jadi service yang di-inject).
-- [ ] `TrackTraffic` → dispatch job / batch insert, exclude admin/livewire/bot; widget heatmap jadi 1 query `GROUP BY`.
-- [ ] Queue worker (Sail service atau Horizon) untuk email massal, generate PDF invoice, dan scraper.
-- [ ] Hapus dead code (daftar lengkap di KNOWN-ISSUES §5), termasuk paket `laravel-snappy` kalau tidak dipakai.
-- [ ] Ganti nama yang janggal secara bertahap: `TestimonialAuthController` → `Auth\LoginController`/`RegisterController`, route `/testimonial/login` → `/login` (dengan redirect dari URL lama).
+- [x] **Actions/Services**: `PlaceOrderAction`, `ShippingCalculator` (sudah ada: `ApproveOrder`, `RejectOrder`, `ConfirmOrderPayment`, `CartPricingService`, `PaymentGateway`). Hapus properti dinamis di `CheckoutController` (`calculated_weightKg`, dll).
+- [x] Ganti user id `2` yang di-hardcode sebagai lawan chat default (`ChatService`, `OrderResource`) dengan config/role.
+- [x] **FormRequests** untuk checkout, produk dan profil bisnis (sisa: cart, register/profile, shipping settings masih validasi inline).
+- [x] **Events & Listeners**: `OrderPlaced`, `OrderStatusChanged` → listener kirim chat sistem, notifikasi, activity. Ini menghapus duplikasi di `OrderDashboardController` dan `OrderResource`.
+- [x] **OrderItemPresenter** / accessor `options_for_view` dengan eager-load opsi, menggantikan 5 salinan loop decode opsi.
+- [ ] Notifikasi: migrasi ke Laravel Database Notifications. **Ditunda**: tabel `notifications` custom dipakai navbar & halaman notifikasi; migrasi data tidak sebanding manfaatnya sebelum views ditulis ulang (Fase 4).
+- [x] `TrackTraffic` → dispatch job / batch insert, exclude admin/livewire/bot; widget heatmap jadi 1 query `GROUP BY`.
+- [x] Queue worker (Sail service atau Horizon) untuk email massal, generate PDF invoice, dan scraper.
+- [x] Hapus dead code (daftar lengkap di KNOWN-ISSUES §5), termasuk paket `laravel-snappy` kalau tidak dipakai.
+- [x] Ganti nama yang janggal secara bertahap: `TestimonialAuthController` → `Auth\LoginController`/`RegisterController`, route `/testimonial/login` → `/login` (dengan redirect dari URL lama).
 
 ## Fase 4 — Frontend
 
@@ -89,5 +89,5 @@ Butuh **factories** untuk semua model inti + `DemoSeeder` (lihat Fase 6).
 ## Urutan kerja yang disarankan
 
 ```
-~~Fase 0 → S1 → S2 → S4/S5 → S3/B1/B2 (Stripe) → S6–S9 → Fase 2~~ ✅ → Fase 3 → Fase 5 (lanjutkan test di setiap fase) → Fase 4 → Fase 6
+~~Fase 0 → S1 → S2 → S4/S5 → S3/B1/B2 (Stripe) → S6–S9 → Fase 2 → Fase 3~~ ✅ → Fase 5 (lanjutkan test di setiap fase) → Fase 4 → Fase 6
 ```

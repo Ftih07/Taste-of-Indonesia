@@ -6,7 +6,7 @@
 
 ## Ringkasan
 
-Status per 4 Desember 2026 (Fase 0–1: branch `refactor/phase-0-1-hardening`, Fase 2: `refactor/phase-2-data`). Detail perbaikan ada di §6.
+Status per 4 Desember 2026 (Fase 0–1: branch `refactor/phase-0-1-hardening`, Fase 2: `refactor/phase-2-data`, Fase 3: `refactor/phase-3-architecture`). Detail perbaikan ada di §6.
 
 | # | Masalah | Tingkat | Status |
 |---|---|---|---|
@@ -27,7 +27,8 @@ Status per 4 Desember 2026 (Fase 0–1: branch `refactor/phase-0-1-hardening`, F
 | B3 | Ongkir preview ≠ yang ditagih | 🟡 | ✅ Fixed (Fase 2) |
 | B4 | Stok oversell | 🟡 | ✅ Fixed: stok dikunci & dikurangi saat approve |
 | B5 | Slug berubah saat rename / bentrok unique index (500) | 🟡 | ✅ Fixed (Fase 2) |
-| P1 | `TrackTraffic` insert ke DB di setiap request, dan heatmap admin menjalankan 168 query | 🟡 | ⏳ Fase 3 |
+| P1 | `TrackTraffic` insert ke DB di setiap request, dan heatmap admin menjalankan 168 query | 🟡 | ✅ Fixed (Fase 3) |
+| B6 | Galeri terhapus sebelum validasi; upload galeri tanpa validasi tipe file | 🟠 | ✅ Fixed (Fase 3) |
 
 ---
 
@@ -215,3 +216,19 @@ Hasil: **93 test / 284 assertion**, `composer audit` bersih, baseline Larastan t
 Hasil: **115 test / 384 assertion**, baseline Larastan 119.
 
 Catatan: `OrderResource` (admin) masih punya bulk delete untuk order. Penghapusan itu disengaja oleh admin dan ikut menghapus `order_items`. Pertimbangkan untuk menghapus aksinya atau mengganti dengan pembatalan.
+
+### Fase 3 (4 Des 2026)
+
+| Commit | Isi |
+|---|---|
+| `chore: remove dead code…` | Hapus Sanctum, laravel-snappy, `Exceptions\Handler`, page Filament yatim, `testing.html`, guard `testimonial`. **Koreksi §5:** `TestimonialUser` (penulis review Google), `QrLinkDownloadController::generateAndSave` dan `StickerController` ternyata masih dipakai. Ikut diperbaiki: halaman menu membaca cart pertama user (bisnis mana saja). |
+| `refactor(orders): one options_for_view…` | Loop decode opsi yang disalin 7× diganti accessor `OrderItem::options_for_view` (1 query batch). |
+| `refactor(orders): notify status changes…` | `OrderObserver` → event `OrderStatusChanged` → listener `NotifyOrderStatusChange`: satu notifikasi + satu pesan chat untuk setiap perubahan status dari jalur mana pun (sebelumnya 6 salinan dengan teks berbeda; toggle admin mengirim **sebelum** form disimpan). User id `2` yang di-hardcode diganti `User::supportAgent()`. |
+| `perf(analytics)…` | **P1.** Traffic hanya mencatat page view asli, setelah respons. Widget: satu query `GROUP BY` per chart (sebelumnya sampai 30 dan 168 query). Heatmap ternyata **tidak pernah tampil** (closure PHP sebagai warna) → dibangun ulang sebagai bubble chart. |
+| `feat(queue)…` | Undangan Expo dikirim per job (sebelumnya semua dalam satu request admin). Container `queue` + `scheduler` di Docker Compose. Link undangan tidak lagi di-hardcode ke domain produksi. 60 job lama di tabel `jobs` (class `GenerateBusinessPdfJob` yang tidak pernah ada di repo) pindah ke `failed_jobs`. |
+| `refactor(checkout): … PlaceOrder action` | Logika checkout ±150 baris pindah ke `Actions\Orders\PlaceOrder` + `CheckoutRequest`. |
+| `fix(security): validate business uploads…` | **B6** + **upload galeri tanpa validasi** (file apa pun masuk ke disk publik) + logo pendaftaran bisnis tidak pernah tersimpan. |
+| `refactor(products)…` | `ProductRequest` dipakai create & update; harga tidak boleh negatif. |
+| `refactor(auth)…` | `/login`, `/register`, `/logout`, `ProfileController`; URL `/testimonial/*` lama di-redirect 301. |
+
+Hasil: **134 test / 454 assertion**, baseline Larastan 104.

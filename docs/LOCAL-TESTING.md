@@ -5,7 +5,7 @@ Checklist manual untuk mencoba semua alur di laptop sebelum membuat production b
 ## 0. Persiapan
 
 ```bash
-./vendor/bin/sail up -d
+./vendor/bin/sail up -d            # juga menyalakan container queue + scheduler
 ./vendor/bin/sail artisan migrate          # migration Fase 2 (backup DB dulu, lihat CLAUDE.md)
 ./vendor/bin/sail artisan db:seed          # role + akun admin@example.com / password
 ./vendor/bin/sail artisan optimize:clear
@@ -32,7 +32,7 @@ Isi `.env`:
 ```
 
   Cari akun per role di DBeaver: `SELECT u.id, u.email, r.name FROM users u JOIN role_user ru ON ru.user_id = u.id JOIN roles r ON r.id = ru.role_id;`
-- Atau buat customer baru lewat `/testimonial/register` (email valid, password min. 8 huruf + angka).
+- Atau buat customer baru lewat `/register` (email valid, password min. 8 huruf + angka).
 
 Gambar upload (logo, produk, berita) tidak ada di repo, jadi banyak gambar akan rusak. Ini normal di lokal.
 
@@ -44,7 +44,7 @@ Gambar upload (logo, produk, berita) tidak ada di repo, jadi banyak gambar akan 
 - [ ] Tanpa centang "Remember me": tidak ada cookie `remember_web_…` (DevTools → Application → Cookies) dan sesi berakhir setelah idle 120 menit. Dengan centang: cookie itu ada.
 - [ ] Register dengan "abc" sebagai email / password pendek → ditolak.
 - [ ] `/partner/login` dengan akun customer → "You do not have access to this area."
-- [ ] Buka `/orders` saat belum login → diarahkan ke halaman login (dulu error 500).
+- [ ] Buka `/orders` saat belum login → diarahkan ke `/login` (dulu error 500). `/testimonial/login` lama → diarahkan ke `/login`.
 
 ## 2. Cart & harga (S2)
 
@@ -72,16 +72,17 @@ Kartu test: sukses `4242 4242 4242 4242`, butuh 3DS `4000 0025 0000 3155`, ditol
 - [ ] Buka `/order/success/{id}` dari order yang **belum dibayar** → diarahkan ke "My Orders" dengan pesan pembayaran belum terkonfirmasi.
 - [ ] Terminal `stripe listen` menampilkan `payment_intent.amount_capturable_updated` → `[204]`.
 - [ ] Kartu ditolak → order tetap `incomplete`, tidak muncul di dashboard seller.
-- [ ] Order yang tidak dibayar dibatalkan: `./vendor/bin/sail artisan orders:expire-unpaid --hours=0`.
+- [ ] Order yang tidak dibayar dibatalkan otomatis tiap jam oleh container `scheduler`; untuk langsung mencoba: `./vendor/bin/sail artisan orders:expire-unpaid --hours=0` (tanpa notifikasi ke customer).
 
 ## 4. Dashboard seller (S4, S5)
 
 - [ ] **Approve** order → di Stripe Dashboard payment berstatus *Succeeded* (captured), stok produk berkurang, customer dapat notifikasi + chat.
 - [ ] Approve order yang stoknya tidak cukup → pesan error, Stripe tidak di-capture.
 - [ ] **Reject** order → di Stripe *Canceled*, order `canceled`.
-- [ ] Ubah status: assigned → on_delivery → delivered.
+- [ ] Ubah status: assigned → on_delivery → delivered. Setiap perubahan = **satu** notifikasi + **satu** pesan chat dari seller ke customer.
 - [ ] Hapus produk → hilang dari menu & cart, tetapi order lama tetap menampilkan nama produknya.
 - [ ] Ubah nama bisnis → URL `/business/{slug}` lama tetap jalan.
+- [ ] Edit profil bisnis dengan alamat dikosongkan → error validasi, **galeri tetap utuh**; upload file non-gambar ke galeri ditolak.
 
 ## 5. Panel admin (S1, D1, S8)
 
@@ -93,6 +94,9 @@ Kartu test: sukses `4242 4242 4242 4242`, butuh 3DS `4000 0025 0000 3155`, ditol
 - [ ] Hapus bisnis → masuk *Trashed* (filter), bisa di-restore; force delete bisnis yang punya order ditolak.
 - [ ] Confirm/Cancel Payment dari tabel Orders berjalan sama seperti di dashboard seller.
 - [ ] Event check-in (Prosperity Expo → QR Check-In) dengan QR peserta → status `present`.
+- [ ] Ubah status order dari admin lalu **Save** → notifikasi/chat dikirim dari akun support (superadmin), juga ke partner bila ada.
+- [ ] Prosperity Expo → Sent Emails → pilih beberapa → *Send Selected Emails* → muncul "N invitations queued"; email masuk ke `storage/logs/laravel.log` dan kolom *Sent* terisi (`docker logs taste-of-indonesia-queue-1`).
+- [ ] Dashboard admin: grafik traffic & heatmap tampil (heatmap dulu kosong).
 
 ## 6. Lain-lain
 
