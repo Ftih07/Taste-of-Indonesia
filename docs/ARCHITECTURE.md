@@ -22,7 +22,7 @@ Marketplace + direktori bisnis kuliner Indonesia di Australia:
 | Auth | Session guard bawaan + role custom, Google OAuth via Socialite, Sanctum (terpasang, praktis tidak dipakai) |
 | Dokumen | DomPDF (invoice, tiket, export), Snappy/wkhtmltopdf (terpasang, path default Windows), PhpWord, Maatwebsite Excel |
 | Lain-lain | simple-qrcode, intervention/image, spatie/image, Puppeteer (Node) untuk scraper |
-| Frontend | Blade "halaman besar" + inline CSS/JS, Bootstrap, jQuery, GSAP, Swiper, Tailwind **via CDN**, ionicons. Vite terpasang tapi belum dipakai view mana pun |
+| Frontend | Blade + komponen, Tailwind 3 via Vite (design system di `tailwind.config.js` + `resources/css/app.css`), Alpine (dari Livewire), Font Awesome dari npm. Dua layout: `<x-layouts.public>` dan `<x-layouts.dashboard>` (seller + kurir). Bootstrap/jQuery/Tailwind CDN sudah dihapus (Fase 4) |
 | Dev env | Laravel Sail (Docker): web `:8080`, MySQL `:3307`, Vite `:5174` |
 
 ## 3. Peta direktori (yang penting saja)
@@ -54,8 +54,9 @@ app/
 routes/web.php               dikelompokkan per peran (public, auth, customer, seller, partner, admin)
 routes/api.php               nearby-businesses
 routes/console.php           jadwal orders:expire-unpaid (tiap jam)
-resources/views/             62 Blade, banyak yang 500–1800 baris (CSS+JS inline)
-public/assets/               JS/CSS vendor (jQuery, Bootstrap, GSAP, dll) + gambar statis (15 MB)
+resources/views/             Blade; components/layouts/{public,dashboard}, components/* (UI kecil)
+resources/css, resources/js  design system + Alpine store cart (dibangun Vite)
+public/assets/               gambar statis, logo, suara notifikasi (5 MB)
 ```
 
 ## 4. Model peran & permukaan aplikasi

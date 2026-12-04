@@ -93,6 +93,11 @@ Kartu test: sukses `4242 4242 4242 4242`, butuh 3DS `4000 0025 0000 3155`, ditol
 - [ ] Hapus produk → hilang dari menu & cart, tetapi order lama tetap menampilkan nama produknya.
 - [ ] Ubah nama bisnis → URL `/business/{slug}` lama tetap jalan.
 - [ ] Edit profil bisnis dengan alamat dikosongkan → error validasi, **galeri tetap utuh**; upload file non-gambar ke galeri ditolak.
+- [ ] Tampilan dashboard (desktop & HP 390px): sidebar/menu HP, badge order baru, Sign out berfungsi, tidak ada scroll horizontal.
+- [ ] Menu: filter produk, toggle *On sale* (tidak bisa saat toko belum disetujui), tambah/edit produk, kategori dan grup opsi (max choices kosong = tanpa batas).
+- [ ] Profil toko: jam buka (hari libur = *Closed*, *Copy Monday*), kontak/link bisa ditambah-hapus, pin peta dari link Maps; simpan → tampil di halaman toko.
+- [ ] Ulasan: filter *Needs a reply*, balas ulasan Google (tanpa notifikasi) dan ulasan customer (customer dapat notifikasi).
+- [ ] Portal kurir `/partner/orders`: tab *To deliver / Delivered / All*, detail menampilkan alamat pickup + tujuan (tanpa payout), tombol *Picked up* lalu *Delivered*, Sign out.
 
 ## 5. Panel admin (S1, D1, S8)
 

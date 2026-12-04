@@ -69,7 +69,7 @@ Keputusan alur dari pemilik project (lihat KNOWN-ISSUES §6, Fase 4):
 - [x] Checkout, halaman pembayaran Stripe, order sukses, My Orders + tracking → layout publik dengan design system (Grand Total di checkout = jumlah yang diotorisasi Stripe).
 - [x] Notifikasi dan chat → layout publik (chat Livewire dikunci, lihat KNOWN-ISSUES).
 - [x] Daftar/klaim bisnis dan Prosperity Expo (form + tiket QR) → layout publik dengan design system.
-- [ ] **Belum:** dashboard seller & portal partner masih Bootstrap (konsisten di dalam areanya); restyle ke design system.
+- [x] Dashboard seller (overview, order, menu, pengiriman, profil toko, ulasan, chat) dan portal kurir → `<x-layouts.dashboard>`; Bootstrap dan `layouts.app` dihapus, halaman error ikut diganti.
 - [ ] **Belum:** cast enum di model (setelah semua view yang membandingkan string status ditulis ulang).
 - [ ] SEO dasar: sitemap.xml; `robots.txt` masih kosong.
 
