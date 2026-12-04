@@ -41,6 +41,7 @@ class Order extends Model
         'shipping_lng',
         'delivery_note',
         'delivery_option',
+        'fulfilled_by',
         'delivery_status',
         'order_date',
         'partner_id',

@@ -57,7 +57,6 @@ trait AuthenticatesByEmail
 
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
-        $request->session()->put('auth_token_created', now());
 
         return $user;
     }

@@ -3,6 +3,7 @@
 namespace App\Actions\Orders;
 
 use App\Enums\DeliveryStatus;
+use App\Enums\FulfilledBy;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Product;
@@ -19,11 +20,17 @@ class ApproveOrder
     public function __construct(private readonly PaymentGateway $gateway) {}
 
     /**
+     * @param  FulfilledBy|null  $fulfilledBy  who delivers; required for delivery orders, ignored for pickup
+     *
      * @throws OrderStateException|ValidationException
      */
-    public function handle(Order $order): void
+    public function handle(Order $order, ?FulfilledBy $fulfilledBy = null): void
     {
-        DB::transaction(function () use ($order) {
+        if ($order->delivery_option === 'delivery' && $fulfilledBy === null) {
+            throw ValidationException::withMessages(['fulfilled_by' => 'Choose who will deliver this order.']);
+        }
+
+        DB::transaction(function () use ($order, $fulfilledBy) {
             $order = Order::with('items', 'payment')->lockForUpdate()->findOrFail($order->id);
 
             if ($order->payment?->status !== PaymentStatus::Pending->value || $order->delivery_status !== DeliveryStatus::Waiting->value) {
@@ -51,7 +58,10 @@ class ApproveOrder
             }
 
             $order->payment->update(['status' => PaymentStatus::Paid->value]);
-            $order->update(['delivery_status' => DeliveryStatus::Confirmed->value]);
+            $order->update([
+                'delivery_status' => DeliveryStatus::Confirmed->value,
+                'fulfilled_by' => $order->delivery_option === 'delivery' ? $fulfilledBy?->value : null,
+            ]);
         });
     }
 }

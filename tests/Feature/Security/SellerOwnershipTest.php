@@ -43,7 +43,8 @@ class SellerOwnershipTest extends TestCase
 
     public function test_can_update_status_of_own_order(): void
     {
-        $order = Order::factory()->for($this->own)->create(['delivery_status' => 'confirmed']);
+        $order = Order::factory()->for($this->own)->create(['delivery_status' => 'confirmed', 'fulfilled_by' => 'seller']);
+        $order->payment->update(['status' => 'paid']);
 
         $this->patch(route('dashboard.orders.updateStatus', $order), ['delivery_status' => 'on_delivery'])
             ->assertRedirect(route('dashboard.orders'));

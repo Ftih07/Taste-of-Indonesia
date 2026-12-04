@@ -983,15 +983,7 @@
                 </div>
             </div>
         </div>
-        <div class="text-center mt-0">
-            @if(auth()->check())
-            <button class="button-add-testimonial" data-bs-toggle="modal" data-bs-target="#addTestimonialModal">
-                Add Your Testimonial
-            </button>
-            @else
-            <a href="{{ route('login') }}" class="button-add">Login to Add Testimonial</a>
-            @endif
-        </div>
+        <p class="text-center text-muted mt-0">Reviews come from customers who ordered here: you can review an order from <a href="{{ route('orders.index') }}">My Orders</a> once it is delivered.</p>
 
     </section>
 
@@ -1043,42 +1035,6 @@
                 <div class="quote-icon">"</div>
                 <p id="modalDescription"></p>
                 <div class="quote-icon quote-right">"</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal Add Testimonial -->
-    <div id="customModal" class="modal">
-        <div class="modal-content-testimonial">
-            <div class="modal-header">
-                <h2>Add Your Testimonial</h2>
-                <span class="close-button">&times;</span>
-            </div>
-
-            <div class="modal-body">
-                <form id="testimonialForm" method="POST" action="{{ route('testimonial.store', ['slug' => $business->slug]) }}">
-                    @csrf
-                    <div class="form-group">
-                        <label for="description">Your Experience</label>
-                        <textarea id="description" name="description" rows="4" placeholder="Tell us about your experience..." required></textarea>
-                    </div>
-
-                    <div class="form-group rating-group">
-                        <label>Your Rating</label>
-                        <div class="star-rating-input">
-                            <input type="radio" id="star5" name="rating" value="5" required><label for="star5" title="5 stars">★</label>
-                            <input type="radio" id="star4" name="rating" value="4" required><label for="star4" title="4 stars">★</label>
-                            <input type="radio" id="star3" name="rating" value="3" required><label for="star3" title="3 stars">★</label>
-                            <input type="radio" id="star2" name="rating" value="2" required><label for="star2" title="2 stars">★</label>
-                            <input type="radio" id="star1" name="rating" value="1" required><label for="star1" title="1 star">★</label>
-                        </div>
-                    </div>
-
-                    <div class="form-actions">
-                        <button type="button" class="cancel-button">Cancel</button>
-                        <button type="submit" class="submit-button">Submit Testimonial</button>
-                    </div>
-                </form>
             </div>
         </div>
     </div>
@@ -1393,43 +1349,7 @@
          * Modal Handling
          * Handles the opening and closing of the custom modal for adding testimonials.
          */
-        document.addEventListener('DOMContentLoaded', () => {
-            const modal = document.getElementById('customModal');
-            const openButton = document.querySelector('.button-add-testimonial'); // Button to open modal
-            const closeButton = modal.querySelector('.close-button'); // Close button
-            const cancelButton = modal.querySelector('.cancel-button'); // Cancel button
-
-            /**
-             * Open Modal
-             * Displays the modal when the add testimonial button is clicked.
-             */
-            const openModal = () => {
-                modal.style.display = 'block';
-            };
-
-            /**
-             * Close Modal
-             * Hides the modal when the close or cancel button is clicked.
-             */
-            const closeModal = () => {
-                modal.style.display = 'none';
-            };
-
-            // Add event listeners for opening and closing modal
-            openButton.addEventListener('click', openModal);
-            closeButton.addEventListener('click', closeModal);
-            cancelButton.addEventListener('click', closeModal);
-
-            /**
-             * Close Modal on Outside Click
-             * Closes the modal when clicking outside the modal content.
-             */
-            window.addEventListener('click', (event) => {
-                if (event.target === modal) {
-                    closeModal();
-                }
-            });
-        });
+        // (Testimonial modal removed: reviews now come from delivered orders.)
     </script>
 
     <script>

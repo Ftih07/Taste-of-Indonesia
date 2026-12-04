@@ -28,6 +28,8 @@
         </div>
     </div>
 
+    @include('dashboard.partials.onboarding')
+
     <!-- Key Metrics Cards -->
     <div class="row mb-4">
         <div class="col-12 col-sm-6 col-lg-3 mb-3">

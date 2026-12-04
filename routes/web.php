@@ -119,7 +119,6 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'check.role:customer'])->group(function () {
     Route::get('/chat/customer', [ChatController::class, 'customerIndex'])->name('chat.customer');
 
-    Route::post('/business/{slug}/testimonials', [TestimonialController::class, 'store'])->name('testimonial.store');
     Route::post('/testimonial/{testimonial}/like', [TestimonialController::class, 'like'])->name('testimonial.like');
     Route::put('/testimonial/{testimonial}', [TestimonialController::class, 'update'])->name('testimonial.update');
     Route::delete('/testimonial/{testimonial}', [TestimonialController::class, 'destroy'])->name('testimonial.destroy');
@@ -146,7 +145,7 @@ Route::middleware(['auth', 'check.role:customer,seller,superadmin'])->group(func
 |--------------------------------------------------------------------------
 */
 
-Route::prefix('dashboard')->name('dashboard')->middleware(['auth', 'token.expired', 'check.role:seller'])->group(function () {
+Route::prefix('dashboard')->name('dashboard')->middleware(['auth', 'idle.logout:120', 'check.role:seller'])->group(function () {
     Route::get('/', [DashboardController::class, 'dashboard'])->name('');
     Route::delete('/', [BusinessController::class, 'destroy'])->name('.destroy');
     Route::get('/export', [DashboardController::class, 'export'])->name('.export');
@@ -172,7 +171,6 @@ Route::prefix('dashboard')->name('dashboard')->middleware(['auth', 'token.expire
     Route::get('/orders', [OrderDashboardController::class, 'index'])->name('.orders');
     Route::get('/dashboard/orders/shipping', [OrderDashboardController::class, 'shipping'])->name('.orders.shipping');
     Route::patch('/dashboard/orders/shipping', [OrderDashboardController::class, 'updateShipping'])->name('.orders.shipping.update');
-    Route::post('/orders/request', [OrderDashboardController::class, 'requestActivation'])->name('.orders.request');
     Route::get('/orders/{id}', [OrderDashboardController::class, 'show'])->name('.orders.show');
     Route::patch('/orders/{order}/status', [OrderDashboardController::class, 'updateStatus'])->name('.orders.updateStatus');
     Route::patch('/orders/{order}/approve', [OrderDashboardController::class, 'approve'])->name('.orders.approve');
@@ -203,6 +201,7 @@ Route::prefix('partner')->name('partner.')->group(function () {
         Route::post('/logout', [PartnerAuthController::class, 'logout'])->name('logout');
         Route::get('/orders', [PartnerOrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [PartnerOrderController::class, 'show'])->name('orders.show');
+        Route::patch('/orders/{order}/status', [PartnerOrderController::class, 'updateStatus'])->name('orders.status');
     });
 });
 

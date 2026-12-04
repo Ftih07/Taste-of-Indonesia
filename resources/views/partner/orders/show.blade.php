@@ -57,6 +57,29 @@
         </div>
     </div>
 
+    @php($nextStatuses = \App\Support\OrderStatusFlow::forPartner($order))
+    @if (count($nextStatuses) > 0)
+        {{-- Courier actions --}}
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div>
+                    <h5 class="fw-bold mb-1">Update delivery</h5>
+                    <p class="text-muted mb-0">The customer is notified when you change the status.</p>
+                </div>
+                <form method="POST" action="{{ route('partner.orders.status', $order) }}" class="d-flex gap-2">
+                    @csrf
+                    @method('PATCH')
+                    @foreach ($nextStatuses as $status)
+                        <button type="submit" name="delivery_status" value="{{ $status->value }}" class="btn btn-warning text-white fw-semibold">
+                            <i class="fas {{ $status === \App\Enums\DeliveryStatus::OnDelivery ? 'fa-motorcycle' : 'fa-house-circle-check' }} me-2"></i>
+                            {{ $status === \App\Enums\DeliveryStatus::OnDelivery ? 'Picked up, on the way' : 'Delivered' }}
+                        </button>
+                    @endforeach
+                </form>
+            </div>
+        </div>
+    @endif
+
     <!-- Delivery Status -->
     <div class="card shadow-sm border-0 mb-4" style="background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);">
         <div class="card-body p-4">
@@ -69,14 +92,14 @@
             $statusLabels = [
             'waiting' => 'Order Placed',
             'confirmed' => 'Confirmed',
-            'assigned' => 'Preparing',
+            'assigned' => 'Courier assigned',
             'on_delivery' => 'On Delivery',
             'delivered' => 'Delivered'
             ];
             $statusIcons = [
             'waiting' => 'fas fa-clock',
             'confirmed' => 'fas fa-check-circle',
-            'assigned' => 'fas fa-utensils',
+            'assigned' => 'fas fa-motorcycle',
             'on_delivery' => 'fas fa-motorcycle',
             'delivered' => 'fas fa-home'
             ];

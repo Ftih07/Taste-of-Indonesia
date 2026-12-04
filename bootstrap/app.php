@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Middleware\CheckRole;
-use App\Http\Middleware\TokenExpired;
+use App\Http\Middleware\LogoutWhenIdle;
 use App\Http\Middleware\TrackTraffic;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'check.role' => CheckRole::class,
-            'token.expired' => TokenExpired::class,
+            'idle.logout' => LogoutWhenIdle::class,
         ]);
 
         $middleware->validateCsrfTokens(except: ['stripe/webhook']);

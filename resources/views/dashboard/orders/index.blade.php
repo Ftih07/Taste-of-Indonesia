@@ -103,7 +103,7 @@
                                     <option value="confirmed" {{ request('status')=='confirmed' ? 'selected' : '' }}>✅ Confirmed</option>
                                     <option value="on_delivery" {{ request('status')=='on_delivery' ? 'selected' : '' }}>🚚 On Delivery</option>
                                     <option value="delivered" {{ request('status')=='delivered' ? 'selected' : '' }}>📦 Delivered</option>
-                                    <option value="assigned" {{ request('status')=='assigned' ? 'selected' : '' }}>👨‍🍳 Assigned to Chef</option>
+                                    <option value="assigned" {{ request('status')=='assigned' ? 'selected' : '' }}>🛵 Courier assigned</option>
                                     <option value="canceled" {{ request('status')=='canceled' ? 'selected' : '' }}>❌ Canceled</option>
                                 </select>
                             </div>
@@ -338,15 +338,11 @@
 
                                 {{-- Conditional Action Buttons --}}
                                 @if($order->delivery_status === 'waiting' && $order->payment->status === 'pending')
-                                    {{-- Accept Order --}}
-                                    <form method="POST" action="{{ route('dashboard.orders.approve', $order->id) }}" class="d-inline">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button type="submit" class="btn px-4 py-2 rounded-xl fw-semibold transition-all duration-200 hover:shadow-md transform hover:scale-105"
-                                            style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none;">
-                                            <i class="fas fa-check me-2"></i>Accept Order
-                                        </button>
-                                    </form>
+                                    {{-- Accepting asks who delivers, so it happens on the details page --}}
+                                    <a href="{{ route('dashboard.orders.show', $order->id) }}"
+                                        class="btn px-4 py-2 rounded-xl fw-semibold" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none;">
+                                        <i class="fas fa-check me-2"></i>Review &amp; accept
+                                    </a>
 
                                     {{-- Reject Order --}}
                                     <form method="POST" action="{{ route('dashboard.orders.reject', $order->id) }}" class="d-inline">
@@ -357,23 +353,29 @@
                                             <i class="fas fa-times me-2"></i>Reject Order
                                         </button>
                                     </form>
-                                @elseif(in_array($order->delivery_status, ['confirmed','assigned','on_delivery']))
+                                @elseif(\App\Support\OrderStatusFlow::isCourierOrder($order) && in_array($order->delivery_status, ['confirmed','assigned','on_delivery']))
+                                    <div class="text-gray-600 fw-semibold d-flex align-items-center">
+                                        <i class="fas fa-motorcycle me-2"></i>{{ $order->partner ? 'Courier: '.$order->partner->name : 'Waiting for a courier' }}
+                                    </div>
+                                @elseif(count($nextStatuses = \App\Support\OrderStatusFlow::forSeller($order)) > 0)
                                     {{-- Status Update Dropdown --}}
                                     <form method="POST" action="{{ route('dashboard.orders.updateStatus', $order->id) }}" class="d-inline">
                                         @csrf
                                         @method('PATCH')
                                         <div class="d-flex align-items-center gap-2">
                                             <label class="form-label mb-0 fw-semibold text-gray-700">Update Status:</label>
-                                            <select name="delivery_status" class="form-select border-2 rounded-xl fw-semibold transition-all duration-200 hover:border-orange-400 focus:border-orange-500" 
+                                            <select name="delivery_status" class="form-select border-2 rounded-xl fw-semibold"
                                                 style="border-color: #fed7aa; min-width: 180px;" onchange="this.form.submit()">
                                                 <option value="" disabled selected>Choose new status</option>
-                                                <option value="assigned" {{ $order->delivery_status === 'assigned' ? 'selected' : '' }}>👨‍🍳 Assigned to Chef</option>
-                                                <option value="on_delivery" {{ $order->delivery_status === 'on_delivery' ? 'selected' : '' }}>🚚 On Delivery</option>
-                                                <option value="delivered" {{ $order->delivery_status === 'delivered' ? 'selected' : '' }}>📦 Delivered</option>
+                                                @foreach ($nextStatuses as $status)
+                                                    <option value="{{ $status->value }}">
+                                                        {{ $status === \App\Enums\DeliveryStatus::OnDelivery ? '🚚 On Delivery' : ($order->delivery_option === 'pickup' ? '📦 Collected by customer' : '📦 Delivered') }}
+                                                    </option>
+                                                @endforeach
                                             </select>
                                         </div>
                                     </form>
-                                @elseif(in_array($order->delivery_status, ['rejected','delivered','canceled']))
+                                @elseif(in_array($order->delivery_status, ['delivered','canceled']))
                                     <div class="text-gray-500 fst-italic fw-semibold d-flex align-items-center">
                                         <i class="fas fa-info-circle me-2"></i>Order completed - no further actions available
                                     </div>

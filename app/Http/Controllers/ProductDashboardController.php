@@ -96,6 +96,8 @@ class ProductDashboardController extends Controller
         $validated = $request->validated();
 
         $product = new Product($validated);
+        // New products go on sale straight away; the seller can switch them off.
+        $product->is_sell = true;
         $product->business_id = $business->id;
 
         if ($request->hasFile('image')) {

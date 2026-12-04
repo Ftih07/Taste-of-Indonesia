@@ -31,7 +31,6 @@ class GoogleController extends Controller
 
         Auth::login($user, true);
         request()->session()->regenerate();
-        request()->session()->put('auth_token_created', now());
 
         return redirect()->route('home')->with('success', 'Login with Google successful!');
     }

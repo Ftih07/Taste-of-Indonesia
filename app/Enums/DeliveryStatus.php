@@ -42,16 +42,6 @@ enum DeliveryStatus: string
     }
 
     /**
-     * Statuses a seller may set after accepting an order.
-     *
-     * @return list<self>
-     */
-    public static function sellerSettable(): array
-    {
-        return [self::Assigned, self::OnDelivery, self::Delivered];
-    }
-
-    /**
      * @return array<string, string> value => colour
      */
     public static function colors(): array

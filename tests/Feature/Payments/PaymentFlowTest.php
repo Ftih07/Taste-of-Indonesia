@@ -143,8 +143,8 @@ class PaymentFlowTest extends TestCase
         $order = Order::factory()->for($business)->create();
         OrderItem::factory()->for($order)->for($product)->create(['quantity' => 2]);
 
-        $this->actingAs($seller)->patch(route('dashboard.orders.approve', $order))->assertSessionHasNoErrors();
-        $this->actingAs($seller)->patch(route('dashboard.orders.approve', $order))->assertSessionHasErrors('order');
+        $this->actingAs($seller)->patch(route('dashboard.orders.approve', $order), ['fulfilled_by' => 'seller'])->assertSessionHasNoErrors();
+        $this->actingAs($seller)->patch(route('dashboard.orders.approve', $order), ['fulfilled_by' => 'seller'])->assertSessionHasErrors('order');
 
         $this->assertSame([$order->payment->transaction_id], $this->gateway->captured);
         $this->assertSame(3, $product->fresh()->stock);
@@ -159,7 +159,7 @@ class PaymentFlowTest extends TestCase
         $order = Order::factory()->for($business)->create();
         OrderItem::factory()->for($order)->for($product)->create(['quantity' => 2]);
 
-        $this->actingAs($seller)->patch(route('dashboard.orders.approve', $order))->assertSessionHasErrors('stock');
+        $this->actingAs($seller)->patch(route('dashboard.orders.approve', $order), ['fulfilled_by' => 'seller'])->assertSessionHasErrors('stock');
 
         $this->assertSame([], $this->gateway->captured);
         $this->assertSame(1, $product->fresh()->stock);

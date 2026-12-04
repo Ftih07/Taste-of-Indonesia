@@ -49,18 +49,6 @@ parameters:
 			path: app/Filament/Resources/BusinessApprovalResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\BusinessClaim\:\:\$business\.$#'
-			identifier: property.notFound
-			count: 8
-			path: app/Filament/Resources/BusinessClaimResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\BusinessClaim\:\:\$user\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Filament/Resources/BusinessClaimResource.php
-
-		-
 			message: '#^Method App\\Filament\\Resources\\BusinessClaimResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
 			identifier: return.type
 			count: 1
@@ -335,12 +323,6 @@ parameters:
 			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Controllers/HomeController.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between ''rejected'' and ''rejected'' will always evaluate to true\.$#'
-			identifier: identical.alwaysTrue
-			count: 1
-			path: app/Http/Controllers/OrderDashboardController.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Business\:\:\$categories\.$#'

@@ -29,14 +29,14 @@
             $statusLabels = [
             'waiting' => 'Order Placed',
             'confirmed' => 'Confirmed',
-            'assigned' => 'Preparing',
+            'assigned' => 'Courier assigned',
             'on_delivery' => 'On Delivery',
             'delivered' => 'Delivered'
             ];
             $statusIcons = [
             'waiting' => 'fas fa-clock',
             'confirmed' => 'fas fa-check-circle',
-            'assigned' => 'fas fa-utensils',
+            'assigned' => 'fas fa-motorcycle',
             'on_delivery' => 'fas fa-motorcycle',
             'delivered' => 'fas fa-home'
             ];

@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Partner;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Support\OrderStatusFlow;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
@@ -64,5 +67,23 @@ class OrderController extends Controller
             ->findOrFail($id);
 
         return view('partner.orders.show', compact('order'));
+    }
+
+    /**
+     * The assigned courier moves the order along: assigned → on_delivery → delivered.
+     */
+    public function updateStatus(Request $request, Order $order)
+    {
+        abort_unless($order->partner_id === Auth::id(), 403);
+
+        $request->validate([
+            // Rule::in (not Rule::enum()->only): an empty list must reject everything.
+            'delivery_status' => ['required', Rule::in(OrderStatusFlow::values(OrderStatusFlow::forPartner($order)))],
+        ]);
+
+        // NotifyOrderStatusChange tells the customer.
+        $order->update(['delivery_status' => $request->string('delivery_status')->value()]);
+
+        return back()->with('success', 'Delivery status updated.');
     }
 }

@@ -58,7 +58,9 @@ class BusinessClaimResource extends Resource
                 Tables\Actions\Action::make('Approve')
                     ->action(function (BusinessClaim $record) {
                         if (! $record->user->business && ! $record->business->user_id) {
+                            // Approving the claim verifies the business, which lets it sell.
                             $record->business->user_id = $record->user_id;
+                            $record->business->is_verified = true;
                             $record->business->save();
 
                             $record->user->assignRole('seller');

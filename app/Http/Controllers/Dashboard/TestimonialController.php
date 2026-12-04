@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Dashboard;
 use App\Helpers\NotificationHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
-use App\Models\Business;
 use App\Models\Testimonial;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -99,38 +98,6 @@ class TestimonialController extends Controller
     }
 
     // TestimonialController.php (dashboard namespace atau pindah ke general namespace jika untuk frontend user)
-    public function store(Request $request, $slug)
-    {
-        if (! auth()->check()) {
-            return redirect()->route('login')->with('error', 'You must login to submit a testimonial.');
-        }
-
-        $business = Business::where('slug', $slug)->firstOrFail();
-
-        $request->validate([
-            'description' => 'required|string|max:500',
-            'rating' => 'required|integer|min:1|max:5',
-        ]);
-
-        Activity::create([
-            'business_id' => $business->id,
-            'type' => 'testimonial',
-            'title' => 'New Testimonial',
-            'description' => "{$request->user()->name} added a testimonial with rating {$request->rating}.",
-        ]);
-
-        Testimonial::create([
-            'business_id' => $business->id,
-            'user_id' => auth()->id(),
-            'name' => auth()->user()->name,
-            'description' => $request->description,
-            'rating' => $request->rating,
-            'publishedAtDate' => now(),
-        ]);
-
-        return redirect()->route('business.show', ['slug' => $slug])
-            ->with('success', 'Testimonial added successfully!');
-    }
 
     public function update(Request $request, Testimonial $testimonial)
     {

@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Actions\Orders\ApproveOrder;
 use App\Actions\Orders\RejectOrder;
 use App\Enums\DeliveryStatus;
+use App\Enums\FulfilledBy;
 use App\Enums\PaymentStatus;
 use App\Filament\Resources\OrderResource\Pages;
 use App\Models\Order;
@@ -294,6 +295,9 @@ class OrderResource extends Resource
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('fulfilled_by')
+                    ->label('Delivered by')
+                    ->formatStateUsing(fn (?string $state) => FulfilledBy::tryFrom((string) $state)?->label() ?? '-'),
                 TextColumn::make('partner.name')->label('Partner'),
 
                 TextColumn::make('user.name')
@@ -385,6 +389,11 @@ class OrderResource extends Resource
                     ->wrap(),
             ])
             ->filters([
+                Filter::make('needs_courier')
+                    ->label('Waiting for a courier')
+                    ->query(fn ($query) => $query->where('fulfilled_by', FulfilledBy::Courier->value)
+                        ->whereNull('partner_id')
+                        ->where('delivery_status', DeliveryStatus::Confirmed->value)),
                 SelectFilter::make('delivery_status')
                     ->options(DeliveryStatus::options()),
 
@@ -418,7 +427,11 @@ class OrderResource extends Resource
                             ->required(),
                     ])
                     ->action(function ($record, array $data) {
-                        $record->update(['partner_id' => $data['partner_id']]);
+                        $record->update(array_filter([
+                            'partner_id' => $data['partner_id'],
+                            // Handing a confirmed order to a courier moves it to "Courier assigned" (customer is notified).
+                            'delivery_status' => $record->delivery_status === DeliveryStatus::Confirmed->value ? DeliveryStatus::Assigned->value : null,
+                        ]));
 
                         self::messagePartner((int) $data['partner_id'], "Good on ya! Order #{$record->order_number} is now yours to handle.");
 
@@ -456,9 +469,16 @@ class OrderResource extends Resource
                     ->icon('heroicon-o-check')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->action(function (Order $record) {
+                    ->form(fn (Order $record) => $record->delivery_option === 'delivery' ? [
+                        Select::make('fulfilled_by')
+                            ->label('Who delivers?')
+                            ->options(FulfilledBy::options())
+                            ->default(FulfilledBy::Courier->value)
+                            ->required(),
+                    ] : [])
+                    ->action(function (Order $record, array $data) {
                         try {
-                            app(ApproveOrder::class)->handle($record);
+                            app(ApproveOrder::class)->handle($record, FulfilledBy::tryFrom($data['fulfilled_by'] ?? ''));
 
                             Notification::make()
                                 ->title('Payment confirmed successfully!')
@@ -531,9 +551,8 @@ class OrderResource extends Resource
                         return redirect()->route('export.orders', $params);
                     }),
             ])
-            ->bulkActions([
-                Tables\Actions\DeleteBulkAction::make(),
-            ]);
+            // Orders are financial records: cancel them (Cancel Payment / status) instead of deleting.
+            ->bulkActions([]);
     }
 
     /**

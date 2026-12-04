@@ -2,24 +2,23 @@
 
 namespace App\Observers;
 
+use App\Enums\OrdersActivation;
+use App\Enums\RoleName;
 use App\Helpers\NotificationHelper;
 use App\Models\Business;
-use App\Models\Role;
 use App\Models\User;
 
 class BusinessObserver
 {
     public function updating(Business $business): void
     {
-        // Case: bisnis baru diverifikasi
+        // One approval: a verified business can sell straight away (unless an
+        // admin has suspended selling, i.e. orders_status = rejected).
         if (! $business->getOriginal('is_verified') && $business->is_verified) {
-            $user = $business->user;
+            $business->user?->addRole(RoleName::Seller->value);
 
-            if ($user && ! $user->roles()->where('name', 'seller')->exists()) {
-                $role = Role::where('name', 'seller')->first();
-                if ($role) {
-                    $user->roles()->attach($role->id);
-                }
+            if ($business->orders_status !== OrdersActivation::Rejected->value) {
+                $business->orders_status = OrdersActivation::Approved->value;
             }
         }
 
@@ -32,8 +31,9 @@ class BusinessObserver
                 $user->removeRole('seller');
             }
 
-            // Optional: ubah is_verified jadi false
+            // An unowned business can't sell until someone claims it again.
             $business->is_verified = false;
+            $business->orders_status = OrdersActivation::NotRequested->value;
         }
     }
 

@@ -39,7 +39,7 @@
         $statusFlow = [
         'waiting' => ['icon' => 'fas fa-clock', 'label' => 'Waiting', 'color' => '#f59e0b'],
         'confirmed' => ['icon' => 'fas fa-check-circle', 'label' => 'Confirmed', 'color' => '#10b981'],
-        'assigned' => ['icon' => 'fas fa-user-chef', 'label' => 'Assigned', 'color' => '#3b82f6'],
+        'assigned' => ['icon' => 'fas fa-motorcycle', 'label' => 'Courier assigned', 'color' => '#3b82f6'],
         'on_delivery' => ['icon' => 'fas fa-truck', 'label' => 'On Delivery', 'color' => '#8b5cf6'],
         'delivered' => ['icon' => 'fas fa-box', 'label' => 'Delivered', 'color' => '#06b6d4']
         ];
@@ -440,13 +440,22 @@
             <!-- Action Buttons -->
             @if($order->delivery_status === 'waiting' && $order->payment->status === 'pending')
             <div class="d-flex gap-3">
-                <form method="POST" action="{{ route('dashboard.orders.approve', $order->id) }}">
+                <form method="POST" action="{{ route('dashboard.orders.approve', $order->id) }}" class="d-flex gap-3 flex-wrap">
                     @csrf
                     @method('PATCH')
-                    <button type="submit" class="btn btn-lg px-5 py-3 fw-bold rounded-xl shadow-lg transition-all duration-200 hover:shadow-xl transform hover:scale-105"
-                        style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none;">
-                        <i class="fas fa-check me-2"></i>Accept Order
-                    </button>
+                    @if ($order->delivery_option === 'delivery')
+                        {{-- Who takes the order to the customer --}}
+                        <button type="submit" name="fulfilled_by" value="seller" class="btn btn-lg px-4 py-3 fw-bold rounded-xl shadow-lg" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none;">
+                            <i class="fas fa-check me-2"></i>Accept &amp; deliver myself
+                        </button>
+                        <button type="submit" name="fulfilled_by" value="courier" class="btn btn-lg px-4 py-3 fw-bold rounded-xl shadow-lg" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none;">
+                            <i class="fas fa-motorcycle me-2"></i>Accept &amp; request a courier
+                        </button>
+                    @else
+                        <button type="submit" class="btn btn-lg px-4 py-3 fw-bold rounded-xl shadow-lg" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none;">
+                            <i class="fas fa-check me-2"></i>Accept order (pickup)
+                        </button>
+                    @endif
                 </form>
 
                 <form method="POST" action="{{ route('dashboard.orders.reject', $order->id) }}">
@@ -458,7 +467,17 @@
                     </button>
                 </form>
             </div>
-            @elseif(in_array($order->delivery_status, ['confirmed', 'assigned', 'on_delivery']))
+            @elseif(\App\Support\OrderStatusFlow::isCourierOrder($order) && in_array($order->delivery_status, ['confirmed', 'assigned', 'on_delivery']))
+            {{-- A platform courier delivers this order; the seller just hands it over. --}}
+            <div class="text-gray-600 fw-semibold d-flex align-items-center">
+                <i class="fas fa-motorcycle me-2"></i>
+                @if ($order->partner)
+                    Courier: {{ $order->partner->name }}. They update the delivery status.
+                @else
+                    Waiting for the Taste of Indonesia team to assign a courier.
+                @endif
+            </div>
+            @elseif(count($allowedStatuses) > 0)
             <form method="POST" action="{{ route('dashboard.orders.updateStatus', $order->id) }}">
                 @csrf
                 @method('PATCH')
@@ -470,9 +489,8 @@
                         @foreach($allowedStatuses as $status)
                         <option value="{{ $status }}" {{ $order->delivery_status === $status ? 'selected' : '' }}>
                             @switch($status)
-                            @case('assigned') 👨‍🍳 Assigned to Chef @break
                             @case('on_delivery') 🚚 On Delivery @break
-                            @case('delivered') 📦 Delivered @break
+                            @case('delivered') 📦 {{ $order->delivery_option === 'pickup' ? 'Collected by customer' : 'Delivered' }} @break
                             @default {{ ucfirst(str_replace('_', ' ', $status)) }}
                             @endswitch
                         </option>
@@ -480,7 +498,7 @@
                     </select>
                 </div>
             </form>
-            @elseif(in_array($order->delivery_status, ['rejected', 'delivered', 'canceled']))
+            @elseif(in_array($order->delivery_status, ['delivered', 'canceled']))
             <div class="text-gray-500 fst-italic fw-semibold d-flex align-items-center">
                 <i class="fas fa-info-circle me-2"></i>
                 Order {{ $order->delivery_status }} - No further actions available

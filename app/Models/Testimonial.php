@@ -95,4 +95,18 @@ class Testimonial extends Model
     {
         return $this->belongsTo(Order::class);
     }
+
+    /**
+     * Where the review came from, for its label on the store page:
+     * "verified" (from a delivered order), "google" (imported Google review)
+     * or "community" (older free-form testimonial).
+     */
+    public function getSourceAttribute(): string
+    {
+        return match (true) {
+            $this->order_id !== null => 'verified',
+            $this->testimonial_user_id !== null || filled($this->publishedAtDate) && $this->user_id === null => 'google',
+            default => 'community',
+        };
+    }
 }

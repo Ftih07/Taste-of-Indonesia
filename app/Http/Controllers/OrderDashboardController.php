@@ -5,10 +5,11 @@ namespace App\Http\Controllers;
 use App\Actions\Orders\ApproveOrder;
 use App\Actions\Orders\OrderStateException;
 use App\Actions\Orders\RejectOrder;
-use App\Enums\DeliveryStatus;
+use App\Enums\FulfilledBy;
 use App\Enums\OrdersActivation;
 use App\Enums\ShippingType;
 use App\Models\Order;
+use App\Support\OrderStatusFlow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -20,59 +21,51 @@ class OrderDashboardController extends Controller
     {
         $business = Auth::user()->business;
 
-        if ($business->orders_status === OrdersActivation::NotRequested->value) {
-            return view('dashboard.orders.request', compact('business'));
+        // Verified businesses can sell; the only other state a seller can be in
+        // is "paused by an admin" (orders_status = rejected).
+        if ($business->orders_status !== OrdersActivation::Approved->value) {
+            return view('dashboard.orders.suspended', compact('business'));
         }
 
-        if ($business->orders_status === OrdersActivation::Pending->value) {
-            return view('dashboard.orders.pending', compact('business'));
+        $ordersQuery = Order::with(['user', 'items.product', 'payment'])
+            ->where('business_id', $business->id)
+            ->whereHas('payment', function ($q) {
+                $q->whereNotIn('status', ['incomplete']);
+            })
+            ->latest();
+
+        // ==== Apply Filters ====
+        if ($status = request('status')) {
+            $ordersQuery->where('delivery_status', $status);
         }
 
-        if ($business->orders_status === OrdersActivation::Approved->value) {
-            $ordersQuery = Order::with(['user', 'items.product', 'payment'])
-                ->where('business_id', $business->id)
-                ->whereHas('payment', function ($q) {
-                    $q->whereNotIn('status', ['incomplete']);
-                })
-                ->latest();
-
-            // ==== Apply Filters ====
-            if ($status = request('status')) {
-                $ordersQuery->where('delivery_status', $status);
-            }
-
-            if ($dateFrom = request('date_from')) {
-                $ordersQuery->whereDate('created_at', '>=', $dateFrom);
-            }
-
-            if ($dateTo = request('date_to')) {
-                $ordersQuery->whereDate('created_at', '<=', $dateTo);
-            }
-
-            if ($orderNumber = request('order_number')) {
-                $ordersQuery->where('order_number', 'like', '%'.$orderNumber.'%');
-            }
-
-            if ($deliveryOption = request('delivery_option')) {
-                $ordersQuery->where('delivery_option', $deliveryOption);
-            }
-
-            if ($productName = request('product')) {
-                $ordersQuery->whereHas('items.product', function ($q) use ($productName) {
-                    $q->where('name', 'like', '%'.$productName.'%');
-                });
-            }
-
-            // Pagination
-            $perPage = request('per_page', 10);
-            $orders = $ordersQuery->paginate($perPage)->withQueryString();
-
-            return view('dashboard.orders.index', compact('business', 'orders'));
+        if ($dateFrom = request('date_from')) {
+            $ordersQuery->whereDate('created_at', '>=', $dateFrom);
         }
 
-        if ($business->orders_status === OrdersActivation::Rejected->value) {
-            return view('dashboard.orders.rejected', compact('business'));
+        if ($dateTo = request('date_to')) {
+            $ordersQuery->whereDate('created_at', '<=', $dateTo);
         }
+
+        if ($orderNumber = request('order_number')) {
+            $ordersQuery->where('order_number', 'like', '%'.$orderNumber.'%');
+        }
+
+        if ($deliveryOption = request('delivery_option')) {
+            $ordersQuery->where('delivery_option', $deliveryOption);
+        }
+
+        if ($productName = request('product')) {
+            $ordersQuery->whereHas('items.product', function ($q) use ($productName) {
+                $q->where('name', 'like', '%'.$productName.'%');
+            });
+        }
+
+        // Pagination
+        $perPage = request('per_page', 10);
+        $orders = $ordersQuery->paginate($perPage)->withQueryString();
+
+        return view('dashboard.orders.index', compact('business', 'orders'));
     }
 
     public function show($id)
@@ -85,29 +78,18 @@ class OrderDashboardController extends Controller
         ])->where('business_id', $business->id)
             ->findOrFail($id);
 
-        $allowedStatuses = array_map(fn (DeliveryStatus $status) => $status->value, DeliveryStatus::sellerSettable());
+        $allowedStatuses = OrderStatusFlow::values(OrderStatusFlow::forSeller($order));
 
         return view('dashboard.orders.show', compact('business', 'order', 'allowedStatuses'));
-    }
-
-    public function requestActivation(Request $request)
-    {
-        $business = Auth::user()->business;
-        $business->update([
-            'orders_status' => 'pending',
-        ]);
-
-        return redirect()->route('dashboard.orders')->with('success', 'Orders activation request has been submitted. Awaiting admin approval.');
     }
 
     public function updateStatus(Request $request, Order $order)
     {
         $this->authorize('manage', $order);
 
-        // Status yang diizinkan untuk seller
-
         $validated = $request->validate([
-            'delivery_status' => ['required', Rule::enum(DeliveryStatus::class)->only(DeliveryStatus::sellerSettable())],
+            // Rule::in (not Rule::enum()->only): an empty list must reject everything.
+            'delivery_status' => ['required', Rule::in(OrderStatusFlow::values(OrderStatusFlow::forSeller($order)))],
         ]);
 
         $order->update([
@@ -119,12 +101,14 @@ class OrderDashboardController extends Controller
             ->with('success', 'Order status updated successfully.');
     }
 
-    public function approve(Order $order, ApproveOrder $approveOrder)
+    public function approve(Request $request, Order $order, ApproveOrder $approveOrder)
     {
         $this->authorize('manage', $order);
 
+        $request->validate(['fulfilled_by' => ['nullable', Rule::enum(FulfilledBy::class)]]);
+
         try {
-            $approveOrder->handle($order);
+            $approveOrder->handle($order, $request->enum('fulfilled_by', FulfilledBy::class));
         } catch (OrderStateException $e) {
             return back()->withErrors(['order' => $e->getMessage()]);
         } catch (ValidationException $e) {
