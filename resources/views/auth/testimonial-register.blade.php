@@ -397,16 +397,16 @@
                     <!-- Enhanced Email/Username Field -->
                     <div class="relative group">
                         <div class="relative">
-                            <input type="text"
+                            <input type="email"
                                 name="username"
                                 id="username"
                                 class="premium-input w-full h-14 bg-white/10 border border-white/25 rounded-xl px-5 pr-14 text-white text-base placeholder-transparent focus:outline-none transition-all duration-300"
-                                placeholder="Email / Username"
+                                placeholder="Email"
                                 value="{{ old('username') }}"
                                 required>
                             <label for="username"
                                 class="floating-label absolute left-5 top-1/2 -translate-y-1/2 text-white/80 text-base pointer-events-none font-medium">
-                                Email / Username
+                                Email
                             </label>
                             <div class="absolute right-5 top-1/2 -translate-y-1/2 text-white/70 transition-colors duration-300 group-hover:text-indonesian-gold">
                                 <i class="bi bi-envelope-fill text-lg"></i>
@@ -585,7 +585,7 @@
 
         // Enhanced floating label functionality
         document.addEventListener('DOMContentLoaded', function() {
-            const inputs = document.querySelectorAll('input[type="text"], input[type="password"]');
+            const inputs = document.querySelectorAll('input[type="text"], input[type="email"], input[type="password"]');
 
             inputs.forEach(input => {
                 const container = input.closest('.relative');

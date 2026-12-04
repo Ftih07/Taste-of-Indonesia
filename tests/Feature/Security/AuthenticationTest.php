@@ -1,0 +1,110 @@
+<?php
+
+namespace Tests\Feature\Security;
+
+use App\Models\User;
+use Tests\TestCase;
+
+class AuthenticationTest extends TestCase
+{
+    private function customerWith(string $email, string $name = 'Budi'): User
+    {
+        $user = User::factory()->create(['email' => $email, 'name' => $name, 'password' => 'secret123', 'remember_token' => null]);
+        $user->addRole('customer');
+
+        return $user;
+    }
+
+    public function test_registration_requires_a_real_email_and_a_strong_password(): void
+    {
+        $this->post('/testimonial/register', [
+            'username' => 'not-an-email',
+            'password' => 'abc',
+            'password_confirmation' => 'abc',
+        ])->assertSessionHasErrors(['username', 'password']);
+
+        $this->post('/testimonial/register', [
+            'username' => 'siti@example.com',
+            'password' => 'nasigoreng1',
+            'password_confirmation' => 'nasigoreng1',
+        ])->assertRedirect(route('testimonial.login'));
+
+        $user = User::where('email', 'siti@example.com')->sole();
+        $this->assertTrue($user->hasRole('customer'));
+        $this->assertSame('siti', $user->name);
+    }
+
+    public function test_login_matches_email_only_not_display_name(): void
+    {
+        $this->customerWith('budi@example.com', 'Budi');
+
+        $this->post('/testimonial/login', ['username' => 'Budi', 'password' => 'secret123'])
+            ->assertSessionHasErrors('error');
+        $this->assertGuest();
+
+        $this->post('/testimonial/login', ['username' => 'budi@example.com', 'password' => 'secret123'])
+            ->assertRedirect(route('home'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_legacy_accounts_whose_email_column_holds_a_username_can_still_log_in(): void
+    {
+        $this->customerWith('naufal');
+
+        $this->post('/testimonial/login', ['username' => 'naufal', 'password' => 'secret123'])
+            ->assertRedirect(route('home'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_session_is_regenerated_on_login(): void
+    {
+        $this->customerWith('budi@example.com');
+        $this->startSession();
+        $before = session()->getId();
+
+        $this->post('/testimonial/login', ['username' => 'budi@example.com', 'password' => 'secret123']);
+
+        $this->assertNotSame($before, session()->getId());
+    }
+
+    public function test_remember_me_is_opt_in(): void
+    {
+        $user = $this->customerWith('budi@example.com');
+
+        $this->post('/testimonial/login', ['username' => 'budi@example.com', 'password' => 'secret123']);
+        $this->assertNull($user->fresh()->remember_token);
+
+        $this->post('/testimonial/logout');
+        $this->post('/testimonial/login', ['username' => 'budi@example.com', 'password' => 'secret123', 'remember' => '1']);
+        $this->assertNotNull($user->fresh()->remember_token);
+    }
+
+    public function test_repeated_failures_are_rate_limited(): void
+    {
+        $this->customerWith('budi@example.com');
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post('/testimonial/login', ['username' => 'budi@example.com', 'password' => 'wrong']);
+        }
+
+        $this->post('/testimonial/login', ['username' => 'budi@example.com', 'password' => 'secret123'])
+            ->assertSessionHasErrors('error');
+        $this->assertGuest();
+        $this->assertStringContainsString('Too many login attempts', session('errors')->first('error'));
+    }
+
+    public function test_partner_portal_requires_the_partner_role(): void
+    {
+        $this->customerWith('budi@example.com');
+
+        $this->post(route('partner.login.submit'), ['username' => 'budi@example.com', 'password' => 'secret123'])
+            ->assertSessionHasErrors('error');
+        $this->assertGuest();
+
+        $partner = User::factory()->create(['email' => 'kurir@example.com', 'password' => 'secret123']);
+        $partner->addRole('partner');
+
+        $this->post(route('partner.login.submit'), ['username' => 'kurir@example.com', 'password' => 'secret123'])
+            ->assertRedirect(route('partner.orders.index'));
+    }
+}

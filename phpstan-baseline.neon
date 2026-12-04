@@ -475,18 +475,6 @@ parameters:
 			path: app/Http/Controllers/StickerController.php
 
 		-
-			message: '#^Parameter \#2 \$syntax of method Carbon\\Carbon\:\:diffForHumans\(\) expects array\|int\|null, true given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/TestimonialAuthController.php
-
-		-
-			message: '#^Parameter \#2 \$syntax of method Carbon\\Carbon\:\:diffForHumans\(\) expects array\|int\|null, true given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Middleware/LoginThrottle.php
-
-		-
 			message: '#^Access to an undefined property App\\Livewire\\ChatBox\:\:\$messages\.$#'
 			identifier: property.notFound
 			count: 1

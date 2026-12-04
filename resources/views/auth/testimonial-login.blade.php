@@ -409,12 +409,13 @@
                                 name="username"
                                 id="username"
                                 class="premium-input w-full h-16 bg-white/10 border border-white/25 rounded-xl px-5 pr-14 text-white text-base placeholder-transparent focus:outline-none transition-all duration-300"
-                                placeholder="Username"
+                                placeholder="Email"
                                 value="{{ old('username') }}"
+                                autocomplete="username"
                                 required>
                             <label for="username"
                                 class="floating-label absolute left-5 top-1/2 -translate-y-1/2 text-white/80 text-base pointer-events-none font-medium">
-                                Username
+                                Email
                             </label>
                             <div class="absolute right-5 top-1/2 -translate-y-1/2 text-white/70 transition-colors duration-300 group-hover:text-indonesian-gold">
                                 <i class="bi bi-person-fill text-lg"></i>
@@ -442,6 +443,11 @@
                             </button>
                         </div>
                     </div>
+
+                    <label class="flex items-center gap-3 text-white/80 text-sm cursor-pointer select-none">
+                        <input type="checkbox" name="remember" value="1" class="w-4 h-4 rounded border-white/40 bg-white/10" {{ old('remember') ? 'checked' : '' }}>
+                        Remember me
+                    </label>
 
                     <!-- Enhanced Login Button -->
                     <button type="submit"

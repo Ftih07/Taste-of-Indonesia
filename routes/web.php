@@ -68,7 +68,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/testimonial/register', [TestimonialAuthController::class, 'showRegisterForm'])->name('testimonial.register');
     Route::post('/testimonial/register', [TestimonialAuthController::class, 'register']);
     Route::get('/testimonial/login', [TestimonialAuthController::class, 'showLoginForm'])->name('testimonial.login');
-    Route::post('/testimonial/login', [TestimonialAuthController::class, 'login'])->middleware('login.throttle');
+    Route::post('/testimonial/login', [TestimonialAuthController::class, 'login']);
 
     Route::get('/auth/google', [GoogleController::class, 'redirectToGoogle'])->name('google.redirect');
     Route::get('/auth/google/callback', [GoogleController::class, 'handleGoogleCallback']);

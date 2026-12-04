@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
@@ -28,12 +27,11 @@ class GoogleController extends Controller
         );
 
         // Assign role if belum ada
-        if (! $user->roles()->where('name', 'customer')->exists()) {
-            $role = Role::where('name', 'customer')->first();
-            $user->roles()->attach($role);
-        }
+        $user->addRole('customer');
 
         Auth::login($user, true);
+        request()->session()->regenerate();
+        request()->session()->put('auth_token_created', now());
 
         return redirect()->route('home')->with('success', 'Login with Google successful!');
     }

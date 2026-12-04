@@ -7,6 +7,7 @@ use App\Observers\BusinessObserver;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Payments\StripePaymentGateway;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Stripe\StripeClient;
 
 class AppServiceProvider extends ServiceProvider
@@ -28,5 +29,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Business::observe(BusinessObserver::class);
+
+        Password::defaults(fn () => Password::min(8)->letters()->numbers());
     }
 }

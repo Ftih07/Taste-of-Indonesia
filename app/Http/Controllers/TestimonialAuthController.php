@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Middleware\LoginThrottle;
-use App\Models\Role;
+use App\Http\Controllers\Concerns\AuthenticatesByEmail;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 class TestimonialAuthController extends Controller
 {
+    use AuthenticatesByEmail;
+
     public function showRegisterForm()
     {
         return view('auth.testimonial-register');
@@ -18,21 +21,22 @@ class TestimonialAuthController extends Controller
 
     public function register(Request $request)
     {
-        $request->validate([
-            'username' => 'required|unique:users,email|max:255',
-            'password' => 'required|min:3|confirmed',
+        $validated = $request->validate([
+            'username' => 'required|email|max:255|unique:users,email',
+            'password' => ['required', 'confirmed', Password::defaults()],
+            'address' => 'nullable|string|max:255',
+            'contact' => 'nullable|string|max:255',
         ]);
 
         $user = User::create([
-            'name' => $request->username,
-            'email' => $request->username,
-            'password' => bcrypt($request->password),
-            'address' => $request->address,
-            'contact' => $request->contact,
+            'name' => Str::before($validated['username'], '@'),
+            'email' => $validated['username'],
+            'password' => $validated['password'],
+            'address' => $validated['address'] ?? null,
+            'contact' => $validated['contact'] ?? null,
         ]);
 
-        $role = Role::where('name', 'customer')->first();
-        $user->roles()->attach($role->id);
+        $user->addRole('customer');
 
         return redirect()->route('testimonial.login')->with('success', 'Account registered successfully!');
     }
@@ -44,38 +48,9 @@ class TestimonialAuthController extends Controller
 
     public function login(Request $request)
     {
-        $request->validate([
-            'username' => 'required',
-            'password' => 'required',
-        ]);
+        $this->attemptLogin($request, ['customer', 'seller']);
 
-        $user = User::where('email', $request->username)
-            ->orWhere('name', $request->username)
-            ->first();
-
-        if (! $user || ! Hash::check($request->password, $user->password)) {
-            $seconds = LoginThrottle::recordFailedAttempt($request);
-
-            $message = 'Incorrect username or password.';
-            if ($seconds !== null) {
-                $message .= ' Try again in '.now()->addSeconds($seconds)->diffForHumans(null, true).'.';
-            }
-
-            return back()->withErrors(['error' => $message]);
-        }
-
-        // Cek role
-        if (! $user->roles()->whereIn('name', ['customer', 'seller'])->exists()) {
-            return back()->withErrors(['error' => 'You do not have access.']);
-        }
-
-        // Login berhasil, reset percobaan
-        LoginThrottle::resetAttempts($request);
-
-        Auth::login($user, true);
-        session(['auth_token_created' => now()]);
-
-        return redirect()->route('home')->with('success', 'Login successful!');
+        return redirect()->intended(route('home'))->with('success', 'Login successful!');
     }
 
     public function logout(Request $request)
@@ -102,7 +77,7 @@ class TestimonialAuthController extends Controller
             'username' => 'required|string|max:255',
             'contact' => 'required|string|max:255',
             'address' => 'required|string|max:255',
-            'password' => 'nullable|string|min:3|confirmed',
+            'password' => ['nullable', 'confirmed', Password::defaults()],
             'profile_picture' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
