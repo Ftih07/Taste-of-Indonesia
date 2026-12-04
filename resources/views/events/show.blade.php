@@ -105,7 +105,7 @@
                             <div class="container-events">
                                 <div class="content">
                                     <div class="article-content">
-                                        {!! $event->desc !!}
+                                        {!! \App\Support\RichText::clean($event->desc) !!}
                                     </div>
                                 </div>
 

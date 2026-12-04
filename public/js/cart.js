@@ -524,8 +524,10 @@ document.addEventListener("DOMContentLoaded", function () {
                   ).toFixed(0)} x ${parseFloat(height).toFixed(0)} cm`
                 : "-";
 
-        modal.querySelector("#modal-product-desc").innerHTML =
-            description || "-";
+        // Seller-written text: render as text, never as HTML.
+        const descEl = modal.querySelector("#modal-product-desc");
+        descEl.style.whiteSpace = "pre-line";
+        descEl.textContent = description || "-";
         modal.querySelector("#modal-product-business").textContent =
             business || "-";
         modal.querySelector("#modal-product-image").src = image;

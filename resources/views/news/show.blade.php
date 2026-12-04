@@ -144,7 +144,7 @@
                             </div>
 
                             <div class="article-content">
-                                {!! $currentNews->desc !!}
+                                {!! \App\Support\RichText::clean($currentNews->desc) !!}
                             </div>
                         </div>
                     </div>

@@ -273,7 +273,7 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                     ->label('Company Profile')
                     ->formatStateUsing(function (?string $state) {
                         return $state
-                            ? '<a href="'.asset('storage/'.$state).'" target="_blank">View File</a>'
+                            ? '<a href="'.e(asset('storage/'.$state)).'" target="_blank" rel="noopener">View File</a>'
                             : '-';
                     })
                     ->html(),

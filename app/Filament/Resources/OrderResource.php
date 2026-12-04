@@ -417,7 +417,7 @@ class OrderResource extends Resource
                         $html = '';
 
                         foreach ($record->items as $item) {
-                            $html .= "<strong>{$item->product->name}</strong> ({$item->quantity} × A$".number_format($item->unit_price, 2).')<br>';
+                            $html .= '<strong>'.e($item->product->name).'</strong> ('.$item->quantity.' × A$'.number_format($item->unit_price, 2).')<br>';
 
                             // Jika ada options, tampilkan
                             if (! empty($item->options)) {
@@ -429,7 +429,7 @@ class OrderResource extends Resource
                                             $option = ProductOption::find($selected['id']);
                                             if ($option) {
                                                 $price = $selected['price'] ?? $option->price;
-                                                $html .= "- {$option->name} (+A$".number_format($price, 2).')<br>';
+                                                $html .= '- '.e($option->name).' (+A$'.number_format($price, 2).')<br>';
                                             }
                                         }
                                     }
