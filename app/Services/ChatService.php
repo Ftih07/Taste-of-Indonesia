@@ -42,8 +42,7 @@ class ChatService
     public static function markAsRead($chatId, $userId)
     {
         Message::where('chat_id', $chatId)
-            ->where('sender_id', '!=', $userId)
-            ->whereNull('read_at')
+            ->unreadBy($userId)
             ->update([
                 'is_read' => true,
                 'read_at' => now(),

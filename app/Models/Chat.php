@@ -34,12 +34,14 @@ class Chat extends Model
         return $this->belongsTo(User::class, 'user_two_id');
     }
 
+    /** @return HasMany<Message, $this> */
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class);
     }
 
     // Ambil pesan terakhir (buat sidebar)
+    /** @return HasOne<Message, $this> */
     public function latestMessage(): HasOne
     {
         return $this->hasOne(Message::class)->latestOfMany();
@@ -48,22 +50,18 @@ class Chat extends Model
     // Unread count untuk user tertentu
     public function unreadCountFor($userId): int
     {
-        return $this->messages()
-            ->where('sender_id', '!=', $userId)
-            ->whereNull('read_at')
-            ->count();
+        return $this->messages()->unreadBy($userId)->count();
     }
 
     public function unreadMessages()
     {
-        return $this->messages()
-            ->where('is_read', false)
-            ->where('sender_id', '!=', auth()->id()); // hanya pesan yg bukan dari user login
+        return $this->messages()->unreadBy((int) auth()->id());
     }
 
-    public function getUnreadCountAttribute()
+    public function getUnreadCountAttribute(): int
     {
-        return $this->unreadMessages()->count();
+        // Prefer a withCount('messages as unread_count') value when the query loaded one.
+        return (int) ($this->attributes['unread_count'] ?? $this->unreadMessages()->count());
     }
 
     public function getLatestMessageTextAttribute(): ?string

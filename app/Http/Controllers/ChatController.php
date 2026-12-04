@@ -5,7 +5,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Chat;
-use App\Models\Message;
 use App\Services\ChatService;
 use Illuminate\Http\Request;
 
@@ -26,14 +25,6 @@ class ChatController extends Controller
         return $this->renderChatPage($request);
     }
 
-    private function markMessagesAsRead(int $chatId, int $userId): void
-    {
-        Message::where('chat_id', $chatId)
-            ->where('sender_id', '!=', $userId)
-            ->whereNull('read_at')
-            ->update(['is_read' => true, 'read_at' => now()]);
-    }
-
     private function renderChatPage(Request $request)
     {
         $userId = auth()->id();
@@ -43,9 +34,7 @@ class ChatController extends Controller
             $q->where('user_one_id', $userId)->orWhere('user_two_id', $userId);
         })
             ->with(['userOne:id,name', 'userTwo:id,name', 'latestMessage'])
-            ->withCount(['messages as unread_count' => function ($q) use ($userId) {
-                $q->where('sender_id', '!=', $userId)->whereNull('read_at');
-            }])
+            ->withCount(['messages as unread_count' => fn ($q) => $q->unreadBy($userId)])
             ->latest('updated_at')
             ->get();
 
@@ -58,7 +47,7 @@ class ChatController extends Controller
         }
 
         if ($selectedChat) {
-            $this->markMessagesAsRead($selectedChat->id, $userId);
+            ChatService::markAsRead($selectedChat->id, $userId);
         }
 
         $messages = $selectedChat

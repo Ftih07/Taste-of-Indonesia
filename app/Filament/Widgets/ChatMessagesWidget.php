@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Chat;
 use App\Models\Message;
+use App\Services\ChatService;
 use Filament\Widgets\Widget;
 use Livewire\WithFileUploads;
 
@@ -49,13 +50,7 @@ class ChatMessagesWidget extends Widget
             ->get();
 
         // tandai sebagai read
-        Message::where('chat_id', $this->record->id)
-            ->where('is_read', false)
-            ->where('sender_id', '!=', auth()->id())
-            ->update([
-                'is_read' => true,
-                'read_at' => now(),
-            ]);
+        ChatService::markAsRead($this->record->id, (int) auth()->id());
 
         return $messages;
     }

@@ -463,12 +463,6 @@ parameters:
 			path: app/Livewire/ChatSidebar.php
 
 		-
-			message: '#^Property App\\Models\\Chat\:\:\$latestMessage is not writable\.$#'
-			identifier: assign.propertyReadOnly
-			count: 1
-			path: app/Livewire/ChatSidebar.php
-
-		-
 			message: '#^PHPDoc type array of property App\\Models\\Business\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
 			identifier: property.phpDocType
 			count: 1
@@ -485,12 +479,6 @@ parameters:
 			identifier: rules.modelAppends
 			count: 1
 			path: app/Models/Business.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$message\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/Chat.php
 
 		-
 			message: '#^PHPDoc type array of property App\\Models\\Events\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'

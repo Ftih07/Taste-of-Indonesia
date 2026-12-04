@@ -32,24 +32,13 @@ class ChatSidebar extends Component
 
     public function getChatsProperty()
     {
-        $userId = Auth::id();
+        $userId = (int) Auth::id();
 
-        return Chat::with(['userOne:id,name', 'userTwo:id,name', 'messages'])
-            ->where(function ($q) use ($userId) {
-                $q->where('user_one_id', $userId)
-                    ->orWhere('user_two_id', $userId);
-            })
+        return Chat::with(['userOne:id,name', 'userTwo:id,name', 'latestMessage'])
+            ->withCount(['messages as unread_count' => fn ($query) => $query->unreadBy($userId)])
+            ->where(fn ($query) => $query->where('user_one_id', $userId)->orWhere('user_two_id', $userId))
             ->latest('updated_at')
-            ->get()
-            ->map(function ($chat) use ($userId) {
-                $chat->latestMessage = $chat->messages->last();
-                $chat->unread_count = $chat->messages
-                    ->where('sender_id', '!=', $userId)
-                    ->where('is_read', false)
-                    ->count();
-
-                return $chat;
-            });
+            ->get();
     }
 
     public function render()

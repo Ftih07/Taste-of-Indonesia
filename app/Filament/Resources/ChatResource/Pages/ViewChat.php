@@ -4,7 +4,7 @@ namespace App\Filament\Resources\ChatResource\Pages;
 
 use App\Filament\Resources\ChatResource;
 use App\Filament\Widgets\ChatMessagesWidget;
-use App\Models\Message;
+use App\Services\ChatService;
 use Filament\Resources\Pages\ViewRecord;
 
 class ViewChat extends ViewRecord
@@ -23,12 +23,6 @@ class ViewChat extends ViewRecord
         parent::mount($record);
 
         // tandai semua pesan lawan yg belum dibaca jadi read
-        Message::where('chat_id', $this->record->id)
-            ->where('is_read', false)
-            ->where('sender_id', '!=', auth()->id())
-            ->update([
-                'is_read' => true,
-                'read_at' => now(),
-            ]);
+        ChatService::markAsRead($this->record->id, (int) auth()->id());
     }
 }

@@ -28,8 +28,7 @@ class ChatResource extends Resource
     public static function getNavigationBadge(): ?string
     {
         return Chat::whereHas('messages', function ($query) {
-            $query->where('is_read', false)
-                ->where('sender_id', '!=', auth()->id());
+            $query->unreadBy((int) auth()->id());
         })->count();
     }
 
