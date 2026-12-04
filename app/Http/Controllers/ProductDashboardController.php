@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\OrdersActivation;
+use App\Http\Requests\ProductRequest;
 use App\Models\Activity;
 use App\Models\Category;
 use App\Models\Product;
@@ -10,8 +11,6 @@ use App\Models\ProductOptionGroup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Exists;
 
 class ProductDashboardController extends Controller
 {
@@ -89,28 +88,12 @@ class ProductDashboardController extends Controller
         return response()->json(['success' => true, 'is_sell' => $product->is_sell]);
     }
 
-    public function store(Request $request)
+    public function store(ProductRequest $request)
     {
         $user = Auth::user();
         $business = $user->business;
 
-        $validated = $request->validate([
-            'name' => 'required|string',
-            'image' => 'nullable|image',
-            'price' => 'required|numeric',
-            'serving' => 'nullable|string',
-            'desc' => 'nullable|string',
-            'max_distance' => 'nullable|numeric|min:1',
-            'stock' => 'required|integer|min:0',
-            'weight' => 'nullable|numeric|min:0',
-            'length' => 'nullable|numeric|min:0',
-            'width' => 'nullable|numeric|min:0',
-            'height' => 'nullable|numeric|min:0',
-            'option_groups' => 'array',
-            'option_groups.*' => ['integer', $this->ownedBy('product_option_groups')],
-            'categories' => 'array',
-            'categories.*' => ['integer', $this->ownedBy('categories')],
-        ]);
+        $validated = $request->validated();
 
         $product = new Product($validated);
         $product->business_id = $business->id;
@@ -155,30 +138,14 @@ class ProductDashboardController extends Controller
         return view('dashboard.product-edit', compact('product', 'optionGroups', 'categories'));
     }
 
-    public function update(Request $request, $id)
+    public function update(ProductRequest $request, $id)
     {
         $user = auth()->user();
         $product = Product::findOrFail($id);
 
         $this->authorize('manage', $product);
 
-        $validated = $request->validate([
-            'name' => 'required|string',
-            'image' => 'nullable|image',
-            'price' => 'required|numeric',
-            'serving' => 'nullable|string',
-            'desc' => 'nullable|string',
-            'max_distance' => 'nullable|numeric|min:1',
-            'stock' => 'required|integer|min:0',
-            'weight' => 'nullable|numeric|min:0',
-            'length' => 'nullable|numeric|min:0',
-            'width' => 'nullable|numeric|min:0',
-            'height' => 'nullable|numeric|min:0',
-            'option_groups' => 'array',
-            'option_groups.*' => ['integer', $this->ownedBy('product_option_groups')],
-            'categories' => 'array',
-            'categories.*' => ['integer', $this->ownedBy('categories')],
-        ]);
+        $validated = $request->validated();
 
         $product->fill($validated);
 
@@ -345,13 +312,5 @@ class ProductDashboardController extends Controller
         ]);
 
         return redirect()->route('dashboard.product')->with('success', 'Category updated.');
-    }
-
-    /**
-     * Rule: the id exists in $table and belongs to the signed-in seller's business.
-     */
-    private function ownedBy(string $table): Exists
-    {
-        return Rule::exists($table, 'id')->where('business_id', Auth::user()->business->id);
     }
 }

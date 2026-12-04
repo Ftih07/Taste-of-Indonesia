@@ -115,4 +115,10 @@ class SellerOwnershipTest extends TestCase
         $this->post(route('dashboard.testimonial.reply', $testimonial), ['reply' => 'Thanks!'])->assertRedirect();
         $this->assertSame('Thanks!', $testimonial->fresh()->reply);
     }
+
+    public function test_product_prices_cannot_be_negative(): void
+    {
+        $this->post(route('dashboard.product.store'), ['name' => 'Gratis', 'price' => -5, 'stock' => 1])
+            ->assertSessionHasErrors('price');
+    }
 }
