@@ -8,7 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
- // Import the Request object.
+// Import the Request object.
 
 /**
  * TrackTraffic

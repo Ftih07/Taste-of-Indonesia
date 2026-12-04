@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Factories\HasFactory; // Facade for string manipulation, used here for slug generation.
-use Illuminate\Database\Eloquent\Model; // Base Eloquent Model class.
-// Trait to enable soft deletion functionality.
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 /**
@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
  */
 class Business extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -156,15 +156,21 @@ class Business extends Model
         return $this->hasMany(Testimonial::class, 'business_id');
     }
 
+    /** @return HasMany<Order, $this> */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     /**
      * Get the products associated with the business.
      *
      * Defines a one-to-many relationship where a Business can have many Product entries.
      * By default, Laravel assumes the foreign key 'business_id' on the 'products' table.
      *
-     * @return HasMany
+     * @return HasMany<Product, $this>
      */
-    public function products()
+    public function products(): HasMany
     {
         return $this->hasMany(Product::class);
     }
@@ -317,7 +323,8 @@ class Business extends Model
         };
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

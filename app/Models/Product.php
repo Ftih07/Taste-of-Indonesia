@@ -6,12 +6,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 // Imports the base Eloquent Model class
 
 class Product extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     // Specifies the attributes that are mass assignable
     protected $fillable = [
@@ -55,17 +56,6 @@ class Product extends Model
         return $this->belongsToMany(ProductOptionGroup::class, 'product_option_group_product', 'product_id', 'product_option_groups_id');
     }
 
-    public function reduceStock()
-    {
-        foreach ($this->items as $item) {
-            $product = $item->product;
-            if ($product->stock !== null) {
-                $product->stock = max(0, $product->stock - $item->quantity);
-                $product->save();
-            }
-        }
-    }
-
     public function getVolumeAttribute()
     {
         if ($this->length && $this->width && $this->height) {
@@ -73,5 +63,13 @@ class Product extends Model
         }
 
         return 0;
+    }
+
+    protected static function booted(): void
+    {
+        // A removed product can no longer be bought: take it out of open carts.
+        static::deleted(function (Product $product) {
+            CartItem::where('product_id', $product->id)->delete();
+        });
     }
 }

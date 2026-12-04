@@ -14,7 +14,7 @@ use Maatwebsite\Excel\Concerns\WithTitle; // Imports Fill class for background c
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
- // Imports Carbon for date and time formatting.
+// Imports Carbon for date and time formatting.
 
 /**
  * Class BusinessesExport

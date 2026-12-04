@@ -209,13 +209,9 @@ class ProductDashboardController extends Controller
     {
         $product = Product::findOrFail($id);
 
-        // Optional: pastikan hanya produk milik user tersebut
         $this->authorize('manage', $product);
 
-        if ($product->image) {
-            Storage::disk('public')->delete($product->image);
-        }
-
+        // Soft delete: past orders still show this product, so the image stays.
         $product->delete();
 
         Activity::create([

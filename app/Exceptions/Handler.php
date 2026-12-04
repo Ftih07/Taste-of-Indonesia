@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
- // Imports the interface for HTTP-specific exceptions.
+// Imports the interface for HTTP-specific exceptions.
 
 /**
  * Class Handler

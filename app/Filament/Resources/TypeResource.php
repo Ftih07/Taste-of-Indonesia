@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\TypeResource\Pages;
+use App\Filament\Support\DeletionGuard;
 use App\Models\Type;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -79,12 +80,14 @@ class TypeResource extends Resource
                 // Edit action to modify records
                 Tables\Actions\EditAction::make(),
                 // Delete action to remove records
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\DeleteAction::make()
+                    ->before(DeletionGuard::single(fn (Type $type) => static::deletionBlocker($type))),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     // Bulk delete action
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->before(DeletionGuard::bulk(fn (Type $type) => static::deletionBlocker($type))),
                 ]),
             ]);
     }
@@ -102,6 +105,16 @@ class TypeResource extends Resource
     /**
      * Define the pages for this resource.
      */
+    /**
+     * Why this record cannot be deleted, or null when it can.
+     */
+    public static function deletionBlocker(Type $type): ?string
+    {
+        return $type->businesses()->withTrashed()->exists()
+            ? "\"{$type->title}\" is used by businesses. Move them to another type first."
+            : null;
+    }
+
     public static function getPages(): array
     {
         return [

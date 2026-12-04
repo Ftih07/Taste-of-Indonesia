@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\BusinessResource\Pages;
 use App\Filament\Resources\BusinessResource\RelationManagers;
+use App\Filament\Support\DeletionGuard;
 use App\Helpers\NotificationHelper; // Unused import: StickerController is not directly used in this Filament Resource.
 use App\Http\Controllers\StickerController;
 use App\Models\Business;
@@ -924,6 +925,7 @@ class BusinessResource extends Resource
                 return Business::query()->withCount('products');
             })
             ->filters([
+                Tables\Filters\TrashedFilter::make(),
                 SelectFilter::make('orders_status')
                     ->label('Orders Status')
                     ->options([
@@ -1127,7 +1129,11 @@ class BusinessResource extends Resource
 
                     Tables\Actions\DeleteAction::make(), // Standard delete action
                     Tables\Actions\RestoreAction::make(), // Standard restore action for soft deletes
-                    Tables\Actions\ForceDeleteAction::make(), // Standard force delete action
+                    // Permanent delete only for businesses that never received an order.
+                    Tables\Actions\ForceDeleteAction::make()
+                        ->before(DeletionGuard::single(fn (Business $business) => $business->orders()->exists()
+                            ? 'This business has orders. Keep it soft-deleted so its order history stays intact.'
+                            : null)),
                 ])
                     ->label('More') // Label for the dropdown button
                     ->icon('heroicon-m-ellipsis-vertical') // Vertical ellipsis icon
@@ -1208,6 +1214,14 @@ class BusinessResource extends Resource
     /**
      * Defines the pages associated with this resource.
      */
+    /**
+     * Include soft-deleted businesses so the trashed filter and restore work.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->withoutGlobalScopes([SoftDeletingScope::class]);
+    }
+
     public static function getPages(): array
     {
         return [

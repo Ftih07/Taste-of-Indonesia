@@ -3,6 +3,8 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\UserResource\Pages;
+use App\Filament\Support\DeletionGuard;
+use App\Models\Business;
 use App\Models\User;
 use App\Services\ChatService;
 use Filament\Resources\Resource;
@@ -92,13 +94,27 @@ class UserResource extends Resource
                     }),
 
                 Tables\Actions\DeleteAction::make()
+                    ->before(DeletionGuard::single(fn (User $user) => static::deletionBlocker($user)))
                     ->requiresConfirmation()
                     ->color('danger')
                     ->icon('heroicon-o-trash'),
             ])
             ->bulkActions([
-                Tables\Actions\DeleteBulkAction::make(),
+                Tables\Actions\DeleteBulkAction::make()
+                    ->before(DeletionGuard::bulk(fn (User $user) => static::deletionBlocker($user))),
             ]);
+    }
+
+    /**
+     * Why this record cannot be deleted, or null when it can.
+     */
+    public static function deletionBlocker(User $user): ?string
+    {
+        return match (true) {
+            $user->orders()->exists() => "{$user->name} has orders, which must be kept.",
+            Business::withTrashed()->where('user_id', $user->id)->exists() => "{$user->name} owns a business. Revoke the ownership first.",
+            default => null,
+        };
     }
 
     public static function getPages(): array

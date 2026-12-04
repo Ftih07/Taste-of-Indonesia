@@ -14,6 +14,7 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id',
         'product_id',
+        'product_name',
         'quantity',
         'weight_actual',
         'volume',
@@ -38,6 +39,7 @@ class OrderItem extends Model
     /** @return BelongsTo<Product, $this> */
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        // Order history keeps its products after they are (soft) deleted.
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 }

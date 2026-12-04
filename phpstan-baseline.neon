@@ -43,12 +43,6 @@ parameters:
 			path: app/Filament/Pages/BulkEmailSender.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Business\:\:\$user\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Filament/Resources/BusinessApprovalResource.php
-
-		-
 			message: '#^Method App\\Filament\\Resources\\BusinessApprovalResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
 			identifier: return.type
 			count: 1
@@ -289,21 +283,15 @@ parameters:
 			path: app/Filament/Widgets/TrafficChart.php
 
 		-
+			message: '#^Access to an undefined property App\\Models\\Product\:\:\$option_data\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/BusinessController.php
+
+		-
 			message: '#^Access to an undefined property App\\Models\\TestimonialUser\|App\\Models\\User\:\:\$cart\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/BusinessController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$optionGroups\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/BusinessController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$option_data\.$#'
-			identifier: property.notFound
-			count: 2
 			path: app/Http/Controllers/BusinessController.php
 
 		-
@@ -583,12 +571,6 @@ parameters:
 			path: app/Models/ParticipantRegisterProsperityExpo.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Product\:\:\$items\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/Product.php
-
-		-
 			message: '#^PHPDoc type array of property App\\Models\\QnA\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
 			identifier: property.phpDocType
 			count: 1
@@ -611,9 +593,3 @@ parameters:
 			identifier: property.phpDocType
 			count: 1
 			path: app/Models/TrafficLog.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Business\:\:\$user\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Observers/BusinessObserver.php

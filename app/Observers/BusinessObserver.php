@@ -37,6 +37,13 @@ class BusinessObserver
         }
     }
 
+    public function restored(Business $business): void
+    {
+        if ($business->user && $business->is_verified) {
+            $business->user->addRole('seller');
+        }
+    }
+
     public function deleted(Business $business): void
     {
         if ($business->user) {

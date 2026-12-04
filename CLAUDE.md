@@ -25,6 +25,8 @@ CI (`.github/workflows/ci.yml`) runs `pint --test`, Larastan and the test suite 
 - Tests use `RefreshDatabase` against a separate `testing` database (set in `phpunit.xml`); `tests/TestCase.php` seeds roles and has `customer()`, `seller()` (returns `[user, business]`) and `admin()` helpers. Factories exist for the marketplace models. Never run `migrate:fresh`/`db:wipe` against the default connection — `rasaindonesia` holds production data imported from a dump.
 - Payments are faked in tests by binding `Tests\Fakes\FakePaymentGateway` to `App\Services\Payments\PaymentGateway`; never call Stripe from tests.
 - The real data came from a MySQL dump. `DatabaseSeeder` creates roles plus `admin@example.com` / `password` (superadmin) for fresh installs.
+- Back up the local DB before running migrations on it, as root (`sail` lacks FLUSH privileges, so its dump comes out empty): `docker exec taste-of-indonesia-mysql-1 mysqldump -uroot -ppassword --single-transaction rasaindonesia > ../db-backups/<name>.sql`.
+- The production schema had hand-made changes that no migration recreated (`businesses.qr_link_id`, `qr_links.business_id`); `2026_12_04_000000_*` adds them only when missing. JSON columns are `longtext` in production but `json` in fresh installs.
 - Uploaded files (`storage/app/public`) are not in git, so images referenced by DB rows are missing locally.
 - API keys in `.env` (Stripe incl. `STRIPE_WEBHOOK_SECRET`, Google OAuth/Maps, Resend) are blank locally; checkout, Google login and maps won't work without them. Read keys through `config('services.*')`, never `env()` outside `config/`.
 
