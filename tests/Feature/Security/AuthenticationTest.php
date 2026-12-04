@@ -17,17 +17,17 @@ class AuthenticationTest extends TestCase
 
     public function test_registration_requires_a_real_email_and_a_strong_password(): void
     {
-        $this->post('/testimonial/register', [
+        $this->post('/register', [
             'username' => 'not-an-email',
             'password' => 'abc',
             'password_confirmation' => 'abc',
         ])->assertSessionHasErrors(['username', 'password']);
 
-        $this->post('/testimonial/register', [
+        $this->post('/register', [
             'username' => 'siti@example.com',
             'password' => 'nasigoreng1',
             'password_confirmation' => 'nasigoreng1',
-        ])->assertRedirect(route('testimonial.login'));
+        ])->assertRedirect(route('login'));
 
         $user = User::where('email', 'siti@example.com')->sole();
         $this->assertTrue($user->hasRole('customer'));
@@ -38,11 +38,11 @@ class AuthenticationTest extends TestCase
     {
         $this->customerWith('budi@example.com', 'Budi');
 
-        $this->post('/testimonial/login', ['username' => 'Budi', 'password' => 'secret123'])
+        $this->post('/login', ['username' => 'Budi', 'password' => 'secret123'])
             ->assertSessionHasErrors('error');
         $this->assertGuest();
 
-        $this->post('/testimonial/login', ['username' => 'budi@example.com', 'password' => 'secret123'])
+        $this->post('/login', ['username' => 'budi@example.com', 'password' => 'secret123'])
             ->assertRedirect(route('home'));
         $this->assertAuthenticated();
     }
@@ -51,7 +51,7 @@ class AuthenticationTest extends TestCase
     {
         $this->customerWith('naufal');
 
-        $this->post('/testimonial/login', ['username' => 'naufal', 'password' => 'secret123'])
+        $this->post('/login', ['username' => 'naufal', 'password' => 'secret123'])
             ->assertRedirect(route('home'));
         $this->assertAuthenticated();
     }
@@ -62,7 +62,7 @@ class AuthenticationTest extends TestCase
         $this->startSession();
         $before = session()->getId();
 
-        $this->post('/testimonial/login', ['username' => 'budi@example.com', 'password' => 'secret123']);
+        $this->post('/login', ['username' => 'budi@example.com', 'password' => 'secret123']);
 
         $this->assertNotSame($before, session()->getId());
     }
@@ -71,11 +71,11 @@ class AuthenticationTest extends TestCase
     {
         $user = $this->customerWith('budi@example.com');
 
-        $this->post('/testimonial/login', ['username' => 'budi@example.com', 'password' => 'secret123']);
+        $this->post('/login', ['username' => 'budi@example.com', 'password' => 'secret123']);
         $this->assertNull($user->fresh()->remember_token);
 
-        $this->post('/testimonial/logout');
-        $this->post('/testimonial/login', ['username' => 'budi@example.com', 'password' => 'secret123', 'remember' => '1']);
+        $this->post('/logout');
+        $this->post('/login', ['username' => 'budi@example.com', 'password' => 'secret123', 'remember' => '1']);
         $this->assertNotNull($user->fresh()->remember_token);
     }
 
@@ -84,10 +84,10 @@ class AuthenticationTest extends TestCase
         $this->customerWith('budi@example.com');
 
         foreach (range(1, 5) as $attempt) {
-            $this->post('/testimonial/login', ['username' => 'budi@example.com', 'password' => 'wrong']);
+            $this->post('/login', ['username' => 'budi@example.com', 'password' => 'wrong']);
         }
 
-        $this->post('/testimonial/login', ['username' => 'budi@example.com', 'password' => 'secret123'])
+        $this->post('/login', ['username' => 'budi@example.com', 'password' => 'secret123'])
             ->assertSessionHasErrors('error');
         $this->assertGuest();
         $this->assertStringContainsString('Too many login attempts', session('errors')->first('error'));
@@ -106,5 +106,11 @@ class AuthenticationTest extends TestCase
 
         $this->post(route('partner.login.submit'), ['username' => 'kurir@example.com', 'password' => 'secret123'])
             ->assertRedirect(route('partner.orders.index'));
+    }
+
+    public function test_old_testimonial_urls_redirect_to_the_new_ones(): void
+    {
+        $this->get('/testimonial/login')->assertRedirect('/login')->assertStatus(301);
+        $this->get('/testimonial/register')->assertRedirect('/register')->assertStatus(301);
     }
 }

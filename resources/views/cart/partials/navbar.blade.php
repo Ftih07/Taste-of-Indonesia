@@ -345,7 +345,7 @@
                 @guest
                 <!-- Login -->
                 <li class="nav-item">
-                    <button class="btn btn-login" type="button" onclick="window.location.href='{{ route('testimonial.login') }}'">
+                    <button class="btn btn-login" type="button" onclick="window.location.href='{{ route('login') }}'">
                         <i class="fas fa-sign-in-alt me-2"></i>Login
                     </button>
                 </li>
@@ -471,14 +471,14 @@
                         </div>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
-                        <li><a class="dropdown-item" href="{{ route('testimonial.profile.edit') }}">
+                        <li><a class="dropdown-item" href="{{ route('profile.edit') }}">
                                 <i class="fas fa-user-edit me-2"></i>Edit Profile
                             </a></li>
                         <li>
                             <hr class="dropdown-divider">
                         </li>
                         <li>
-                            <form method="POST" action="{{ route('testimonial.logout') }}" class="d-inline">
+                            <form method="POST" action="{{ route('logout') }}" class="d-inline">
                                 @csrf
                                 <button type="submit" class="dropdown-item text-danger">
                                     <i class="fas fa-sign-out-alt me-2"></i>Logout

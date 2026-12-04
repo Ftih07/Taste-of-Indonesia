@@ -28,7 +28,7 @@ class RouteProtectionTest extends TestCase
     #[DataProvider('signedInRoutes')]
     public function test_guests_are_redirected_to_login_instead_of_erroring(string $method, string $url): void
     {
-        $this->{$method}($url)->assertRedirect(route('testimonial.login'));
+        $this->{$method}($url)->assertRedirect(route('login'));
     }
 
     public function test_customers_cannot_reach_seller_only_routes(): void

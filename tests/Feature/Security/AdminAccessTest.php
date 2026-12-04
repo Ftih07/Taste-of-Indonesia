@@ -31,7 +31,7 @@ class AdminAccessTest extends TestCase
     #[DataProvider('adminDownloads')]
     public function test_guests_are_sent_to_login(string $url): void
     {
-        $this->get($url)->assertRedirect(route('testimonial.login'));
+        $this->get($url)->assertRedirect(route('login'));
     }
 
     #[DataProvider('adminDownloads')]

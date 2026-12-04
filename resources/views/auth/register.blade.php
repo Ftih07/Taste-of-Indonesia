@@ -376,7 +376,7 @@
                     </p>
                 </div>
 
-                <form method="POST" action="{{ route('testimonial.register') }}" class="space-y-5" id="registerForm">
+                <form method="POST" action="{{ route('register') }}" class="space-y-5" id="registerForm">
                     @csrf
 
                     <!-- Enhanced Error/Success Messages -->
@@ -534,7 +534,7 @@
                     <div class="text-center pt-4">
                         <p class="text-white/90 text-base">
                             Already have an account?
-                            <a href="{{ route('testimonial.login') }}"
+                            <a href="{{ route('login') }}"
                                 class="text-indonesian-gold hover:text-yellow-300 font-semibold transition-all duration-300 underline decoration-dotted underline-offset-4 hover:underline-offset-2 ml-2">
                                 Sign In
                             </a>

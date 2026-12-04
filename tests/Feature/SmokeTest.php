@@ -19,8 +19,8 @@ class SmokeTest extends TestCase
         $business = Business::factory()->create();
         Product::factory()->for($business)->create();
 
-        foreach (['/', '/store-and-restaurant', '/news', '/prosperity-expo', '/testimonial/login',
-            '/testimonial/register', '/partner/login', "/business/{$business->slug}",
+        foreach (['/', '/store-and-restaurant', '/news', '/prosperity-expo', '/login',
+            '/register', '/partner/login', "/business/{$business->slug}",
             "/business/{$business->slug}/menu", '/api/nearby-businesses'] as $url) {
             $this->get($url)->assertOk();
         }

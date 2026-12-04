@@ -375,7 +375,7 @@
                 </div>
                 @endif
 
-                <form method="POST" action="{{ route('testimonial.profile.update') }}" enctype="multipart/form-data" class="space-y-6">
+                <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="space-y-6">
                     @csrf
 
                     <!-- Username -->

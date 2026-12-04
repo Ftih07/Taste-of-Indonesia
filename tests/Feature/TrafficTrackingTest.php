@@ -27,7 +27,7 @@ class TrafficTrackingTest extends TestCase
         $this->withHeader('User-Agent', self::BROWSER)->get('/up');
         $this->withHeader('User-Agent', self::BROWSER)->get('/admin/login');
         $this->withHeader('User-Agent', self::BROWSER)->get('/does-not-exist');
-        $this->withHeader('User-Agent', self::BROWSER)->post('/testimonial/login', ['username' => 'x', 'password' => 'y']);
+        $this->withHeader('User-Agent', self::BROWSER)->post('/login', ['username' => 'x', 'password' => 'y']);
 
         $this->assertSame(0, TrafficLog::count());
     }

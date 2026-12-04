@@ -4,6 +4,8 @@ use App\Exports\BusinessesExport;
 use App\Http\Controllers\Api\EventCheckInController;
 use App\Http\Controllers\Api\ReviewScrapperController;
 use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BusinessClaimController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\BusinessExportController;
@@ -23,10 +25,10 @@ use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\Partner\AuthController as PartnerAuthController;
 use App\Http\Controllers\Partner\OrderController as PartnerOrderController;
 use App\Http\Controllers\ProductDashboardController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProsperityExpoRegistrationController;
 use App\Http\Controllers\QrLinkDownloadController;
 use App\Http\Controllers\StripeWebhookController;
-use App\Http\Controllers\TestimonialAuthController;
 use Illuminate\Support\Facades\Route;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -65,18 +67,20 @@ Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.web
 */
 
 Route::middleware('guest')->group(function () {
-    Route::get('/testimonial/register', [TestimonialAuthController::class, 'showRegisterForm'])->name('testimonial.register');
-    Route::post('/testimonial/register', [TestimonialAuthController::class, 'register']);
-    Route::get('/testimonial/login', [TestimonialAuthController::class, 'showLoginForm'])->name('testimonial.login');
-    Route::post('/testimonial/login', [TestimonialAuthController::class, 'login']);
+    Route::get('/login', [LoginController::class, 'show'])->name('login');
+    Route::post('/login', [LoginController::class, 'login']);
+    Route::get('/register', [RegisterController::class, 'show'])->name('register');
+    Route::post('/register', [RegisterController::class, 'register']);
 
     Route::get('/auth/google', [GoogleController::class, 'redirectToGoogle'])->name('google.redirect');
     Route::get('/auth/google/callback', [GoogleController::class, 'handleGoogleCallback']);
 });
 
-Route::post('/testimonial/logout', [TestimonialAuthController::class, 'logout'])
-    ->middleware('auth')
-    ->name('testimonial.logout');
+Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
+
+// Old URLs from when customer accounts were called "testimonial users".
+Route::permanentRedirect('/testimonial/login', '/login');
+Route::permanentRedirect('/testimonial/register', '/register');
 
 /*
 |--------------------------------------------------------------------------
@@ -85,8 +89,8 @@ Route::post('/testimonial/logout', [TestimonialAuthController::class, 'logout'])
 */
 
 Route::middleware('auth')->group(function () {
-    Route::get('/profile/edit', [TestimonialAuthController::class, 'editProfile'])->name('testimonial.profile.edit');
-    Route::post('/profile/update', [TestimonialAuthController::class, 'updateProfile'])->name('testimonial.profile.update');
+    Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
