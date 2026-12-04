@@ -88,15 +88,14 @@ class TrafficChart extends ChartWidget
         $backgroundColors = [];
         $borderColors = [];
 
+        $counts = $this->countsBy("DATE_FORMAT(created_at, '%Y-%m-%d %H')", Carbon::now()->subHours(23)->startOfHour());
+
         for ($i = 23; $i >= 0; $i--) {
             $hour = Carbon::now()->subHours($i);
             $hourFormatted = $hour->format('H:00');
             $labels[] = $hourFormatted;
 
-            $hourlyTraffic = TrafficLog::whereBetween('created_at', [
-                $hour->startOfHour(),
-                $hour->copy()->endOfHour(),
-            ])->count();
+            $hourlyTraffic = $counts[$hour->format('Y-m-d H')] ?? 0;
 
             $data[] = $hourlyTraffic;
             $colors = $this->getColorsByVolume($hourlyTraffic, 'hourly');
@@ -117,13 +116,15 @@ class TrafficChart extends ChartWidget
         $backgroundColors = [];
         $borderColors = [];
 
+        $counts = $this->countsBy('DATE(created_at)', Carbon::today()->subDays(6));
+
         for ($i = 6; $i >= 0; $i--) {
             $date = Carbon::today()->subDays($i);
             $dayName = $date->format('D');
             $dateFormatted = $date->format('d/m');
             $labels[] = $dayName."\n".$dateFormatted;
 
-            $dailyTraffic = TrafficLog::whereDate('created_at', $date)->count();
+            $dailyTraffic = $counts[$date->toDateString()] ?? 0;
             $data[] = $dailyTraffic;
 
             $colors = $this->getColorsByVolume($dailyTraffic, 'daily');
@@ -145,6 +146,8 @@ class TrafficChart extends ChartWidget
         $borderColors = [];
 
         // Group data by weeks for better readability
+        $counts = $this->countsBy('DATE(created_at)', Carbon::today()->subDays(29));
+
         for ($i = 29; $i >= 0; $i--) {
             $date = Carbon::today()->subDays($i);
 
@@ -155,7 +158,7 @@ class TrafficChart extends ChartWidget
                 $labels[] = '';
             }
 
-            $dailyTraffic = TrafficLog::whereDate('created_at', $date)->count();
+            $dailyTraffic = $counts[$date->toDateString()] ?? 0;
             $data[] = $dailyTraffic;
 
             $colors = $this->getColorsByVolume($dailyTraffic, 'daily');
@@ -176,13 +179,16 @@ class TrafficChart extends ChartWidget
         $backgroundColors = [];
         $borderColors = [];
 
+        // Bucket by the Monday of each week, like Carbon::startOfWeek().
+        $counts = $this->countsBy('DATE(DATE_SUB(created_at, INTERVAL WEEKDAY(created_at) DAY))', Carbon::today()->subWeeks(12)->startOfWeek());
+
         for ($i = 12; $i >= 0; $i--) {
             $weekStart = Carbon::today()->subWeeks($i)->startOfWeek();
             $weekEnd = Carbon::today()->subWeeks($i)->endOfWeek();
 
             $labels[] = $weekStart->format('d/m').'-'.$weekEnd->format('d/m');
 
-            $weeklyTraffic = TrafficLog::whereBetween('created_at', [$weekStart, $weekEnd])->count();
+            $weeklyTraffic = $counts[$weekStart->toDateString()] ?? 0;
             $data[] = $weeklyTraffic;
 
             $colors = $this->getColorsByVolume($weeklyTraffic, 'weekly');
@@ -196,6 +202,22 @@ class TrafficChart extends ChartWidget
     /**
      * Get dynamic colors based on traffic volume and period type.
      */
+    /**
+     * Visits since $from grouped by a SQL bucket expression, in one query.
+     *
+     * @return array<string, int> bucket => visits
+     */
+    private function countsBy(string $bucketExpression, Carbon $from): array
+    {
+        return TrafficLog::query()
+            ->where('created_at', '>=', $from)
+            ->selectRaw("{$bucketExpression} as bucket, COUNT(*) as visits")
+            ->groupBy('bucket')
+            ->pluck('visits', 'bucket')
+            ->map(fn ($visits) => (int) $visits)
+            ->all();
+    }
+
     private function getColorsByVolume(int $volume, string $period): array
     {
         $thresholds = [

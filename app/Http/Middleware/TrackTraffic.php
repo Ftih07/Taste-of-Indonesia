@@ -2,48 +2,56 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\TrafficLog; // Import the TrafficLog Eloquent model.
-use Closure;                // Import Closure for handling the next middleware/request.
-use Illuminate\Http\RedirectResponse;
+use App\Models\TrafficLog;
+use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
-
-// Import the Request object.
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 /**
- * TrackTraffic
+ * Records page views for the admin traffic widgets.
  *
- * This is a custom Laravel Middleware responsible for logging basic
- * website traffic information for every incoming HTTP request.
- * It creates a new entry in the `traffic_logs` table for each visit,
- * capturing the IP address, full URL, and user agent of the request.
+ * Only successful GET page loads by people are counted: admin panel,
+ * Livewire/AJAX calls, webhooks, health checks, assets and bots are
+ * skipped. The row is written after the response has been sent.
  */
 class TrackTraffic
 {
-    /**
-     * Handle an incoming request.
-     * This method is executed for every HTTP request that passes through this middleware.
-     *
-     * @param  Request  $request  The incoming HTTP request.
-     * @param  Closure  $next  The next middleware or the request handler in the application's pipeline.
-     * @return Response|RedirectResponse
-     */
-    public function handle(Request $request, Closure $next)
-    {
-        // Create a new record in the 'traffic_logs' table.
-        // The `create` method uses the `$fillable` property defined in the TrafficLog model
-        // to safely assign the data.
-        TrafficLog::create([
-            // Get the client's IP address from the request.
-            'ip_address' => $request->ip(),
-            // Get the full URL that was requested (including query parameters).
-            'url' => $request->fullUrl(),
-            // Get the User-Agent string from the request headers, which contains browser and OS information.
-            'user_agent' => $request->userAgent(),
-        ]);
+    private const IGNORED_PATHS = ['admin', 'admin/*', 'livewire/*', 'filament/*', 'stripe/*', 'up', 'storage/*', 'api/*'];
 
-        // Pass the request to the next middleware in the pipeline or to the route handler.
-        // It's crucial to call `$next($request)` to allow the request to continue processing.
+    private const BOT_PATTERN = '/bot|crawl|spider|slurp|preview|monitor|curl|wget|python-requests|headless/i';
+
+    public function handle(Request $request, Closure $next): Response
+    {
         return $next($request);
+    }
+
+    public function terminate(Request $request, Response $response): void
+    {
+        if (! $this->shouldRecord($request, $response)) {
+            return;
+        }
+
+        try {
+            TrafficLog::create([
+                'ip_address' => $request->ip(),
+                'url' => Str::limit($request->fullUrl(), 2000, ''),
+                'user_agent' => Str::limit((string) $request->userAgent(), 255, ''),
+            ]);
+        } catch (Throwable $e) {
+            // Analytics must never break a page view.
+            report($e);
+        }
+    }
+
+    public function shouldRecord(Request $request, Response $response): bool
+    {
+        return $request->isMethod('GET')
+            && ! $request->ajax()
+            && ! $request->expectsJson()
+            && $response->isSuccessful()
+            && ! $request->is(...self::IGNORED_PATHS)
+            && ! preg_match(self::BOT_PATTERN, (string) $request->userAgent());
     }
 }
