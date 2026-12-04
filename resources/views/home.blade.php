@@ -45,7 +45,7 @@
     <!-- Structured Data -->
     <script type="application/ld+json">
         {
-            "@context": "https://schema.org",
+            "@@context": "https://schema.org",
             "@type": "Organization",
             "name": "Taste of Indonesia Australia",
             "url": "https://tasteofindonesia.com.au",

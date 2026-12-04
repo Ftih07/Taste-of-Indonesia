@@ -47,7 +47,7 @@
     <!-- Structured Data -->
     <script type="application/ld+json">
         {
-            "@context": "https://schema.org",
+            "@@context": "https://schema.org",
             "@type": "WebPage",
             "name": "Indonesian Stores & Restaurants in Australia | Taste of Indonesia",
             "url": "https://tasteofindonesia.com.au/store-and-restaurant",
