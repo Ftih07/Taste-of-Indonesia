@@ -19,16 +19,19 @@ class Chat extends Model
         'user_two_id',
     ];
 
+    /** @return BelongsTo<Business, $this> */
     public function business(): BelongsTo
     {
         return $this->belongsTo(Business::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function userOne(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_one_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function userTwo(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_two_id');
@@ -45,6 +48,42 @@ class Chat extends Model
     public function latestMessage(): HasOne
     {
         return $this->hasOne(Message::class)->latestOfMany();
+    }
+
+    public function hasParticipant(int $userId): bool
+    {
+        return in_array($userId, [(int) $this->user_one_id, (int) $this->user_two_id], true);
+    }
+
+    /**
+     * The other participant (load userOne/userTwo first to avoid extra queries).
+     */
+    public function counterpart(int $userId): ?User
+    {
+        return (int) $this->user_one_id === $userId ? $this->userTwo : $this->userOne;
+    }
+
+    /**
+     * How the conversation is titled for $userId: the store's name when talking
+     * to its owner, "Taste of Indonesia Support" for the support account,
+     * otherwise the other person's name.
+     *
+     * @return array{title: string, subtitle: ?string}
+     */
+    public function labelFor(int $userId): array
+    {
+        $other = $this->counterpart($userId);
+        $business = $this->business;
+
+        if ($other && $other->id === User::supportAgent()?->id) {
+            return ['title' => 'Taste of Indonesia Support', 'subtitle' => $business?->name];
+        }
+
+        if ($other && $business && (int) $business->user_id === $other->id) {
+            return ['title' => $business->name, 'subtitle' => $other->name];
+        }
+
+        return ['title' => $other->name ?? 'Unknown user', 'subtitle' => $business?->name];
     }
 
     // Unread count untuk user tertentu

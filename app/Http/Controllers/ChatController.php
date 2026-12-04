@@ -27,34 +27,14 @@ class ChatController extends Controller
 
     private function renderChatPage(Request $request)
     {
-        $userId = auth()->id();
+        $userId = (int) auth()->id();
+        $mine = Chat::where(fn ($q) => $q->where('user_one_id', $userId)->orWhere('user_two_id', $userId));
 
-        // Eager: partner, latestMessage, unread_count; urut dari paling baru aktif
-        $chats = Chat::where(function ($q) use ($userId) {
-            $q->where('user_one_id', $userId)->orWhere('user_two_id', $userId);
-        })
-            ->with(['userOne:id,name', 'userTwo:id,name', 'latestMessage'])
-            ->withCount(['messages as unread_count' => fn ($q) => $q->unreadBy($userId)])
-            ->latest('updated_at')
-            ->get();
+        // The requested conversation if it is the user's, otherwise the most recent one.
+        $selectedChat = ($request->filled('chat_id') ? (clone $mine)->find($request->integer('chat_id')) : null)
+            ?? $mine->latest('updated_at')->first();
 
-        $selectedChat = null;
-        if ($request->filled('chat_id')) {
-            $selectedChat = $chats->firstWhere('id', (int) $request->chat_id);
-        }
-        if (! $selectedChat) {
-            $selectedChat = $chats->first();
-        }
-
-        if ($selectedChat) {
-            ChatService::markAsRead($selectedChat->id, $userId);
-        }
-
-        $messages = $selectedChat
-            ? $selectedChat->messages()->with('sender:id,name')->oldest()->get()
-            : collect();
-
-        return view('chat.index', compact('chats', 'selectedChat', 'messages'));
+        return view('chat.index', ['selectedChat' => $selectedChat]);
     }
 
     public function send(Request $request, Chat $chat)
@@ -62,7 +42,7 @@ class ChatController extends Controller
         abort_unless(in_array(auth()->id(), [$chat->user_one_id, $chat->user_two_id]), 403);
 
         $validated = $request->validate([
-            'message' => 'nullable|string',
+            'message' => 'nullable|string|max:2000|required_without:image',
             'image' => 'nullable|image|max:2048',
         ]);
 
@@ -74,7 +54,7 @@ class ChatController extends Controller
             $chat->id,
             auth()->id(),
             $validated['message'] ?? null,
-            $imagePath ? 'image' : ($validated['message'] ? 'text' : 'system'),
+            $imagePath ? 'image' : 'text',
             $imagePath
         );
 

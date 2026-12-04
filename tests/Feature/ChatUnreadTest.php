@@ -23,7 +23,7 @@ class ChatUnreadTest extends TestCase
 
         $this->actingAs($customer);
 
-        $chats = Livewire::test(ChatSidebar::class)->instance()->chats;
+        $chats = Livewire::test(ChatSidebar::class)->viewData('chats');
         $this->assertSame(2, $chats->first()->unread_count);
         $this->assertFalse($chats->first()->relationLoaded('messages'), 'sidebar should not load every message');
         $this->assertSame('Ok', $chats->first()->latestMessage->message);
