@@ -31,6 +31,11 @@ class ReviewScrapperResource extends Resource
                             ->label('Google Maps URL')
                             ->required()
                             ->url()
+                            ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                                if (! GoogleMapsScraper::isGoogleMapsUrl((string) $value)) {
+                                    $fail('Enter an https Google Maps place URL.');
+                                }
+                            })
                             ->columnSpanFull(),
                     ])
                     ->collapsed(),
