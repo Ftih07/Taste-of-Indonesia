@@ -34,7 +34,7 @@ I worked in phases and kept the app running on a copy of the production data thr
 3. **Architecture.** Actions for each state change (`PlaceOrder`, `ConfirmOrderPayment`, `ApproveOrder`, `RejectOrder`, `RefundOrder`), form requests, and events and listeners for notifications. Mail and bulk email moved to a queue.
 4. **Flows and frontend.** Reworked the flows around what the owners actually do: one admin approval to start selling, the store chooses its own delivery or a courier, reviews only from buyers. Then rebuilt every page on one Tailwind design system, replacing Bootstrap, a Tailwind CDN build, jQuery and three icon sets.
 5. **Production readiness.** Added password reset, transactional email, auto-cancel of orders the store never accepts, private invoices, refunds, seller payouts, legal pages, and a deploy path for cPanel shared hosting.
-6. **Packaging.** A demo seeder that works without API keys, this write-up and the README.
+6. **Packaging.** A demo marketplace seeder that works without API keys (ten stores, three months of orders, reviews and traffic, with credited Creative Commons photos), this write-up and the README.
 
 Bug fixes came with regression tests.
 
@@ -51,7 +51,7 @@ Bug fixes came with regression tests.
 
 | | Before | After |
 |---|---|---|
-| Feature tests | 0 | **261** (1,044 assertions), run in CI on MySQL, plus a manual end-to-end run against Stripe test mode and Google Maps |
+| Feature tests | 0 | **262** (1,158 assertions), run in CI on MySQL, plus a manual end-to-end run against Stripe test mode and Google Maps |
 | Larastan level 5 errors (baseline) | 235 | **64**, with no new errors allowed |
 | Known security issues | 10, three of them critical | 0 open |
 | Dependency advisories | ~140 PHP, 31 npm | 0 (`composer audit`, `npm audit`) |

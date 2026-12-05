@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Enums\DeliveryStatus;
 use App\Models\Business;
 use App\Models\Order;
+use App\Models\Product;
+use App\Models\TrafficLog;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Storage;
@@ -18,14 +20,24 @@ class DemoTest extends TestCase
 
         $this->seed(DemoSeeder::class);
 
-        $this->assertSame(5, Business::count());
-        $this->assertTrue(Business::all()->every->takingOnlineOrders());
+        $this->assertSame(11, Business::count());
+        $this->assertTrue(Business::where('is_verified', true)->get()->every->takingOnlineOrders());
+        $this->assertSame(1, Business::where('is_verified', false)->count());
         $seller = User::where('email', 'seller@demo.test')->sole();
         $this->assertTrue($seller->hasRole('seller'));
         $this->assertTrue(User::where('email', 'admin@demo.test')->sole()->isAdmin());
-        $this->assertSame(1, Order::where('delivery_status', DeliveryStatus::Canceled)->whereHas('refunds')->count());
+        $this->assertGreaterThan(150, Order::count());
+        $this->assertGreaterThan(0, Order::where('delivery_status', DeliveryStatus::Canceled)->whereHas('refunds')->count());
         $this->assertGreaterThan(0, Order::where('delivery_status', DeliveryStatus::Waiting)->count());
+        $this->assertGreaterThan(1000, TrafficLog::count());
         Storage::disk('public')->assertExists(Business::first()->logo);
+        Storage::disk('public')->assertExists(Product::where('name', 'Nasi Rendang')->value('image'));
+
+        // Every photo the seeder uses is credited.
+        $credits = json_decode((string) file_get_contents(database_path('seeders/Demo/images/credits.json')), true);
+        foreach (Product::pluck('image') as $image) {
+            $this->assertArrayHasKey(str_replace('demo/', '', $image), $credits);
+        }
 
         $this->actingAs($seller)->get(route('dashboard'))->assertOk()->assertSee('new orders to accept');
         $this->actingAs(User::where('email', 'customer@demo.test')->sole())->get(route('orders.index'))->assertOk();
@@ -46,6 +58,20 @@ class DemoTest extends TestCase
         User::factory()->create(['email' => 'admin@demo.test']);
         $this->artisan('demo:reset')->expectsOutputToContain('Refusing to wipe it')->assertFailed();
         $this->assertSame(2, User::count());
+    }
+
+    public function test_image_credits_only_on_demo_sites(): void
+    {
+        $this->get(route('demo.image-credits'))->assertNotFound();
+        $this->get(route('home'))->assertDontSee('Image credits');
+
+        config(['app.demo' => true]);
+        $credits = json_decode((string) file_get_contents(database_path('seeders/Demo/images/credits.json')), true);
+        $page = $this->get(route('demo.image-credits'))->assertOk();
+        foreach ($credits as $photo) {
+            $page->assertSee($photo['landing'], false);
+        }
+        $this->get(route('home'))->assertSee('Image credits');
     }
 
     public function test_demo_banner_and_accounts_only_on_demo_sites(): void

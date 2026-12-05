@@ -53,7 +53,7 @@ class BusinessController extends Controller
             ->groupBy('rating')
             ->pluck('total', 'rating');
 
-        $otherBusinesses = Business::with('type')
+        $otherBusinesses = Business::with('type', 'galleries')
             ->where('id', '!=', $business->id)
             ->where('type_id', $business->type_id)
             ->orderByRaw("CASE WHEN orders_status = 'approved' THEN 0 ELSE 1 END")

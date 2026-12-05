@@ -35,6 +35,9 @@
                 <a href="{{ route('legal.terms') }}" class="hover:text-white">Terms</a>
                 <a href="{{ route('legal.privacy') }}" class="hover:text-white">Privacy</a>
                 <a href="{{ route('legal.refunds') }}" class="hover:text-white">Refunds</a>
+                @if (config('app.demo'))
+                    <a href="{{ route('demo.image-credits') }}" class="hover:text-white">Image credits</a>
+                @endif
             </nav>
         </div>
     </div>

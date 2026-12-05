@@ -232,7 +232,7 @@ Middleware global `TrackTraffic` mencatat 1 baris `traffic_logs` (IP, URL, user 
 
 ## 7. Kondisi testing & tooling
 
-- **261 test / 1.044 assertion** (security, payments, refund, payout, alur order, email, dashboard, `SmokeTest` yang membuka semua halaman). Stripe di-fake lewat `Tests\Fakes\FakePaymentGateway`; `phpunit.xml` memaksa key Stripe/Maps kosong.
+- **262 test / 1.158 assertion** (security, payments, refund, payout, alur order, email, dashboard, `SmokeTest` yang membuka semua halaman). Stripe di-fake lewat `Tests\Fakes\FakePaymentGateway`; `phpunit.xml` memaksa key Stripe/Maps kosong.
 - Integrasi asli diuji manual (5 Des 2026, Stripe test mode + Google Maps): otorisasi kartu 4242 lewat Payment Element, accept → capture, refund sebagian, auto-refund saat dibatalkan, reject → otorisasi dibatalkan, webhook `charge.refunded` bertanda tangan (idempoten, tanda tangan salah → 400), Distance Matrix.
 - CI GitHub Actions: Pint (`pint.json`), Larastan level 5 dengan baseline (64 error lama), PHPUnit di MySQL.
 - Factory untuk model marketplace. `DatabaseSeeder` = role + akun `admin@example.com` / `password`; `DemoSeeder` = data demo lengkap.

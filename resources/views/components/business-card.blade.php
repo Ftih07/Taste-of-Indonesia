@@ -1,7 +1,9 @@
 @props(['business'])
 
 @php
-    $image = $business->logo ? asset('storage/'.$business->logo) : null;
+    // Same picture as the store page header: the first gallery photo, else the logo.
+    $cover = $business->galleries->first()?->image ?? $business->logo;
+    $image = $cover ? asset('storage/'.$cover) : null;
     $orderable = $business->takes_online_orders;
 @endphp
 

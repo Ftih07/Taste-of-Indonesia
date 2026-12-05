@@ -42,7 +42,7 @@ It began as a two-year-old production app with no tests, unauthenticated data ex
 - **Frontend:** Blade + Tailwind CSS + Alpine.js, built with Vite.
 - **Integrations:** Stripe (PaymentIntents with manual capture, refunds, webhooks), Google Maps / Distance Matrix, Google OAuth.
 - **Infrastructure:** database queue for all mail, scheduler for order expiry and clean-up, and dompdf for invoices. It runs on Laravel Sail locally and on plain cPanel shared hosting in production ([deploy guide](docs/DEPLOY-CPANEL.md)).
-- **Quality:** 261 feature tests, Larastan level 5 and Pint, all run in GitHub Actions against MySQL.
+- **Quality:** 262 feature tests, Larastan level 5 and Pint, all run in GitHub Actions against MySQL.
 
 ## How it's built
 
@@ -91,7 +91,7 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/htm
 ./vendor/bin/sail up -d
 ./vendor/bin/sail artisan key:generate
 ./vendor/bin/sail artisan storage:link
-./vendor/bin/sail artisan migrate --seed --seeder=DemoSeeder   # demo stores, menus, orders, reviews
+./vendor/bin/sail artisan migrate --seed --seeder=DemoSeeder   # demo marketplace (empty database only)
 ./vendor/bin/sail npm install && ./vendor/bin/sail npm run build
 ```
 
@@ -107,6 +107,8 @@ All demo accounts use the password `Demo12345`.
 | Seller (Rumah Makan Minang Jaya) | `seller@demo.test` | `/login` → `/dashboard` |
 | Courier | `courier@demo.test` | `/partner/login` |
 | Admin | `admin@demo.test` | `/admin` |
+
+The demo data is a made-up marketplace: ten Indonesian food businesses in Melbourne and Sydney (plus one waiting for approval), each with its own owner account (`mbok.sri@demo.test`, `made@demo.test`, … see `DemoSeeder`). It also has about 190 orders over three months, reviews with replies, chats, payouts, news, events and a month of page views for the admin charts. The same data is generated on every run. The food photos are Creative Commons images from Openverse, credited on `/image-credits` (shown in demo mode) and in `database/seeders/Demo/images/credits.json`.
 
 The demo works without any API keys:
 - Without a Google Maps key, checkout asks for a suburb and estimates the distance.

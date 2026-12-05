@@ -60,6 +60,14 @@ Route::view('/terms', 'legal.terms')->name('legal.terms');
 Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
 Route::view('/refund-policy', 'legal.refunds')->name('legal.refunds');
 
+// Demo sites only: authors and licences of the demo photos (DemoSeeder).
+Route::get('/image-credits', function () {
+    abort_unless(config('app.demo'), 404);
+    $credits = json_decode((string) file_get_contents(database_path('seeders/Demo/images/credits.json')), true);
+
+    return view('demo.image-credits', ['credits' => $credits]);
+})->name('demo.image-credits');
+
 // Prosperity Expo registration. The QR code is a UUID, so the ticket
 // pages are reachable only by the participant who received the link.
 Route::prefix('prosperity-expo')->name('prosperity-expo.')->group(function () {

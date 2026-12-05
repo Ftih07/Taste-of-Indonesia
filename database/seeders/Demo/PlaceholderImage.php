@@ -6,9 +6,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Draws simple branded images for demo data (the repository ships no
- * photos): a warm gradient with the name in white. Saved as WebP on the
- * public disk under demo/.
+ * Draws simple branded images for demo data, used for store logos (the
+ * photos come from Demo/images): a warm gradient with the name in white.
+ * Saved as WebP on the public disk under demo/.
  */
 class PlaceholderImage
 {
@@ -76,7 +76,6 @@ class PlaceholderImage
         ob_start();
         imagewebp($image, null, 82);
         $bytes = (string) ob_get_clean();
-        imagedestroy($image);
 
         $path = "demo/{$folder}/".Str::slug($file ?? $title).'.webp';
         Storage::disk('public')->put($path, $bytes);

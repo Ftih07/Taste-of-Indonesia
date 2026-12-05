@@ -19,7 +19,7 @@ class HomeController extends Controller
     public function home()
     {
         $featured = Business::query()
-            ->with('type')
+            ->with('type', 'galleries')
             ->withAvg('testimonials', 'rating')
             ->withCount('testimonials')
             ->orderByRaw("CASE WHEN orders_status = 'approved' AND (supports_delivery = 1 OR supports_pickup = 1) THEN 0 ELSE 1 END")
@@ -86,7 +86,7 @@ class HomeController extends Controller
         $filled = fn (string $key) => $request->filled($key) && $request->query($key) !== 'all';
 
         $businesses = Business::query()
-            ->with('type')
+            ->with('type', 'galleries')
             ->withAvg('testimonials', 'rating')
             ->withCount('testimonials')
             ->when($filled('type'), fn ($q) => $q->whereHas('type', fn ($t) => $t->where('title', $request->query('type'))))
