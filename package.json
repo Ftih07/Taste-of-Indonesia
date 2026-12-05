@@ -19,6 +19,6 @@
         "vite": "^6.0"
     },
     "dependencies": {
-        "puppeteer": "^24.6.1"
+        "puppeteer": "^26.0.0"
     }
 }

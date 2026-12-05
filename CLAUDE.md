@@ -13,6 +13,7 @@ Runs on Laravel Sail (Docker). Ports are non-default so it can run alongside the
 ./vendor/bin/sail stop
 ./vendor/bin/sail artisan <cmd>
 ./vendor/bin/sail npm run build        # Vite build (Tailwind + Alpine stores); run after changing views/CSS/JS
+./vendor/bin/sail npx puppeteer browsers install chrome   # once per container: npm blocks puppeteer's postinstall; the review scraper needs it
 ./vendor/bin/sail artisan test                                   # full suite
 ./vendor/bin/sail artisan test --filter=CartPricingTest          # single test class (or method name)
 ./vendor/bin/sail php vendor/bin/pint                            # formatter (pint.json: laravel preset)
