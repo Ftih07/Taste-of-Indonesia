@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\DeliveryStatus;
 use App\Enums\FulfilledBy;
 use App\Enums\PaymentStatus;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -111,6 +112,19 @@ class Order extends Model
     public function pickupBusiness(): BelongsTo
     {
         return $this->belongsTo(Business::class, 'pickup_business_id');
+    }
+
+    /**
+     * When this order is cancelled automatically if the store hasn't accepted
+     * it yet (null once accepted, cancelled or not paid for).
+     */
+    public function acceptDeadline(): ?CarbonInterface
+    {
+        if ($this->delivery_status !== DeliveryStatus::Waiting || $this->payment?->status !== PaymentStatus::Pending) {
+            return null;
+        }
+
+        return $this->created_at?->copy()->addHours((int) config('marketplace.accept_within_hours'));
     }
 
     public function getInvoiceUrlAttribute(): ?string

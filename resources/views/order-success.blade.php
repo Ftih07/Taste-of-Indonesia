@@ -36,6 +36,11 @@
                 </li>
             @endforeach
         </ol>
+        @if ($deadline = $order->acceptDeadline())
+            <p class="mt-4 text-center text-sm text-ink-muted">
+                <i class="fa-regular fa-clock mr-1"></i>If the store hasn't accepted by {{ $deadline->timezone(config('marketplace.timezone'))->format('D j M, H:i') }}, the order is cancelled and your card is not charged.
+            </p>
+        @endif
 
         <div class="card mt-6 p-6">
             <h2 class="text-xl font-bold">Order summary</h2>

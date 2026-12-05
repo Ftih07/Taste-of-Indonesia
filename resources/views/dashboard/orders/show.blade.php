@@ -109,6 +109,11 @@
                 @if ($isNew)
                     <h2 class="text-xl font-bold">Accept this order?</h2>
                     <p class="mt-2 text-sm text-ink-muted">The customer's card is authorised. Accepting charges it and tells the customer you're preparing the order.</p>
+                    @if ($deadline = $order->acceptDeadline())
+                        <p class="mt-3 rounded-lg bg-saffron/15 px-3 py-2 text-sm">
+                            <i class="fa-regular fa-clock mr-1 text-amber-600"></i>Accept by <strong>{{ $deadline->timezone(config('marketplace.timezone'))->format('D j M, H:i') }}</strong>, or the order is cancelled automatically.
+                        </p>
+                    @endif
                     <form method="POST" action="{{ route('dashboard.orders.approve', $order->id) }}" class="mt-5 space-y-2">
                         @csrf
                         @method('PATCH')

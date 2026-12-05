@@ -43,7 +43,7 @@
             <h1 class="text-4xl font-bold">Order #{{ $order->order_number }}</h1>
             <x-order-status :status="$order->delivery_status" :pickup="$isPickup" class="text-sm" />
         </div>
-        <p class="mt-2 text-ink-muted">{{ $order->business->name ?? 'Store' }} · placed {{ $order->created_at->format('d M Y, H:i') }}</p>
+        <p class="mt-2 text-ink-muted">{{ $order->business->name ?? 'Store' }} · placed {{ $order->created_at->timezone(config('marketplace.timezone'))->format('d M Y, H:i') }}</p>
 
         {{-- Progress --}}
         <div class="card mt-8 p-6">
@@ -52,7 +52,13 @@
                     <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-red-100 text-xl text-red-600"><i class="fa-solid fa-xmark"></i></span>
                     <div>
                         <p class="font-semibold">This order was canceled</p>
-                        <p class="text-sm text-ink-muted">Your card authorisation has been released, so you won't be charged.</p>
+                        <p class="text-sm text-ink-muted">
+                            @if ($order->payment?->status === App\Enums\PaymentStatus::Paid)
+                                Your card was charged for this order. The Taste of Indonesia team will arrange your refund; message support if you have questions.
+                            @else
+                                Your card authorisation has been released, so you won't be charged.
+                            @endif
+                        </p>
                     </div>
                 </div>
             @else
@@ -72,6 +78,13 @@
                         </li>
                     @endforeach
                 </ol>
+                @if ($deadline = $order->acceptDeadline())
+                    <p class="mt-6 rounded-xl bg-saffron/15 px-4 py-3 text-sm">
+                        <i class="fa-regular fa-clock mr-1 text-amber-600"></i>
+                        Waiting for {{ $order->business->name ?? 'the store' }} to accept. If they haven't by
+                        <strong>{{ $deadline->timezone(config('marketplace.timezone'))->format('D j M, H:i') }}</strong>, the order is cancelled automatically and your card is not charged.
+                    </p>
+                @endif
             @endif
         </div>
 

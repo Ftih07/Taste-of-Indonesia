@@ -91,6 +91,14 @@ class OrderItem extends Model
      * What the customer wants if the item is unavailable, as readable text
      * (older orders stored a code such as "merchant_recommendation").
      */
+    /**
+     * Name at the time of the order (snapshot), falling back to the product.
+     */
+    public function getDisplayNameAttribute(): string
+    {
+        return $this->product_name ?: ($this->product->name ?? 'Item');
+    }
+
     public function getUnavailablePreferenceAttribute(): ?string
     {
         $value = trim((string) $this->preference_if_unavailable);

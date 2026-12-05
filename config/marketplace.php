@@ -16,6 +16,10 @@ return [
         'fixed' => 0.30,      // per charge (AUD)
     ],
 
+    // An authorised order the store hasn't accepted within this many hours is
+    // cancelled automatically (orders:expire-unaccepted) and the card hold released.
+    'accept_within_hours' => (int) env('MARKETPLACE_ACCEPT_WITHIN_HOURS', 12),
+
     // cm³ per kg for volumetric (dimensional) weight.
     'volumetric_divisor' => 6000,
 

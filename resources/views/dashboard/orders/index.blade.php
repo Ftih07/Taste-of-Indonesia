@@ -85,6 +85,9 @@
                     <div>
                         <a href="{{ route('dashboard.orders.show', $order->id) }}" class="font-semibold hover:text-brand-600">#{{ $order->order_number }}</a>
                         <p class="text-xs text-ink-muted">{{ $order->created_at->timezone(config('marketplace.timezone'))->format('d M Y, H:i') }}</p>
+                        @if ($isNew && ($deadline = $order->acceptDeadline()))
+                            <p class="mt-1 text-xs font-semibold text-brand-700"><i class="fa-regular fa-clock mr-1"></i>Accept by {{ $deadline->timezone(config('marketplace.timezone'))->format('D H:i') }}</p>
+                        @endif
                     </div>
 
                     <div class="min-w-0">

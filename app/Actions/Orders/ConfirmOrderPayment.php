@@ -3,6 +3,7 @@
 namespace App\Actions\Orders;
 
 use App\Enums\PaymentStatus;
+use App\Events\OrderPlaced;
 use App\Models\Activity;
 use App\Models\Cart;
 use App\Models\Order;
@@ -83,6 +84,7 @@ class ConfirmOrderPayment
         if ($confirmedNow) {
             $order = $order->fresh(['items.product', 'business', 'user', 'payment']);
             $this->storeInvoice->handle($order);
+            OrderPlaced::dispatch($order);
         }
 
         return true;

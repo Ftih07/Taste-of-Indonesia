@@ -5,11 +5,15 @@ namespace App\Listeners;
 use App\Enums\DeliveryStatus;
 use App\Events\OrderStatusChanged;
 use App\Helpers\NotificationHelper;
+use App\Mail\Orders\DeliveryAssigned;
+use App\Mail\Orders\OrderStatusUpdated;
 use App\Services\ChatService;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Tells the customer (and the assigned delivery partner) that an order
- * moved, by in-app notification and a system chat message. Replaces the
+ * moved, by in-app notification and a system chat message, plus an email
+ * for the steps in OrderStatusUpdated::STATUSES and for a new courier job. Replaces the
  * hand-written messages that the seller dashboard and the admin panel
  * each sent with different wording.
  */
@@ -38,6 +42,14 @@ class NotifyOrderStatusChange
 
         if ($order->partner_id && $order->partner_id !== $event->actorId) {
             NotificationHelper::send($order->partner_id, 'Order update', $text, route('partner.orders.show', $order->id));
+        }
+
+        if ($order->user && in_array($event->to, OrderStatusUpdated::STATUSES, true)) {
+            Mail::to($order->user)->queue(new OrderStatusUpdated($order, $event->to));
+        }
+
+        if ($event->to === DeliveryStatus::Assigned && $order->partner) {
+            Mail::to($order->partner)->queue(new DeliveryAssigned($order));
         }
     }
 
