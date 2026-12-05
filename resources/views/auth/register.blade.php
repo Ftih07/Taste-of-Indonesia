@@ -16,6 +16,7 @@
             </details>
 
             <button type="submit" class="btn-primary w-full">Create account</button>
+            <p class="text-center text-xs text-ink-muted">By creating an account you agree to the <a href="{{ route('legal.terms') }}" class="font-medium text-brand-600 hover:underline">terms of use</a> and <a href="{{ route('legal.privacy') }}" class="font-medium text-brand-600 hover:underline">privacy policy</a>.</p>
         </form>
 
         <div class="my-6 flex items-center gap-3 text-xs text-ink-muted">

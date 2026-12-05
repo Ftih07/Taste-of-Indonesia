@@ -29,6 +29,13 @@
         </div>
     </div>
     <div class="border-t border-white/10">
-        <p class="mx-auto max-w-7xl px-4 py-6 text-xs sm:px-6 lg:px-8">© {{ now()->year }} Taste of Indonesia</p>
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs sm:px-6 lg:px-8">
+            <p>© {{ now()->year }} Taste of Indonesia</p>
+            <nav class="flex flex-wrap gap-x-5 gap-y-2" aria-label="Legal">
+                <a href="{{ route('legal.terms') }}" class="hover:text-white">Terms</a>
+                <a href="{{ route('legal.privacy') }}" class="hover:text-white">Privacy</a>
+                <a href="{{ route('legal.refunds') }}" class="hover:text-white">Refunds</a>
+            </nav>
+        </div>
     </div>
 </footer>

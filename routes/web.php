@@ -55,6 +55,11 @@ Route::get('/events/{slug}', [EventsController::class, 'show'])->name('events.sh
 Route::get('/sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
+// Legal pages; operator details come from config/legal.php.
+Route::view('/terms', 'legal.terms')->name('legal.terms');
+Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
+Route::view('/refund-policy', 'legal.refunds')->name('legal.refunds');
+
 // Prosperity Expo registration. The QR code is a UUID, so the ticket
 // pages are reachable only by the participant who received the link.
 Route::prefix('prosperity-expo')->name('prosperity-expo.')->group(function () {

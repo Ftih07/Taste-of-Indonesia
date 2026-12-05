@@ -37,6 +37,7 @@
                 </button>
                 <p class="mt-3 text-center text-xs text-ink-muted">
                     Your card is authorised now and only charged once {{ $order->business->name }} accepts the order.
+                    By paying you agree to the <a href="{{ route('legal.terms') }}" target="_blank" class="font-medium text-brand-600 underline">terms</a> and <a href="{{ route('legal.refunds') }}" target="_blank" class="font-medium text-brand-600 underline">refund policy</a>.
                 </p>
                 <p class="mt-4 flex items-center justify-center gap-3 text-2xl text-ink-muted" aria-label="Accepted cards and wallets">
                     <i class="fa-brands fa-cc-visa"></i><i class="fa-brands fa-cc-mastercard"></i><i class="fa-brands fa-cc-amex"></i>
