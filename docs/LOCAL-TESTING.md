@@ -21,7 +21,7 @@ Isi `.env`:
 | `GOOGLE_MAPS_API_KEY` | Google Cloud: aktifkan *Maps JavaScript API*, *Places API*, *Distance Matrix API* | Peta checkout & ongkir delivery |
 | `GOOGLE_CLIENT_ID/SECRET` | Google Cloud OAuth (opsional) | Login dengan Google |
 
-`MAIL_MAILER=log`: email (undangan Expo, dll.) ditulis ke `storage/logs/laravel.log`, tidak benar-benar terkirim.
+Email lokal masuk ke **Mailpit** (`MAIL_MAILER=smtp`, `MAIL_HOST=mailpit`, `MAIL_PORT=1025`, lihat `.env.example`), tidak benar-benar terkirim: buka `http://localhost:8026`. Email order dikirim lewat queue, jadi container `queue` harus jalan (restart setelah mengubah class mail/job: `docker restart taste-of-indonesia-queue-1`).
 
 ### Akun untuk mencoba
 
@@ -135,3 +135,12 @@ Kartu test: sukses `4242 4242 4242 4242`, butuh 3DS `4000 0025 0000 3155`, ditol
 - [ ] Seller: dashboard menampilkan checklist sampai profil, lokasi, pengiriman dan produk lengkap; produk baru langsung dijual.
 - [ ] Seller menerima order delivery: *Accept & deliver myself* atau *Accept & request a courier*. Kurir: admin → Orders → filter *Waiting for a courier* → Assign partner → partner login → tombol *Picked up* / *Delivered*.
 - [ ] Mobile (lebar ~390px): navbar, toko, cart drawer.
+
+## 8. Kesiapan production (email, batas accept, invoice)
+
+- [ ] `/login` → *Forgot password?* → email masuk ke Mailpit → link membuka form password baru → login dengan password baru. Link yang sama dipakai lagi → "expired or already used". Email yang tidak terdaftar → pesan yang sama (tidak membocorkan akun).
+- [ ] Kurir: *Forgot password?* di `/partner/login` → setelah reset diarahkan ke login partner.
+- [ ] Checkout sampai sukses → seller dapat notifikasi in-app + email "New order … to accept"; customer dapat email "Order … sent to …" dengan invoice PDF terlampir.
+- [ ] Seller accept → email "… accepted order"; kurir di-assign → kurir dapat email "New delivery"; on delivery / delivered / cancelled → email ke customer.
+- [ ] Dashboard seller, tracking dan halaman sukses menampilkan "Accept by …". Coba batas pendek: `./vendor/bin/sail artisan orders:expire-unaccepted --hours=0` → order dibatalkan, otorisasi kartu dilepas (cek di Stripe test dashboard), customer dapat email cancelled.
+- [ ] Link *Invoice* di My Orders / dashboard seller membuka PDF. Login sebagai customer lain → 403. URL lama `/storage/invoices/…` → 404.

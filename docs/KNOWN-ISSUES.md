@@ -29,6 +29,7 @@ Status per 4 Desember 2026 (Fase 0–1: branch `refactor/phase-0-1-hardening`, F
 | B5 | Slug berubah saat rename / bentrok unique index (500) | 🟡 | ✅ Fixed (Fase 2) |
 | P1 | `TrackTraffic` insert ke DB di setiap request, dan heatmap admin menjalankan 168 query | 🟡 | ✅ Fixed (Fase 3) |
 | B6 | Galeri terhapus sebelum validasi; upload galeri tanpa validasi tipe file | 🟠 | ✅ Fixed (Fase 3) |
+| R1 | Kesiapan production: tidak ada lupa password, tidak ada email transaksi, order yang tidak di-accept seller menggantung (otorisasi kartu ditahan), invoice publik | 🟠 | ✅ Fixed (5 Des 2026) |
 
 ---
 
@@ -96,7 +97,7 @@ Sudah dicoba: `curl http://localhost:8080/export/orders` tanpa login menghasilka
 - `env('STRIPE_KEY')` / `env('GOOGLE_MAPS_API_KEY')` dipanggil di Blade dan controller. Tidak bocor, tapi akan jadi `null` begitu `config:cache` dipakai di produksi.
 - `public/review.json` dan `public/mapsscraper.json` (hasil scraping, berisi reviewer ID Google) tersaji publik. `app/public/mapsscraper.xlsx` ikut ter-commit.
 - `file_get_contents()` ke Google API tanpa timeout dan tanpa error handling HTTP.
-- **Masih terbuka:** invoice PDF disimpan di disk `public` (`storage/invoices/Invoice-{order_number}.pdf`) dan bisa dibuka siapa saja yang tahu URL-nya. Nomor order 8 karakter acak sehingga sulit ditebak, tetapi nomor itu muncul di chat dan dashboard. Perbaikan: simpan di disk privat dan sajikan lewat route yang memeriksa `OrderPolicy` (sudah ada komentar "Opsi B" di `Order::getInvoiceUrlAttribute`).
+- ~~Invoice PDF disimpan di disk `public` dan bisa dibuka siapa saja yang tahu URL-nya.~~ ✅ Fixed (5 Des 2026): invoice di disk privat `local`, disajikan lewat `orders.invoice` yang memeriksa `OrderPolicy@viewInvoice`.
 
 ---
 
@@ -256,3 +257,16 @@ Hasil: **134 test / 454 assertion**, baseline Larastan 104.
 Hasil: **215 test / 794 assertion**, baseline Larastan 65.
 
 Data lokal yang perlu dicek (tidak diubah): user 20 memiliki bisnis 128 yang sudah terverifikasi tetapi hanya punya role `partner`, jadi tidak bisa membuka dashboard seller. `BusinessObserver` hanya menambah role saat `is_verified`/`user_id` berubah, jadi data impor seperti ini tidak ikut diperbaiki.
+
+### Kesiapan production (5 Des 2026)
+
+| Commit | Isi |
+|---|---|
+| `feat(auth): password reset…` | Lupa password untuk customer, seller dan kurir (`/forgot-password`, link berlaku 60 menit, sekali pakai, tidak membocorkan apakah email terdaftar, RateLimiter 5 per 10 menit). Mailpit di Docker Compose untuk melihat email lokal. |
+| `fix(security): serve invoices from private storage` | Invoice PDF di disk privat (`StoreInvoice`, `OrderInvoiceController`, `OrderPolicy@viewInvoice`); file lama dipindah dengan `invoices:make-private`. Font dompdf di-subset (invoice 1,6 MB → 44 KB). |
+| `feat(orders): cancel orders the store never accepts` | `orders:expire-unaccepted` tiap 15 menit membatalkan order `waiting` + payment `pending` setelah `marketplace.accept_within_hours` (default 12 jam) dan melepas otorisasi kartu. Batas waktu tampil di dashboard seller, tracking dan halaman sukses. |
+| `feat(orders): email customers, stores and couriers` | Event `OrderPlaced` → notifikasi in-app + email ke seller dan email + invoice ke customer; perubahan status (accepted, on the way, delivered, cancelled) → email ke customer; kurir dapat email saat ditugaskan. Semua email di-queue `afterCommit`. Ditemukan: seller **tidak pernah diberi tahu** ada order baru (tidak ada notifikasi atau email), padahal order harus di-accept. |
+
+Hasil: **232 test / 880 assertion**, baseline Larastan 65.
+
+Catatan production: saat scheduler pertama kali jalan, semua order lama yang masih `waiting` + `pending` langsung dibatalkan dan customernya mendapat email (di lokal: order #199 dari Agustus 2025). Cek dulu dengan `SELECT o.id, o.created_at FROM orders o JOIN payments p ON p.id = o.payment_id WHERE o.delivery_status = 'waiting' AND p.status = 'pending';` sebelum menyalakan mail/scheduler.

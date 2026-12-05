@@ -73,6 +73,16 @@ Keputusan alur dari pemilik project (lihat KNOWN-ISSUES §6, Fase 4):
 - [x] Cast enum di model (`Order`, `Payment`, `Business`); enum mengimplementasikan kontrak label/warna Filament.
 - [x] SEO dasar: `/sitemap.xml` (toko, berita terbit, event) dan `/robots.txt` sebagai route yang mengikuti `APP_URL`.
 
+## Kesiapan production (5 Des 2026)
+
+- [x] Lupa password (customer, seller, kurir).
+- [x] Email transaksi: order baru ke seller, konfirmasi + invoice ke customer, perubahan status ke customer, tugas antar ke kurir (queue, Mailpit di lokal).
+- [x] Order yang tidak di-accept dalam 12 jam dibatalkan otomatis dan otorisasi kartu dilepas (`MARKETPLACE_ACCEPT_WITHIN_HOURS`).
+- [x] Invoice di storage privat.
+- [ ] Keputusan pemilik: halaman legal (Terms, Privacy, kebijakan refund), alur refund setelah capture, pembayaran ke seller (Stripe Connect atau transfer manual).
+- [ ] Infrastruktur production: domain + HTTPS, mailer sungguhan (Resend sudah ada di config) + SPF/DKIM, `queue:work` dan `schedule:run` (Supervisor/cron), backup DB terjadwal, error monitoring, Stripe live + webhook.
+- [ ] Setelah deploy: `php artisan invoices:make-private` sekali, dan cek order lama `waiting` + `pending` sebelum scheduler menyala (lihat KNOWN-ISSUES §6).
+
 ## Fase 5 — Testing
 
 Target realistis: ±40–60 feature test di jalur yang bernilai.
