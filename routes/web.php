@@ -28,6 +28,7 @@ use App\Http\Controllers\ProductDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProsperityExpoRegistrationController;
 use App\Http\Controllers\QrLinkDownloadController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 use Maatwebsite\Excel\Facades\Excel;
@@ -47,6 +48,9 @@ Route::get('/business/{slug}/menu', [BusinessController::class, 'menu'])->name('
 Route::get('/news', [NewsController::class, 'index'])->name('news.index');
 Route::get('/news/{slug}', [NewsController::class, 'show'])->name('news.show');
 Route::get('/events/{slug}', [EventsController::class, 'show'])->name('events.show');
+
+Route::get('/sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 // Prosperity Expo registration. The QR code is a UUID, so the ticket
 // pages are reachable only by the participant who received the link.

@@ -18,7 +18,7 @@ use Throwable;
  */
 class TrackTraffic
 {
-    private const IGNORED_PATHS = ['admin', 'admin/*', 'livewire/*', 'filament/*', 'stripe/*', 'up', 'storage/*', 'api/*'];
+    private const IGNORED_PATHS = ['admin', 'admin/*', 'livewire/*', 'filament/*', 'stripe/*', 'up', 'storage/*', 'api/*', 'sitemap.xml', 'robots.txt'];
 
     private const BOT_PATTERN = '/bot|crawl|spider|slurp|preview|monitor|curl|wget|python-requests|headless/i';
 
