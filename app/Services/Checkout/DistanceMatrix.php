@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Driving distance between two points (Google Distance Matrix API).
+ * Driving distance between two points (Google Distance Matrix API), or an
+ * estimate from the straight-line distance when no Maps key is configured.
  */
 class DistanceMatrix
 {
@@ -18,6 +19,10 @@ class DistanceMatrix
      */
     public function kilometres(float $fromLat, float $fromLng, float $toLat, float $toLng): float
     {
+        if (blank(config('services.google_maps.key'))) {
+            return self::estimate($fromLat, $fromLng, $toLat, $toLng);
+        }
+
         $origin = round($fromLat, 5).','.round($fromLng, 5);
         $destination = round($toLat, 5).','.round($toLng, 5);
 
@@ -49,5 +54,19 @@ class DistanceMatrix
         }
 
         return $metres / 1000;
+    }
+
+    /**
+     * Great-circle distance times the road factor, rounded to 0.1 km.
+     */
+    public static function estimate(float $fromLat, float $fromLng, float $toLat, float $toLng): float
+    {
+        $earthRadiusKm = 6371;
+        $dLat = deg2rad($toLat - $fromLat);
+        $dLng = deg2rad($toLng - $fromLng);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad($fromLat)) * cos(deg2rad($toLat)) * sin($dLng / 2) ** 2;
+        $straight = 2 * $earthRadiusKm * asin(min(1, sqrt($a)));
+
+        return round($straight * (float) config('marketplace.road_distance_factor'), 1);
     }
 }

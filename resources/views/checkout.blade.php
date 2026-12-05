@@ -70,14 +70,36 @@
 
                 @if ($business->supports_delivery)
                     <x-checkout.section step="2" title="Delivery address" x-show="option === 'delivery'">
-                        <label class="block">
-                            <span class="sr-only">Delivery address</span>
-                            <input x-ref="address" type="text" name="shipping_address" value="{{ old('shipping_address') }}" placeholder="Start typing your address"
-                                   :required="option === 'delivery'" class="input">
-                        </label>
-                        <div x-ref="map" class="mt-4 h-72 overflow-hidden rounded-2xl bg-sand"></div>
-                        <p x-show="!mapsReady" class="mt-2 text-sm text-ink-muted">Loading the map…</p>
-                        <p class="mt-3 text-sm text-ink-muted"><i class="fa-solid fa-circle-info mr-1"></i>Can't find your address? Drag the pin to the exact spot.</p>
+                        @if (config('services.google_maps.key'))
+                            <label class="block">
+                                <span class="sr-only">Delivery address</span>
+                                <input x-ref="address" type="text" name="shipping_address" value="{{ old('shipping_address') }}" placeholder="Start typing your address"
+                                       :required="option === 'delivery'" class="input">
+                            </label>
+                            <div x-ref="map" class="mt-4 h-72 overflow-hidden rounded-2xl bg-sand"></div>
+                            <p x-show="!mapsReady" class="mt-2 text-sm text-ink-muted">Loading the map…</p>
+                            <p class="mt-3 text-sm text-ink-muted"><i class="fa-solid fa-circle-info mr-1"></i>Can't find your address? Drag the pin to the exact spot.</p>
+                        @else
+                            {{-- No Maps key (demo installs): street address + suburb, distance estimated on the server. --}}
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <label class="block">
+                                    <span class="text-sm font-medium">Street address</span>
+                                    <input x-ref="street" type="text" value="{{ old('shipping_address') }}" placeholder="e.g. 12 Smith St" x-on:input="composeAddress()"
+                                           :required="option === 'delivery'" class="input mt-1.5">
+                                </label>
+                                <label class="block">
+                                    <span class="text-sm font-medium">Suburb</span>
+                                    <select x-ref="suburb" class="input mt-1.5" x-on:change="pickSuburb()" :required="option === 'delivery'">
+                                        <option value="">Choose a suburb</option>
+                                        @foreach (config('marketplace.fallback_suburbs') as $suburb => [$lat, $lng])
+                                            <option value="{{ $suburb }}" data-lat="{{ $lat }}" data-lng="{{ $lng }}">{{ $suburb }}</option>
+                                        @endforeach
+                                    </select>
+                                </label>
+                            </div>
+                            <input type="hidden" name="shipping_address" x-ref="address">
+                            <p class="mt-3 text-sm text-ink-muted"><i class="fa-solid fa-circle-info mr-1"></i>Map search isn't switched on for this site, so the delivery fee is estimated from your suburb.</p>
+                        @endif
 
                         <div class="mt-4 flex items-center gap-3 rounded-2xl bg-sand px-4 py-3 text-sm" aria-live="polite">
                             <i class="fa-solid fa-truck-fast text-brand-500"></i>
@@ -191,8 +213,23 @@
                     breakdown: [['Subtotal', 'subtotal'], ['Delivery fee', 'delivery_fee'], ['Shipping (by weight)', 'shipping_cost'], ['Service fee', 'service_fee'], ['Card processing fee', 'card_fee']],
 
                     init() {
+                        if (!this.mapsKey) return; // suburb picker instead of the map
                         this.$watch('option', (value) => value === 'delivery' && this.loadMap());
                         if (this.option === 'delivery') this.loadMap();
+                    },
+
+                    pickSuburb() {
+                        const option = this.$refs.suburb.selectedOptions[0];
+                        this.composeAddress();
+                        if (!option?.value) {
+                            this.quote = null;
+                            return;
+                        }
+                        this.setPoint(Number(option.dataset.lat), Number(option.dataset.lng));
+                    },
+
+                    composeAddress() {
+                        this.$refs.address.value = [this.$refs.street.value.trim(), this.$refs.suburb.value].filter(Boolean).join(', ');
                     },
 
                     get pickupPlace() {
@@ -259,8 +296,8 @@
                     setPoint(lat, lng) {
                         this.lat = lat;
                         this.lng = lng;
-                        this.marker.setPosition({ lat, lng });
-                        this.map.setCenter({ lat, lng });
+                        this.marker?.setPosition({ lat, lng });
+                        this.map?.setCenter({ lat, lng });
                         this.fetchQuote();
                     },
 
@@ -276,7 +313,7 @@
                             this.quote = data;
                             if (tooFar.length) {
                                 this.quoteError = 'Too far for: ' + tooFar.map((product) => `${product.name} (max ${product.max_distance} km)`).join(', ');
-                            } else if (!this.isVirtual) {
+                            } else if (!this.isVirtual && this.directions) {
                                 this.showRoute();
                             }
                         } catch (e) {

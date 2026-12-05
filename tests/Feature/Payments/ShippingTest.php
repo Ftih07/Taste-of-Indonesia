@@ -30,6 +30,7 @@ class ShippingTest extends TestCase
 
     private function fakeDistance(int $metres): void
     {
+        config(['services.google_maps.key' => 'test-key']);
         Http::fake(['maps.googleapis.com/*' => Http::response([
             'rows' => [['elements' => [['distance' => ['value' => $metres]]]]],
         ])]);
@@ -111,6 +112,7 @@ class ShippingTest extends TestCase
 
     public function test_distance_lookup_failure_is_a_validation_error_not_a_500(): void
     {
+        config(['services.google_maps.key' => 'test-key']);
         Http::fake(['maps.googleapis.com/*' => Http::response(['rows' => [['elements' => [['status' => 'NOT_FOUND']]]]])]);
         $business = Business::factory()->create(['shipping_type' => 'per_km']);
         $this->cartFor($business);
@@ -200,5 +202,36 @@ class ShippingTest extends TestCase
         $this->assertEquals(6.00, $order->shipping_cost);
         $this->assertEquals(27.00, $order->total_price); // 20 + 6 shipping + 1 fee
         $this->assertEquals(2.0, $order->items->sole()->weight_volumetric);
+    }
+
+    public function test_without_a_maps_key_distance_is_estimated_from_the_suburb(): void
+    {
+        config(['services.google_maps.key' => null]);
+        Http::fake();
+        // Store in the CBD; Footscray is ~5.8 km in a straight line, ×1.3 for roads.
+        $business = Business::factory()->create(['latitude' => -37.8136, 'longitude' => 144.9631, 'shipping_type' => 'per_km', 'per_km_rate' => 1, 'per_km_unit' => 1]);
+
+        $response = $this->actingAs($this->customer)->postJson(route('shipping.calculate'), [
+            'business_id' => $business->id, 'shipping_lat' => -37.8, 'shipping_lng' => 144.9, 'delivery_option' => 'delivery',
+        ])->assertOk();
+
+        $this->assertEqualsWithDelta(7.4, $response->json('distance_km'), 0.2);
+        Http::assertNothingSent();
+    }
+
+    public function test_without_a_maps_key_checkout_offers_a_suburb_picker(): void
+    {
+        config(['services.google_maps.key' => null]);
+        $business = Business::factory()->create(['supports_delivery' => true]);
+        $this->cartFor($business);
+
+        $this->actingAs($this->customer)->get(route('checkout.show', $business->id))
+            ->assertOk()
+            ->assertSee('Choose a suburb')
+            ->assertSee('Footscray VIC 3011')
+            ->assertDontSee('maps.googleapis.com/maps/api/js?key=test', false);
+
+        config(['services.google_maps.key' => 'test-key']);
+        $this->get(route('checkout.show', $business->id))->assertDontSee('Choose a suburb')->assertSee('Start typing your address');
     }
 }
