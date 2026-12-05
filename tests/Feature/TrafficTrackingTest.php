@@ -45,4 +45,13 @@ class TrafficTrackingTest extends TestCase
         $this->assertSame(3, $grid[3][10]);
         $this->assertSame(3, array_sum(array_map('array_sum', $grid)));
     }
+
+    public function test_heatmap_options_fit_inside_an_html_attribute(): void
+    {
+        // Filament renders RawJs options inside x-data="…"; a double quote cut the script short.
+        $options = (fn () => $this->getOptions())->call(new UserActivityChart);
+
+        $this->assertStringNotContainsString('"', (string) $options);
+        $this->assertStringContainsString("'Sunday'", (string) $options);
+    }
 }

@@ -132,6 +132,8 @@ class CategoryDistributionChart extends ChartWidget
         return [
             'responsive' => true,          // Chart will resize to fit its container.
             'maintainAspectRatio' => false, // Allows the chart to fill the container without maintaining aspect ratio.
+            // A doughnut has no axes; Filament's defaults would draw an empty grid behind it.
+            'scales' => ['x' => ['display' => false], 'y' => ['display' => false]],
             'plugins' => [                 // Configuration for Chart.js plugins.
                 'legend' => [              // Legend (category labels) configuration.
                     'display' => true,     // Show the legend.

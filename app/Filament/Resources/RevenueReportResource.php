@@ -49,6 +49,9 @@ class RevenueReportResource extends Resource
                     ->with('business')
                     ->groupBy('business_id');
             })
+            // Grouped by business: Filament's default sort by orders.id breaks ONLY_FULL_GROUP_BY.
+            ->defaultSort('total_net', 'desc')
+            ->defaultKeySort(false)
 
             ->columns([
                 Tables\Columns\TextColumn::make('business.name')
@@ -75,8 +78,7 @@ class RevenueReportResource extends Resource
                         return Payout::where('business_id', $record->business_id)
                             ->where('status', 'paid')
                             ->sum('amount');
-                    })
-                    ->sortable(),
+                    }),
 
                 Tables\Columns\TextColumn::make('balance')
                     ->label('Balance')
@@ -89,8 +91,7 @@ class RevenueReportResource extends Resource
                             ->sum('amount');
 
                         return $totalNet - $paidOut;
-                    })
-                    ->sortable(),
+                    }),
             ])
             ->filters([
                 Tables\Filters\Filter::make('date_range')

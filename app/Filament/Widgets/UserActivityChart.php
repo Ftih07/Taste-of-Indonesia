@@ -63,6 +63,8 @@ class UserActivityChart extends ChartWidget
                 'label' => 'Visits',
                 'data' => $points,
                 'backgroundColor' => $colors,
+                // Filament sets a chart-wide pointBackgroundColor that wins over backgroundColor.
+                'pointBackgroundColor' => $colors,
                 'borderWidth' => 0,
             ]],
         ];
@@ -75,11 +77,13 @@ class UserActivityChart extends ChartWidget
 
     protected function getOptions(): RawJs
     {
-        $days = json_encode(self::DAYS);
+        // Filament prints these options inside a double-quoted HTML attribute, so the
+        // script must not contain double quotes (json_encode would break the widget).
+        $days = "['".implode("', '", self::DAYS)."']";
 
         return RawJs::make(<<<JS
             {
-                maintainAspectRatio: false,
+                aspectRatio: 2,
                 plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -89,8 +93,17 @@ class UserActivityChart extends ChartWidget
                     },
                 },
                 scales: {
-                    x: { min: -0.5, max: 23.5, ticks: { stepSize: 1, callback: (value) => value + ':00' }, title: { display: true, text: 'Hour' } },
-                    y: { min: -0.5, max: 6.5, reverse: true, ticks: { stepSize: 1, callback: (value) => {$days}[value] ?? '' } },
+                    x: {
+                        min: -0.5, max: 23.5,
+                        afterBuildTicks: (axis) => { axis.ticks = [0, 3, 6, 9, 12, 15, 18, 21].map((value) => ({ value })) },
+                        ticks: { callback: (value) => String(value).padStart(2, '0') + ':00' },
+                        title: { display: true, text: 'Hour' },
+                    },
+                    y: {
+                        min: -0.5, max: 6.5, reverse: true,
+                        afterBuildTicks: (axis) => { axis.ticks = [0, 1, 2, 3, 4, 5, 6].map((value) => ({ value })) },
+                        ticks: { callback: (value) => {$days}[value].slice(0, 3) },
+                    },
                 },
             }
         JS);
