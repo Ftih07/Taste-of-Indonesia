@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -27,7 +28,7 @@ class ResetDemo extends Command
         }
 
         if (! $this->holdsOnlyDemoData()) {
-            $this->error('This database has data that DemoSeeder did not create (no admin@demo.test). Refusing to wipe it.');
+            $this->error('This database has data that DemoSeeder did not create (no demo admin). Refusing to wipe it.');
 
             return self::FAILURE;
         }
@@ -39,7 +40,7 @@ class ResetDemo extends Command
     }
 
     /**
-     * An empty database, or one DemoSeeder created (its admin exists).
+     * An empty database, or one DemoSeeder created (its admin account exists).
      */
     private function holdsOnlyDemoData(): bool
     {
@@ -48,7 +49,8 @@ class ResetDemo extends Command
                 return true;
             }
 
-            return DB::table('users')->where('email', 'admin@demo.test')->exists();
+            // Anyone can register admin@demo.test on a real site; only DemoSeeder makes it an admin.
+            return User::where('email', 'admin@demo.test')->first()?->isAdmin() ?? false;
         } catch (Throwable) {
             return false;
         }

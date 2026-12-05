@@ -41,6 +41,11 @@ class DemoTest extends TestCase
         $this->customer(); // real data, no admin@demo.test
         $this->artisan('demo:reset')->expectsOutputToContain('Refusing to wipe it')->assertFailed();
         $this->assertSame(1, User::count());
+
+        // Someone registered the demo admin's email on a real site: still not demo data.
+        User::factory()->create(['email' => 'admin@demo.test']);
+        $this->artisan('demo:reset')->expectsOutputToContain('Refusing to wipe it')->assertFailed();
+        $this->assertSame(2, User::count());
     }
 
     public function test_demo_banner_and_accounts_only_on_demo_sites(): void
