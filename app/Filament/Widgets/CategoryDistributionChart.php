@@ -153,17 +153,6 @@ class CategoryDistributionChart extends ChartWidget
                     'borderColor' => '#3b82f6',                // Border color for tooltips (Blue).
                     'borderWidth' => 1,                        // Border width for tooltips.
                     'cornerRadius' => 8,                       // Rounded corners for tooltips.
-                    'callbacks' => [                           // Custom formatting for tooltip labels.
-                        'label' => "function(context) {
-                            const label = context.label || ''; // Get the label (category name).
-                            const value = context.parsed;      // Get the value (number of businesses).
-                            // Calculate total businesses across all categories to get percentage.
-                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                            // Calculate percentage and format to one decimal place.
-                            const percentage = ((value / total) * 100).toFixed(1);
-                            return label + ': ' + value + ' (' + percentage + '%)';
-                        }",
-                    ],
                 ],
             ],
             'cutout' => '60%',             // Sets the size of the inner hole for the doughnut chart (60% of radius).

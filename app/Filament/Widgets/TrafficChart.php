@@ -40,6 +40,9 @@ class TrafficChart extends ChartWidget
      */
     protected static ?string $maxHeight = '400px';
 
+    /** Matches the data shown before a filter is picked (the dropdown shows this option). */
+    public ?string $filter = 'week';
+
     /**
      * Available filter options for period selection.
      */
@@ -268,8 +271,9 @@ class TrafficChart extends ChartWidget
                 [
                     'label' => $datasetLabel,
                     'data' => $data,
-                    'borderColor' => $borderColors,
-                    'backgroundColor' => $backgroundColors,
+                    // One colour for the line; the points are coloured by volume.
+                    'borderColor' => 'rgb(16, 185, 129)',
+                    'backgroundColor' => 'rgba(16, 185, 129, 0.12)',
                     'pointBackgroundColor' => $borderColors,
                     'pointBorderColor' => '#ffffff',
                     'pointBorderWidth' => 3,
@@ -335,7 +339,8 @@ class TrafficChart extends ChartWidget
     {
         return [
             'responsive' => true,
-            'maintainAspectRatio' => false,
+            // Without a fixed aspect ratio the canvas falls back to 150px and the plot area all but disappears.
+            'aspectRatio' => 3,
             'interaction' => [
                 'intersect' => false,
                 'mode' => 'index',
@@ -378,26 +383,6 @@ class TrafficChart extends ChartWidget
                         'size' => 13,
                         'weight' => 'normal',
                     ],
-                    'callbacks' => [
-                        'title' => "function(context) {
-                            const label = context[0].label;
-                            const period = label.includes(':') ? 'Hour' : (label.includes('-') ? 'Week' : 'Day');
-                            return period + ': ' + label;
-                        }",
-                        'label' => "function(context) {
-                            const value = context.parsed.y;
-                            const label = context.dataset.label;
-                            const emoji = value > 100 ? '🔥' : value > 50 ? '📈' : value > 0 ? '📊' : '📉';
-                            return emoji + ' ' + label + ': ' + value.toLocaleString() + ' visitors';
-                        }",
-                        'afterBody' => "function(context) {
-                            const value = context[0].parsed.y;
-                            if (value > 100) return '🎉 High traffic day!';
-                            if (value > 50) return '✨ Good traffic';
-                            if (value > 0) return '💡 Room for growth';
-                            return '🔍 No visitors';
-                        }",
-                    ],
                 ],
             ],
             'scales' => [
@@ -433,12 +418,6 @@ class TrafficChart extends ChartWidget
                         ],
                         'color' => '#6b7280',
                         'padding' => 10,
-                        'callback' => "function(value) {
-                            if (value >= 1000) {
-                                return (value / 1000).toFixed(1) + 'k';
-                            }
-                            return value;
-                        }",
                     ],
                 ],
             ],

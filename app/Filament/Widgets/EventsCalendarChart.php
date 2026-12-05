@@ -127,20 +127,6 @@ class EventsCalendarChart extends ChartWidget
                     'borderColor' => '#3b82f6',                // Border color for tooltips (Blue).
                     'borderWidth' => 1,                        // Border width for tooltips.
                     'cornerRadius' => 8,                       // Rounded corners for tooltips.
-                    'callbacks' => [                           // Custom formatting for tooltip labels.
-                        'title' => "function(context) {
-                            const dayIndex = context[0].dataIndex; // Get the index of the hovered bar.
-                            const date = new Date(); // Create a new Date object for the current day.
-                            date.setDate(date.getDate() + dayIndex); // Add the day index to get the actual date.
-                            return 'Date: ' + date.toLocaleDateString('en-US'); // Changed to en-US for English consistency
-                        }",
-                        'label' => "function(context) {
-                            const value = context.parsed.y; // Get the y-axis value (event count).
-                            if (value === 0) return 'No events';     // Custom text for 0 events.
-                            if (value === 1) return '1 event';       // Custom text for 1 event.
-                            return value + ' events';                // Plural text for multiple events.
-                        }",
-                    ],
                 ],
             ],
             'scales' => [                  // Axis configuration.
