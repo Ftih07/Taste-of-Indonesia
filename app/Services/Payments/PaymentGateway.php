@@ -23,6 +23,12 @@ interface PaymentGateway
     public function cancel(string $paymentId): void;
 
     /**
+     * Return money from a captured payment. The idempotency key makes a
+     * retried request refund only once. Returns the provider's refund id.
+     */
+    public function refund(string $paymentId, int $amountInCents, string $idempotencyKey): string;
+
+    /**
      * Verify a webhook signature and return the event.
      *
      * @throws InvalidWebhook

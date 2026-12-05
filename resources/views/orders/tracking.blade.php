@@ -53,8 +53,10 @@
                     <div>
                         <p class="font-semibold">This order was canceled</p>
                         <p class="text-sm text-ink-muted">
-                            @if ($order->payment?->status === App\Enums\PaymentStatus::Paid)
-                                Your card was charged for this order. The Taste of Indonesia team will arrange your refund; message support if you have questions.
+                            @if ($order->isFullyRefunded())
+                                Your payment of A${{ number_format((float) $order->gross_price, 2) }} was refunded to your card. Banks usually show it within 5–10 business days.
+                            @elseif ($order->payment?->status === App\Enums\PaymentStatus::Paid)
+                                Your card was charged for this order and we're refunding it; we'll email you once it's sent.
                             @else
                                 Your card authorisation has been released, so you won't be charged.
                             @endif
@@ -161,6 +163,12 @@
                         <span class="font-semibold">Total</span>
                         <span class="font-display text-2xl font-bold">A${{ number_format($order->gross_price, 2) }}</span>
                     </div>
+                    @foreach ($order->refunds as $refund)
+                        <div class="mt-2 flex justify-between text-sm text-emerald-700">
+                            <span>Refunded {{ $refund->created_at->timezone(config('marketplace.timezone'))->format('d M') }}</span>
+                            <span>−A${{ number_format((float) $refund->amount, 2) }}</span>
+                        </div>
+                    @endforeach
                     @if ($order->invoice_url)
                         <a href="{{ $order->invoice_url }}" target="_blank" rel="noopener" class="btn-secondary mt-4 w-full"><i class="fa-solid fa-file-invoice"></i>Invoice (PDF)</a>
                     @endif

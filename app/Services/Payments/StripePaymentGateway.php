@@ -2,6 +2,7 @@
 
 namespace App\Services\Payments;
 
+use Stripe\Charge;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\PaymentIntent;
 use Stripe\StripeClient;
@@ -47,6 +48,14 @@ class StripePaymentGateway implements PaymentGateway
         }
     }
 
+    public function refund(string $paymentId, int $amountInCents, string $idempotencyKey): string
+    {
+        return $this->stripe->refunds->create(
+            ['payment_intent' => $paymentId, 'amount' => $amountInCents],
+            ['idempotency_key' => $idempotencyKey],
+        )->id;
+    }
+
     public function parseWebhook(string $payload, string $signature): WebhookEvent
     {
         if (! $this->webhookSecret) {
@@ -60,6 +69,15 @@ class StripePaymentGateway implements PaymentGateway
         }
 
         $object = $event->data->object;
+
+        // charge.refunded carries a Charge: point at its PaymentIntent and the total refunded so far.
+        if ($object instanceof Charge) {
+            return new WebhookEvent(
+                type: $event->type,
+                paymentId: is_string($object->payment_intent) ? $object->payment_intent : $object->payment_intent?->id,
+                amountRefunded: (int) $object->amount_refunded,
+            );
+        }
 
         return new WebhookEvent(
             type: $event->type,

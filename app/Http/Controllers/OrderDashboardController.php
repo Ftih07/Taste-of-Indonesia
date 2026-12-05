@@ -45,7 +45,7 @@ class OrderDashboardController extends Controller
         $counts = (clone $base)->selectRaw('delivery_status, COUNT(*) as total')->groupBy('delivery_status')->pluck('total', 'delivery_status');
 
         $orders = (clone $base)
-            ->with(['user:id,name', 'payment:id,status', 'partner:id,name', 'items.product' => fn ($q) => $q->withTrashed()->select('id', 'name')])
+            ->with(['user:id,name', 'payment:id,status', 'partner:id,name', 'refunds', 'items.product' => fn ($q) => $q->withTrashed()->select('id', 'name')])
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('delivery_status', $status))
             ->when($filters['delivery_option'] ?? null, fn ($q, $option) => $q->where('delivery_option', $option))
             ->when($filters['date_from'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
@@ -75,6 +75,7 @@ class OrderDashboardController extends Controller
             'payment:id,status',
             'partner:id,name',
             'pickupBusiness:id,name,address',
+            'refunds',
             'items.product' => fn ($q) => $q->withTrashed(),
         ])->where('business_id', $business->id)
             ->findOrFail($id);

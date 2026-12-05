@@ -68,7 +68,7 @@ class OrderTrackingController extends Controller
     {
         abort_unless($order->user_id === Auth::id(), 403);
 
-        $order->load(['items.product', 'business', 'pickupBusiness', 'partner', 'testimonial:id,order_id']);
+        $order->load(['items.product', 'business', 'pickupBusiness', 'partner', 'payment', 'refunds', 'testimonial:id,order_id']);
 
         return view('orders.tracking', [
             'order' => $order,

@@ -102,7 +102,7 @@
                     </div>
 
                     <p class="font-display text-lg font-bold lg:text-right">
-                        A${{ number_format($order->total_price - $order->order_fee, 2) }}
+                        A${{ number_format($order->sellerPayout(), 2) }}
                         <span class="block font-sans text-xs font-normal text-ink-muted">your payout</span>
                     </p>
 

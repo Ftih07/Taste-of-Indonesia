@@ -27,7 +27,11 @@ Order **#{{ $order->order_number }}** from {{ $store }} was {{ $pickup ? 'collec
 Order **#{{ $order->order_number }}** from {{ $store }} was cancelled.
 
 @if ($order->payment?->status === App\Enums\PaymentStatus::Paid)
-Your card was charged for this order, so the Taste of Indonesia team will arrange a refund. Reply to this email if you have questions.
+@if ($order->isFullyRefunded())
+The **A${{ number_format((float) $order->gross_price, 2) }}** you paid has been refunded in full. It goes back to your card; your bank usually shows it within 5–10 business days.
+@else
+Your card was charged for this order, so we're refunding it. We'll email you as soon as the refund is sent.
+@endif
 @else
 Your card was **not charged**: the hold on it has been released (your bank may take a few days to show it).
 @endif

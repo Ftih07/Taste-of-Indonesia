@@ -95,6 +95,9 @@ class OrderEmailsTest extends TestCase
         $charged = Order::factory()->for(Payment::factory()->status('paid'))->create();
 
         $this->assertStringContainsString('not charged', (new OrderStatusUpdated($released, DeliveryStatus::Canceled))->render());
-        $this->assertStringContainsString('arrange a refund', (new OrderStatusUpdated($charged, DeliveryStatus::Canceled))->render());
+        $this->assertStringContainsString('so we\'re refunding it', (new OrderStatusUpdated($charged, DeliveryStatus::Canceled))->render());
+
+        $charged->refunds()->create(['amount' => $charged->gross_price]);
+        $this->assertStringContainsString('refunded in full', (new OrderStatusUpdated($charged->fresh(), DeliveryStatus::Canceled))->render());
     }
 }

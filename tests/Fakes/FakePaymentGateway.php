@@ -21,6 +21,11 @@ class FakePaymentGateway implements PaymentGateway
     /** @var list<string> */
     public array $canceled = [];
 
+    /** @var list<array{payment: string, amount: int, key: string}> */
+    public array $refunds = [];
+
+    public bool $failRefunds = false;
+
     public ?WebhookEvent $nextWebhook = null;
 
     public function authorize(int $amountInCents, string $currency, array $metadata): PaymentAuthorization
@@ -47,6 +52,17 @@ class FakePaymentGateway implements PaymentGateway
     {
         $this->canceled[] = $paymentId;
         $this->statuses[$paymentId] = 'canceled';
+    }
+
+    public function refund(string $paymentId, int $amountInCents, string $idempotencyKey): string
+    {
+        if ($this->failRefunds) {
+            throw new \RuntimeException('Refund declined by the provider.');
+        }
+
+        $this->refunds[] = ['payment' => $paymentId, 'amount' => $amountInCents, 'key' => $idempotencyKey];
+
+        return 're_fake_'.count($this->refunds);
     }
 
     public function parseWebhook(string $payload, string $signature): WebhookEvent

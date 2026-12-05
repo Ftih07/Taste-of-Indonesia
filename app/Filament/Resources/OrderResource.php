@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Actions\Orders\ApproveOrder;
+use App\Actions\Orders\RefundOrder;
 use App\Actions\Orders\RejectOrder;
 use App\Enums\DeliveryStatus;
 use App\Enums\FulfilledBy;
@@ -53,6 +54,7 @@ class OrderResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
+            ->with(['payment', 'refunds'])
             ->whereHas('payment', function ($q) {
                 $q->where('status', '!=', 'incomplete');
             });
@@ -121,7 +123,14 @@ class OrderResource extends Resource
                         ->disabled()
                         ->prefix('AUD')
                         ->dehydrated(false) // biar ga dicoba simpan ke DB
-                        ->formatStateUsing(fn ($record) => number_format($record->total_price - $record->order_fee, 2)),
+                        ->formatStateUsing(fn (?Order $record) => $record ? number_format($record->sellerPayout(), 2) : null),
+
+                    TextInput::make('refunded')
+                        ->label('Refunded to customer')
+                        ->disabled()
+                        ->prefix('AUD')
+                        ->dehydrated(false)
+                        ->formatStateUsing(fn (?Order $record) => $record ? number_format($record->refundedCents() / 100, 2) : null),
 
                     DateTimePicker::make('created_at')
                         ->label('Order Date')
@@ -322,11 +331,19 @@ class OrderResource extends Resource
                     ->sortable()
                     ->money('AUD'),
 
+                // Computed (after refunds), so not sortable.
                 TextColumn::make('net_payout')
                     ->label('Partner/Seller Net Payout')
-                    ->sortable()
                     ->money('AUD')
-                    ->getStateUsing(fn ($record) => $record->total_price - $record->order_fee),
+                    ->getStateUsing(fn (Order $record) => $record->sellerPayout()),
+
+                TextColumn::make('refunded')
+                    ->label('Refunded')
+                    ->money('AUD')
+                    ->color('danger')
+                    ->getStateUsing(fn (Order $record) => $record->refundedCents() > 0 ? $record->refundedCents() / 100 : null)
+                    ->placeholder('—')
+                    ->toggleable(),
 
                 TextColumn::make('created_at')
                     ->label('Order Date')
@@ -523,6 +540,48 @@ class OrderResource extends Resource
                         fn (Order $record) => $record->delivery_status === DeliveryStatus::Waiting &&
                             $record->payment?->status === PaymentStatus::Pending
                     ),
+
+                Tables\Actions\Action::make('refund')
+                    ->label('Refund')
+                    ->icon('heroicon-o-receipt-refund')
+                    ->color('warning')
+                    ->modalDescription(fn (Order $record) => 'The customer paid A$'.number_format($record->chargedCents() / 100, 2)
+                        .'; A$'.number_format($record->refundableCents() / 100, 2).' can still be refunded. Refunds come out of the store\'s payout. The customer is emailed.')
+                    ->form(fn (Order $record) => [
+                        TextInput::make('amount')
+                            ->label('Amount')
+                            ->prefix('AUD')
+                            ->numeric()
+                            ->minValue(0.01)
+                            ->maxValue($record->refundableCents() / 100)
+                            ->default(number_format($record->refundableCents() / 100, 2, '.', ''))
+                            ->required(),
+                        TextInput::make('reason')
+                            ->maxLength(255)
+                            ->placeholder('e.g. Item missing from the order'),
+                    ])
+                    ->action(function (Order $record, array $data) {
+                        try {
+                            $refund = app(RefundOrder::class)->handle(
+                                $record,
+                                (int) round((float) $data['amount'] * 100),
+                                $data['reason'] ?: null,
+                                auth()->user(),
+                            );
+
+                            Notification::make()
+                                ->title('Refunded A$'.number_format((float) $refund->amount, 2))
+                                ->success()
+                                ->send();
+                        } catch (\Exception $e) {
+                            Notification::make()
+                                ->title('Refund failed')
+                                ->body($e->getMessage())
+                                ->danger()
+                                ->send();
+                        }
+                    })
+                    ->visible(fn (Order $record) => $record->refundableCents() > 0),
             ])
             ->headerActions([
                 Tables\Actions\Action::make('export')

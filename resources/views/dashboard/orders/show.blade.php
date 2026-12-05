@@ -7,7 +7,7 @@
         $isCourier = \App\Support\OrderStatusFlow::isCourierOrder($order);
         $current = array_search($order->delivery_status, $timeline, true);
         $canceled = $order->delivery_status === DeliveryStatus::Canceled;
-        $payout = $order->total_price - $order->order_fee;
+        $payout = $order->sellerPayout();
         $pickupPlace = $order->pickupBusiness ?? $business;
         $placed = $order->created_at->timezone(config('marketplace.timezone'));
     @endphp
@@ -217,6 +217,9 @@
                         <div class="flex justify-between gap-4"><dt class="text-ink-muted">{{ $label }}</dt><dd>A${{ number_format($value, 2) }}</dd></div>
                     @endforeach
                     <div class="flex justify-between gap-4 border-t border-ink/5 pt-2"><dt class="text-ink-muted">Order total</dt><dd>A${{ number_format($order->total_price, 2) }}</dd></div>
+                    @foreach ($order->refunds as $refund)
+                        <div class="flex justify-between gap-4 text-red-600"><dt>Refunded {{ $refund->created_at->timezone(config('marketplace.timezone'))->format('d M') }}@if ($refund->reason) · {{ $refund->reason }}@endif</dt><dd>−A${{ number_format((float) $refund->amount, 2) }}</dd></div>
+                    @endforeach
                     <div class="flex items-baseline justify-between gap-4 pt-1">
                         <dt class="font-semibold">Your payout</dt>
                         <dd class="font-display text-2xl font-bold text-brand-600">A${{ number_format($payout, 2) }}</dd>

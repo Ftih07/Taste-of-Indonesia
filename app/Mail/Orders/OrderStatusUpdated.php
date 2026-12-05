@@ -42,7 +42,7 @@ class OrderStatusUpdated extends OrderMail
 
     public function content(): Content
     {
-        $this->order->loadMissing(['business', 'pickupBusiness', 'payment']);
+        $this->order->loadMissing(['business', 'pickupBusiness', 'payment', 'refunds']);
 
         return new Content(markdown: 'emails.orders.status-updated', with: [
             'order' => $this->order,

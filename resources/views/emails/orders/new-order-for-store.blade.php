@@ -5,7 +5,7 @@
 
 @include('emails.orders.partials.items', ['notes' => true])
 
-Your payout: **A${{ number_format($order->total_price - $order->order_fee, 2) }}**
+Your payout: **A${{ number_format($order->sellerPayout(), 2) }}**
 
 The customer's card is authorised but not charged yet: accepting the order charges it.
 @if ($deadline)

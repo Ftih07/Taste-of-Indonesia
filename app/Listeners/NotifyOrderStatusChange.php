@@ -71,7 +71,7 @@ class NotifyOrderStatusChange
             DeliveryStatus::Assigned => "Order #{$orderNumber} has been handed to a delivery partner.",
             DeliveryStatus::OnDelivery => "Order #{$orderNumber} is on its way.",
             DeliveryStatus::Delivered => "Order #{$orderNumber} has been delivered. Enjoy, and let us know how it was!",
-            DeliveryStatus::Canceled => "Order #{$orderNumber} was cancelled. If your card was charged, the hold has been released.",
+            DeliveryStatus::Canceled => "Order #{$orderNumber} was cancelled. Any payment is refunded or released back to your card.",
         };
     }
 }

@@ -89,6 +89,12 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    /** @return HasMany<Refund, $this> */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function partner(): BelongsTo
     {
@@ -125,6 +131,47 @@ class Order extends Model
         }
 
         return $this->created_at?->copy()->addHours((int) config('marketplace.accept_within_hours'));
+    }
+
+    /**
+     * What the customer's card was charged, in cents (gross_price includes the card fee).
+     */
+    public function chargedCents(): int
+    {
+        return (int) round((float) $this->gross_price * 100);
+    }
+
+    public function refundedCents(): int
+    {
+        return (int) $this->refunds->sum(fn (Refund $refund) => $refund->amountInCents());
+    }
+
+    /**
+     * How much can still be refunded: only captured payments, and never more than was charged.
+     */
+    public function refundableCents(): int
+    {
+        if ($this->payment?->status !== PaymentStatus::Paid) {
+            return 0;
+        }
+
+        return max(0, $this->chargedCents() - $this->refundedCents());
+    }
+
+    public function isFullyRefunded(): bool
+    {
+        return $this->payment?->status === PaymentStatus::Paid && $this->refundableCents() === 0;
+    }
+
+    /**
+     * The store's share: the order total minus the marketplace fee, minus any
+     * refunds (refunds come out of the store's share, never below zero).
+     */
+    public function sellerPayout(): float
+    {
+        $cents = (int) round(((float) $this->total_price - (float) $this->order_fee) * 100) - $this->refundedCents();
+
+        return max(0, $cents) / 100;
     }
 
     public function getInvoiceUrlAttribute(): ?string
