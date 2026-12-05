@@ -26,6 +26,7 @@ use App\Http\Controllers\OrderInvoiceController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\Partner\AuthController as PartnerAuthController;
 use App\Http\Controllers\Partner\OrderController as PartnerOrderController;
+use App\Http\Controllers\PayoutDashboardController;
 use App\Http\Controllers\ProductDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProsperityExpoRegistrationController;
@@ -189,6 +190,9 @@ Route::prefix('dashboard')->name('dashboard')->middleware(['auth', 'idle.logout:
     Route::patch('/orders/{order}/status', [OrderDashboardController::class, 'updateStatus'])->name('.orders.updateStatus');
     Route::patch('/orders/{order}/approve', [OrderDashboardController::class, 'approve'])->name('.orders.approve');
     Route::patch('/orders/{order}/reject', [OrderDashboardController::class, 'reject'])->name('.orders.reject');
+
+    Route::get('/payouts', [PayoutDashboardController::class, 'index'])->name('.payouts');
+    Route::put('/payouts/details', [PayoutDashboardController::class, 'updateDetails'])->name('.payouts.details');
 
     Route::get('/testimonial', [TestimonialController::class, 'index'])->name('.testimonial');
     Route::post('/testimonial/{testimonial}/reply', [TestimonialController::class, 'reply'])->name('.testimonial.reply');

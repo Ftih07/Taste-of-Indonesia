@@ -15,6 +15,7 @@
             ['Orders', route('dashboard.orders'), 'fa-receipt', request()->routeIs('dashboard.orders', 'dashboard.orders.show'), $panel['newOrders'] ?? 0],
             ['Menu', route('dashboard.product'), 'fa-utensils', request()->routeIs('dashboard.product*'), 0],
             ['Delivery & pickup', route('dashboard.orders.shipping'), 'fa-truck-fast', request()->routeIs('dashboard.orders.shipping'), 0],
+            ['Payouts', route('dashboard.payouts'), 'fa-building-columns', request()->routeIs('dashboard.payouts'), 0],
             ['Store profile', route('dashboard.business'), 'fa-store', request()->routeIs('dashboard.business'), 0],
             ['Reviews', route('dashboard.testimonial'), 'fa-star', request()->routeIs('dashboard.testimonial'), 0],
             ['Messages', route('chat.seller'), 'fa-comments', request()->routeIs('chat.seller'), $panel['messages'] ?? 0],

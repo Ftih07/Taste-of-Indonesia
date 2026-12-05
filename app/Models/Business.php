@@ -92,9 +92,44 @@ class Business extends Model
         'reserve' => 'array',    // Casts 'reserve' JSON string to a PHP array.
         'orders_status' => OrdersActivation::class,
         'shipping_type' => ShippingType::class,
+        'payout_account_name' => 'encrypted',
+        'payout_bsb' => 'encrypted',
+        'payout_account_number' => 'encrypted',
     ];
 
+    /**
+     * Bank details are set only through the payouts page (forceFill) and never serialised.
+     *
+     * @var list<string>
+     */
+    protected $hidden = ['payout_account_name', 'payout_bsb', 'payout_account_number'];
+
     protected $appends = ['is_open'];
+
+    public function hasPayoutDetails(): bool
+    {
+        return filled($this->payout_account_name) && filled($this->payout_bsb) && filled($this->payout_account_number);
+    }
+
+    /**
+     * Bank account for display, e.g. "062-000 ••••4321".
+     */
+    public function maskedPayoutAccount(): ?string
+    {
+        if (! $this->hasPayoutDetails()) {
+            return null;
+        }
+
+        $bsb = (string) $this->payout_bsb;
+
+        return substr($bsb, 0, 3).'-'.substr($bsb, 3).' ••••'.substr((string) $this->payout_account_number, -4);
+    }
+
+    /** @return HasMany<Payout, $this> */
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(Payout::class);
+    }
 
     /**
      * Set up to take online orders (approved and offering pickup or

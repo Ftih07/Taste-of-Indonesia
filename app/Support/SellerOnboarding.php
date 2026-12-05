@@ -41,6 +41,12 @@ class SellerOnboarding
                 'done' => $business->products()->where('is_sell', true)->exists(),
                 'url' => route('dashboard.product'),
             ],
+            [
+                'label' => 'Add your bank account',
+                'hint' => 'Where we transfer what you earn from orders.',
+                'done' => $business->hasPayoutDetails(),
+                'url' => route('dashboard.payouts'),
+            ],
         ];
     }
 

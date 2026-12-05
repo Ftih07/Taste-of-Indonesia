@@ -76,6 +76,10 @@ class SellerOnboardingTest extends TestCase
             'logo' => 'logos/x.png', 'description' => 'Padang food', 'contact' => [['type' => 'wa', 'details' => '0400']],
             'open_hours' => ['Monday' => '09:00 - 17:00'], 'supports_pickup' => true,
         ]);
+        $this->assertFalse(SellerOnboarding::isComplete($business->fresh()));
+
+        $this->put(route('dashboard.payouts.details'), ['payout_account_name' => 'Warung Padang', 'payout_bsb' => '062-000', 'payout_account_number' => '1234 5678'])
+            ->assertSessionHasNoErrors();
 
         $this->assertTrue(SellerOnboarding::isComplete($business->fresh()));
         $this->actingAs($seller->fresh())->get(route('dashboard'))->assertDontSee('Get your store ready');

@@ -155,6 +155,7 @@
                 @php
                     [$icon, $tone] = match ($activity->type) {
                         'order' => ['fa-receipt', 'bg-emerald-50 text-emerald-600'],
+                        'payout' => ['fa-building-columns', 'bg-sky-50 text-sky-600'],
                         'product' => ['fa-utensils', 'bg-brand-50 text-brand-600'],
                         'testimonial', 'review' => ['fa-star', 'bg-saffron/20 text-amber-600'],
                         default => ['fa-circle-info', 'bg-sand text-ink-soft'],

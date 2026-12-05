@@ -68,7 +68,7 @@ class PayoutsExport implements FromCollection, ShouldAutoSize, WithColumnFormatt
             $payout->business?->name ?? '-',
             // biarkan numeric agar bisa diformat Excel
             (float) $payout->amount,
-            ucfirst((string) $payout->status),
+            $payout->status->label(),
             $this->toExcelDate($payout->payout_date),
             $this->toExcelDate($payout->created_at),
         ];
@@ -120,7 +120,7 @@ class PayoutsExport implements FromCollection, ShouldAutoSize, WithColumnFormatt
                 // Row data mulai dari 2
                 foreach ($this->rows as $index => $payout) {
                     $row = $index + 2;
-                    $status = strtolower((string) $payout->status);
+                    $status = $payout->status->value;
                     $cell = "C{$row}";
 
                     if ($status === 'pending') {
