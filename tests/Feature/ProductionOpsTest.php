@@ -29,6 +29,16 @@ class ProductionOpsTest extends TestCase
         $this->assertStringContainsString('--stop-when-empty', (string) $worker->command);
     }
 
+    public function test_overlap_locks_expire_quickly_after_a_killed_run(): void
+    {
+        foreach (['orders:expire-unpaid', 'orders:expire-unaccepted', 'queue:work'] as $command) {
+            $event = $this->scheduled($command);
+
+            $this->assertTrue($event->withoutOverlapping, $command);
+            $this->assertLessThanOrEqual(30, $event->expiresAt, $command);
+        }
+    }
+
     public function test_housekeeping_is_scheduled(): void
     {
         foreach (['model:prune', 'auth:clear-resets', 'queue:prune-failed'] as $command) {

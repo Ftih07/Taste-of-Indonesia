@@ -64,6 +64,35 @@ class OrderAcceptDeadlineTest extends TestCase
         $this->assertSame(DeliveryStatus::Canceled, $order->fresh()->delivery_status);
     }
 
+    public function test_one_payment_stripe_cannot_find_does_not_stop_the_others(): void
+    {
+        $unknown = Order::factory()->create(['created_at' => now()->subDays(2)]);
+        $stale = Order::factory()->create(['created_at' => now()->subDay()]);
+        $unknownId = $unknown->payment->transaction_id;
+
+        // e.g. orders imported from another Stripe account: every call about them fails.
+        $gateway = new class($unknownId) extends FakePaymentGateway
+        {
+            public function __construct(private string $unknownId) {}
+
+            public function cancel(string $paymentId): void
+            {
+                $paymentId === $this->unknownId ? throw new \RuntimeException('No such payment_intent') : parent::cancel($paymentId);
+            }
+
+            public function status(string $paymentId): string
+            {
+                return $paymentId === $this->unknownId ? throw new \RuntimeException('No such payment_intent') : parent::status($paymentId);
+            }
+        };
+        $this->app->instance(PaymentGateway::class, $gateway);
+
+        $this->artisan('orders:expire-unaccepted')->assertSuccessful();
+
+        $this->assertSame(DeliveryStatus::Canceled, $stale->fresh()->delivery_status);
+        $this->assertSame(DeliveryStatus::Waiting, $unknown->fresh()->delivery_status);
+    }
+
     public function test_seller_and_customer_see_the_deadline(): void
     {
         [$seller, $business] = $this->seller();

@@ -40,8 +40,15 @@ class ExpireUnacceptedOrders extends Command
                 try {
                     $reject->handle($order);
                 } catch (Throwable $e) {
-                    // Stripe may already have dropped the hold; anything else is retried next run.
-                    if ($gateway->status((string) $order->payment?->transaction_id) !== 'canceled') {
+                    // Stripe may already have dropped the hold; anything else is
+                    // retried next run. One bad payment must not stop the others.
+                    try {
+                        $dropped = $gateway->status((string) $order->payment?->transaction_id) === 'canceled';
+                    } catch (Throwable) {
+                        $dropped = false;
+                    }
+
+                    if (! $dropped) {
                         report($e);
 
                         return;

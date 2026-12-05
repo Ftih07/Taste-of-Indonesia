@@ -3,8 +3,10 @@
 use Illuminate\Support\Facades\Schedule;
 
 // Production needs one cron entry: * * * * * php artisan schedule:run (see docs/DEPLOY-CPANEL.md).
-Schedule::command('orders:expire-unpaid')->hourly()->withoutOverlapping();
-Schedule::command('orders:expire-unaccepted')->everyFifteenMinutes()->withoutOverlapping();
+// Overlap locks expire after a few minutes: a run killed midway (host limits,
+// restart) would otherwise hold the lock for 24 hours and leave cards on hold.
+Schedule::command('orders:expire-unpaid')->hourly()->withoutOverlapping(30);
+Schedule::command('orders:expire-unaccepted')->everyFifteenMinutes()->withoutOverlapping(10);
 
 // Housekeeping: old traffic logs (TrafficLog::prunable), expired reset tokens, old failed jobs.
 Schedule::command('model:prune')->daily();
