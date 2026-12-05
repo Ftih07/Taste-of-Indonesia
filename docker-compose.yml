@@ -23,6 +23,7 @@ services:
             - sail
         depends_on:
             - mysql
+            - mailpit
     # Background workers: queued jobs (e.g. Expo invitations) and the scheduler
     # (orders:expire-unpaid). Same image and code as the app container.
     queue:
@@ -51,6 +52,14 @@ services:
             - sail
         depends_on:
             - mysql
+    # Catches every email sent locally; open http://localhost:8026 to read them.
+    mailpit:
+        image: 'axllent/mailpit:latest'
+        ports:
+            - '${FORWARD_MAILPIT_PORT:-1025}:1025'
+            - '${FORWARD_MAILPIT_DASHBOARD_PORT:-8025}:8025'
+        networks:
+            - sail
     mysql:
         image: 'mysql/mysql-server:8.0'
         ports:
