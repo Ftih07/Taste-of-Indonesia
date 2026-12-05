@@ -84,4 +84,25 @@ class SellerOnboardingTest extends TestCase
         $this->assertTrue(SellerOnboarding::isComplete($business->fresh()));
         $this->actingAs($seller->fresh())->get(route('dashboard'))->assertDontSee('Get your store ready');
     }
+
+    public function test_a_business_created_already_verified_can_sell_and_its_owner_is_a_seller(): void
+    {
+        $owner = $this->customer();
+
+        $business = Business::factory()->create(['user_id' => $owner->id, 'is_verified' => true, 'orders_status' => 'not_requested']);
+
+        $this->assertSame(OrdersActivation::Approved, $business->fresh()->orders_status);
+        $this->assertTrue($owner->fresh()->hasRole('seller'));
+    }
+
+    public function test_handing_a_verified_business_to_a_new_owner_moves_the_seller_role(): void
+    {
+        [$oldOwner, $business] = $this->seller();
+        $newOwner = $this->customer();
+
+        $business->update(['user_id' => $newOwner->id]);
+
+        $this->assertTrue($newOwner->fresh()->hasRole('seller'));
+        $this->assertFalse($oldOwner->fresh()->hasRole('seller'));
+    }
 }

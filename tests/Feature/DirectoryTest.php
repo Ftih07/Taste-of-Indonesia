@@ -15,7 +15,7 @@ class DirectoryTest extends TestCase
         $shop = Type::factory()->create(['title' => 'Shop']);
         Business::factory()->for($restaurant)->create(['name' => 'Warung Melbourne', 'city' => 'Melbourne']);
         Business::factory()->for($shop)->create(['name' => 'Toko Sydney', 'city' => 'Sydney']);
-        Business::factory()->for($restaurant)->create(['name' => 'Listing Only', 'city' => 'Sydney', 'orders_status' => 'not_requested']);
+        Business::factory()->for($restaurant)->create(['name' => 'Listing Only', 'city' => 'Sydney', 'is_verified' => false, 'orders_status' => 'not_requested']);
         Business::factory()->for($restaurant)->create(['name' => 'No Delivery Set', 'city' => 'Perth', 'supports_delivery' => false, 'supports_pickup' => false]);
 
         $names = fn (array $query) => $this->get(route('tokorestoran', $query))->assertOk()->viewData('businesses')->pluck('name')->sort()->values()->all();

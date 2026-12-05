@@ -41,7 +41,7 @@ class StorePageTest extends TestCase
 
     public function test_ordering_state_explains_why_a_store_cannot_take_orders(): void
     {
-        $notSelling = Business::factory()->create(['orders_status' => 'not_requested']);
+        $notSelling = Business::factory()->create(['is_verified' => false, 'orders_status' => 'not_requested']);
         $noDelivery = Business::factory()->create(['supports_delivery' => false, 'supports_pickup' => false]);
         $closed = Business::factory()->create(['status_mode' => 'manual_closed']);
         $open = Business::factory()->create();

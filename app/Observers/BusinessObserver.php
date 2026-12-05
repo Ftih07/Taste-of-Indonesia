@@ -10,6 +10,23 @@ use App\Models\User;
 
 class BusinessObserver
 {
+    /**
+     * A business an admin creates already verified (Filament) sells straight away.
+     */
+    public function creating(Business $business): void
+    {
+        if ($business->is_verified && $business->orders_status !== OrdersActivation::Rejected) {
+            $business->orders_status = OrdersActivation::Approved;
+        }
+    }
+
+    public function created(Business $business): void
+    {
+        if ($business->is_verified) {
+            $business->user?->addRole(RoleName::Seller->value);
+        }
+    }
+
     public function updating(Business $business): void
     {
         // One approval: a verified business can sell straight away (unless an
@@ -22,8 +39,14 @@ class BusinessObserver
             }
         }
 
-        // Case: cabut kepemilikan
+        // A verified business handed to a new owner: the new owner can sell, the old one can't.
         $originalUserId = $business->getOriginal('user_id');
+        if ($business->is_verified && $business->user_id && $business->isDirty('user_id')) {
+            User::find($business->user_id)?->addRole(RoleName::Seller->value);
+            User::find($originalUserId)?->removeRole(RoleName::Seller->value);
+        }
+
+        // Case: cabut kepemilikan
         if ($originalUserId && is_null($business->user_id)) {
             $user = User::find($originalUserId);
 
