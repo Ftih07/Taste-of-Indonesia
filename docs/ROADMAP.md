@@ -54,7 +54,7 @@ Setiap fix disertai **feature test** yang membuktikan celahnya sudah tertutup. I
 - [x] Hapus dead code (daftar lengkap di KNOWN-ISSUES §5), termasuk paket `laravel-snappy` kalau tidak dipakai.
 - [x] Ganti nama yang janggal secara bertahap: `TestimonialAuthController` → `Auth\LoginController`/`RegisterController`, route `/testimonial/login` → `/login` (dengan redirect dari URL lama).
 
-## Fase 4 — Alur & frontend 🟨 (sebagian, 4 Des 2026)
+## Fase 4 — Alur & frontend ✅ (4–5 Des 2026)
 
 Keputusan alur dari pemilik project (lihat KNOWN-ISSUES §6, Fase 4):
 
@@ -70,8 +70,8 @@ Keputusan alur dari pemilik project (lihat KNOWN-ISSUES §6, Fase 4):
 - [x] Notifikasi dan chat → layout publik (chat Livewire dikunci, lihat KNOWN-ISSUES).
 - [x] Daftar/klaim bisnis dan Prosperity Expo (form + tiket QR) → layout publik dengan design system.
 - [x] Dashboard seller (overview, order, menu, pengiriman, profil toko, ulasan, chat) dan portal kurir → `<x-layouts.dashboard>`; Bootstrap dan `layouts.app` dihapus, halaman error ikut diganti.
-- [ ] **Belum:** cast enum di model (setelah semua view yang membandingkan string status ditulis ulang).
-- [ ] SEO dasar: sitemap.xml; `robots.txt` masih kosong.
+- [x] Cast enum di model (`Order`, `Payment`, `Business`); enum mengimplementasikan kontrak label/warna Filament.
+- [x] SEO dasar: `/sitemap.xml` (toko, berita terbit, event) dan `/robots.txt` sebagai route yang mengikuti `APP_URL`.
 
 ## Fase 5 — Testing
 

@@ -111,7 +111,9 @@ Kartu test: sukses `4242 4242 4242 4242`, butuh 3DS `4000 0025 0000 3155`, ditol
 - [ ] Event check-in (Prosperity Expo → QR Check-In) dengan QR peserta → status `present`.
 - [ ] Ubah status order dari admin lalu **Save** → notifikasi/chat dikirim dari akun support (superadmin), juga ke partner bila ada.
 - [ ] Prosperity Expo → Sent Emails → pilih beberapa → *Send Selected Emails* → muncul "N invitations queued"; email masuk ke `storage/logs/laravel.log` dan kolom *Sent* terisi (`docker logs taste-of-indonesia-queue-1`).
-- [ ] Dashboard admin: grafik traffic & heatmap tampil (heatmap dulu kosong).
+- [ ] Dashboard admin: grafik traffic & heatmap tampil (label hari/jam, warna sesuai jumlah kunjungan).
+- [ ] Tabel Orders & Businesses: badge status berwarna; *Order Business Revenue* terbuka dan bisa diurutkan.
+- [ ] `/sitemap.xml` berisi toko & berita terbit; `/robots.txt` menunjuk ke sitemap dengan domain dari `APP_URL`.
 
 ## 6. Lain-lain
 

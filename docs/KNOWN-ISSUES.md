@@ -81,7 +81,7 @@ Sudah dicoba: `curl http://localhost:8080/export/orders` tanpa login menghasilka
 - `LoginThrottle` berbasis IP, blok bertingkat sampai 1 tahun, sehingga satu IP kantor/kampus bisa terkunci. Login partner tidak memakai throttle sama sekali.
 - Akses admin = `$this->id === 2` ([User.php:60](../app/Models/User.php#L60)). Role `admin`/`superadmin` di DB tidak berpengaruh.
 
-> **Sisa (belum diubah):** `token.expired` masih logout paksa 30 menit setelah login dan tidak berlaku untuk sesi yang dipulihkan lewat remember-me. Perlu keputusan produk (idle timeout? hapus?).
+> ✅ Diselesaikan di Fase 4: `token.expired` dihapus, diganti `LogoutWhenIdle` (seller keluar setelah 2 jam tanpa request), remember-me opsional.
 
 ### S8 🟡 XSS
 - `OrderResource` kolom "Products & Options" memakai `->html()` dengan nama produk/opsi **tanpa escape** ([OrderResource.php:433](../app/Filament/Resources/OrderResource.php#L433)). Nama itu diisi seller, jadi seller bisa menyuntikkan script ke panel admin (stored XSS → session admin).
@@ -209,7 +209,7 @@ Hasil: **93 test / 284 assertion**, `composer audit` bersih, baseline Larastan t
 |---|---|
 | `fix(data): stop deletes from cascading…` | **D1.** Soft delete untuk `Business` & `Product`; FK keuangan jadi `RESTRICT` (`businesses.qr_link_id` → `SET NULL`); snapshot `order_items.product_name`; Filament menolak hapus Type/User yang masih dipakai dengan notifikasi. Ditemukan **schema drift**: `businesses.qr_link_id` dan `qr_links.business_id` dibuat manual di produksi, tidak ada di migration → ditambahkan lewat migration yang hanya jalan bila kolomnya belum ada. |
 | `fix(data): one cart per customer…` | **D2.** UNIQUE `carts(user_id, business_id)`, index untuk webhook, dashboard, chat, traffic. Rollback diuji. |
-| `refactor: introduce status enums…` | Enum `DeliveryStatus`, `PaymentStatus`, `OrdersActivation`, `ShippingType`, `RoleName` dipakai di kode PHP. **Belum** jadi cast model karena ±200 perbandingan string di Blade (dipasang di Fase 4). |
+| `refactor: introduce status enums…` | Enum `DeliveryStatus`, `PaymentStatus`, `OrdersActivation`, `ShippingType`, `RoleName` dipakai di kode PHP. Jadi cast model di Fase 4 (5 Des 2026). |
 | `fix(checkout): one shipping calculator…` | **B3.** `ShippingCalculator` dipakai preview & checkout (pickup A$2 vs A$0 diperbaiki), `DistanceMatrix` (HTTP client, timeout, cache), `OrderPricing` dalam sen. Ikut diperbaiki: lokasi pickup toko virtual tidak divalidasi; lokasi kosong / gagal hitung jarak → 500. |
 | `fix(data): stable, unique slugs…` | **B5.** `HasStableSlug`: slug dibuat sekali, unik, tidak berubah saat rename. Slug news/events punya unique index, jadi rename ke judul yang sama atau dua event berjudul sama → 500. |
 | `refactor(chat)…` | Definisi "belum dibaca" & "tandai terbaca" disatukan (sebelumnya disalin di 4 tempat); `ChatSidebar` tidak lagi memuat semua pesan. |
@@ -234,7 +234,7 @@ Catatan: `OrderResource` (admin) masih punya bulk delete untuk order. Penghapusa
 
 Hasil: **134 test / 454 assertion**, baseline Larastan 104.
 
-### Fase 4 (4 Des 2026, sebagian)
+### Fase 4 (4–5 Des 2026)
 
 | Commit | Isi |
 |---|---|
@@ -251,6 +251,8 @@ Hasil: **134 test / 454 assertion**, baseline Larastan 104.
 | `feat(frontend): rebuild business register/claim and Prosperity Expo…` | Ditemukan & diperbaiki: pencarian di halaman klaim menyusun HTML dari nama bisnis dengan `innerHTML` (**XSS** lewat nama listing); user bisa mendaftarkan beberapa bisnis atau mengirim klaim berulang; klaim yang pernah ditolak tidak bisa diajukan lagi (status tetap `rejected`); notifikasi pendaftaran menautkan ke dashboard seller (403 bagi user yang belum disetujui); `participant_type` Expo tidak divalidasi (harga bisa diisi bebas), tanpa batas panjang dan tanpa rate limit; form Expo kehilangan isian saat validasi gagal; tiket menampilkan tanggal hari ini, bukan tanggal registrasi. CI memasang `imagick` (QR PNG). |
 | `feat(frontend): rebuild the seller dashboard and courier portal…` | Layout dashboard baru untuk seller dan kurir; Bootstrap/`layouts.app` dihapus. Ditemukan & diperbaiki: profil toko **tidak pernah bisa disimpan** oleh toko yang belum disetujui (field `status_mode` tidak dirender, error tidak tampil); link navbar (Profile, Notifications, Help) dan Sign out mengarah ke `#`, portal partner tidak punya logout; tombol "Add product" menautkan route POST (405); error approve/reject order tidak pernah ditampilkan; kurir melihat payout seller tetapi tidak melihat alamat pickup; berat produk berlabel gram padahal disimpan dalam kg; grup opsi disimpan tanpa validasi dan `max_selection` kosong → 500; relasi `ProductOptionGroup::products()` memakai pivot key yang salah; membalas ulasan Google mencoba mengirim notifikasi ke user `null`; `per_page` di daftar order tanpa batas; grafik memakai satu sumbu untuk pendapatan dan jumlah order; N+1 di beberapa halaman. Preferensi "If unavailable" lama (`merchant_recommendation`) kini tampil sebagai teks (`OrderItem::unavailable_preference`). |
 
-Hasil: **212 test / 779 assertion**, baseline Larastan 67.
+| `refactor: cast status enums…`, `feat(seo)…` | Enum jadi cast di `Order`, `Payment`, `Business` (data lokal dicek dulu: tidak ada nilai di luar enum). Ditemukan & diperbaiki: badge status di tabel admin **tidak pernah berwarna** (`DeliveryStatus::colors()` berformat `nilai => warna`, `BadgeColumn` butuh `warna => nilai`); widget *User Activity Heatmap* tampil sebagai teks JS mentah (tanda kutip ganda dari `json_encode` memotong atribut `x-data`) dan warnanya tertimpa default Filament; halaman *Order Business Revenue* **500** (`ONLY_FULL_GROUP_BY`: Filament mengurutkan per `orders.id` pada query yang di-`GROUP BY`; kolom hitungan juga ditandai sortable); donat kategori menampilkan sumbu X/Y kosong. `sitemap.xml` + `robots.txt` sebagai route. |
+
+Hasil: **215 test / 794 assertion**, baseline Larastan 65.
 
 Data lokal yang perlu dicek (tidak diubah): user 20 memiliki bisnis 128 yang sudah terverifikasi tetapi hanya punya role `partner`, jadi tidak bisa membuka dashboard seller. `BusinessObserver` hanya menambah role saat `is_verified`/`user_id` berubah, jadi data impor seperti ini tidak ikut diperbaiki.
