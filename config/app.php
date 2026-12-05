@@ -29,6 +29,14 @@ return [
     'env' => env('APP_ENV', 'production'),
 
     /*
+    | Public demo site: shows a banner and the demo accounts, and lets the
+    | scheduler reset the database to DemoSeeder every night (demo:reset).
+    | Never enable on a real marketplace.
+    */
+
+    'demo' => (bool) env('APP_DEMO', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------

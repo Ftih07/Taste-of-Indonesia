@@ -24,6 +24,17 @@
         <x-slot:footer>
             New here? <a href="{{ route('register') }}" class="font-semibold text-brand-600 hover:underline">Create an account</a>
             <span class="mt-2 block">Delivery partner? <a href="{{ route('partner.login') }}" class="font-semibold text-brand-600 hover:underline">Courier sign in</a></span>
+            @if (config('app.demo'))
+                <div class="mt-6 rounded-2xl bg-white p-4 text-left text-xs text-ink-soft shadow-card">
+                    <p class="font-semibold text-ink">Demo accounts (password <span class="font-mono">{{ \Database\Seeders\DemoSeeder::PASSWORD }}</span>)</p>
+                    <ul class="mt-2 space-y-1">
+                        <li><span class="font-mono">customer@demo.test</span>: orders, tracking, reviews</li>
+                        <li><span class="font-mono">seller@demo.test</span>: seller dashboard</li>
+                        <li><span class="font-mono">courier@demo.test</span>: courier portal</li>
+                        <li><span class="font-mono">admin@demo.test</span>: admin panel at <a href="{{ url('/admin') }}" class="text-brand-600 underline">/admin</a></li>
+                    </ul>
+                </div>
+            @endif
         </x-slot:footer>
     </x-auth-card>
 </x-layouts.public>

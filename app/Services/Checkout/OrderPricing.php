@@ -52,7 +52,7 @@ class OrderPricing
         return new OrderTotals($subtotal, $tax, $deliveryFeeCents, $shippingCost, $orderFee, $total, $this->grossUp($total));
     }
 
-    private function grossUp(int $netCents): int
+    public function grossUp(int $netCents): int
     {
         $fee = config('marketplace.card_fee');
         $percent = (float) $fee['percent'] * (1 + (float) $fee['gst']);

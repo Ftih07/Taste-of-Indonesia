@@ -45,6 +45,12 @@
 <body class="flex min-h-screen flex-col">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:shadow-card">Skip to content</a>
 
+    @if (config('app.demo'))
+        <div class="bg-ink px-4 py-2 text-center text-xs text-white/80">
+            <i class="fa-solid fa-flask mr-1 text-saffron"></i><strong class="text-white">Demo site.</strong>
+            Data resets every night. Pay with Stripe's test card <span class="font-mono text-white">4242 4242 4242 4242</span>, any future date and CVC.
+        </div>
+    @endif
     <x-site.navbar />
     <x-site.flash />
 

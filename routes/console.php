@@ -16,3 +16,6 @@ Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3 --backof
     ->everyMinute()
     ->withoutOverlapping(5)
     ->when(fn () => (bool) config('queue.worker_via_scheduler'));
+
+// Demo sites only (APP_DEMO=true): back to fresh demo data every night.
+Schedule::command('demo:reset')->dailyAt('04:00')->when(fn () => (bool) config('app.demo'));
