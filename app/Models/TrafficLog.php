@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model; // Import the base Eloquent Model class.
 
 /**
@@ -13,6 +15,19 @@ use Illuminate\Database\Eloquent\Model; // Import the base Eloquent Model class.
  */
 class TrafficLog extends Model
 {
+    use MassPrunable;
+
+    /**
+     * Page views (with IP addresses) are kept for a year, then deleted by
+     * the daily model:prune (see the privacy policy).
+     *
+     * @return Builder<self>
+     */
+    public function prunable(): Builder
+    {
+        return static::where('created_at', '<', now()->subYear());
+    }
+
     /**
      * The table associated with the model.
      * By default, Eloquent assumes the table name is the plural form of the model name.

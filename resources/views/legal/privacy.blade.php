@@ -31,7 +31,7 @@
     <p>Some of these providers (for example Stripe and Google) store information outside Australia, including in the United States. We use providers that protect it to standards comparable to the Australian Privacy Principles.</p>
 
     <h2>How long we keep it and how we protect it</h2>
-    <p>We keep account information while your account is open and order and payment records for as long as tax law requires (generally five years). Access is limited to people who need it, connections are encrypted, and passwords and bank details are stored hashed or encrypted.</p>
+    <p>We keep account information while your account is open, order and payment records for as long as tax law requires (generally five years), and page-view logs for one year. Access is limited to people who need it, connections are encrypted, and passwords and bank details are stored hashed or encrypted.</p>
 
     <h2>Your choices and rights</h2>
     <ul>

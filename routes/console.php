@@ -2,5 +2,17 @@
 
 use Illuminate\Support\Facades\Schedule;
 
+// Production needs one cron entry: * * * * * php artisan schedule:run (see docs/DEPLOY-CPANEL.md).
 Schedule::command('orders:expire-unpaid')->hourly()->withoutOverlapping();
 Schedule::command('orders:expire-unaccepted')->everyFifteenMinutes()->withoutOverlapping();
+
+// Housekeeping: old traffic logs (TrafficLog::prunable), expired reset tokens, old failed jobs.
+Schedule::command('model:prune')->daily();
+Schedule::command('auth:clear-resets')->daily();
+Schedule::command('queue:prune-failed --hours=720')->daily();
+
+// Last, because it runs for up to ~50 seconds of the minute.
+Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3 --backoff=60')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->when(fn () => (bool) config('queue.worker_via_scheduler'));

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ReviewScrapper;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
+use Throwable;
 
 /**
  * Reads public business details from a Google Maps place page with a
@@ -48,11 +49,18 @@ class GoogleMapsScraper
             return null;
         }
 
-        $result = Process::timeout(120)->run([
-            'node',
-            resource_path('scripts/google-maps-scraper.cjs'),
-            $mapsUrl,
-        ]);
+        try {
+            $result = Process::timeout(120)->run([
+                'node',
+                resource_path('scripts/google-maps-scraper.cjs'),
+                $mapsUrl,
+            ]);
+        } catch (Throwable $e) {
+            // Shared hosting usually has no Node/Chromium or blocks proc_open.
+            Log::error('Google Maps scraper could not start', ['error' => $e->getMessage()]);
+
+            return null;
+        }
 
         if ($result->failed()) {
             Log::error('Google Maps scraper failed', ['error' => $result->errorOutput()]);
