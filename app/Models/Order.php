@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * @property DeliveryStatus|null $delivery_status
@@ -120,10 +119,7 @@ class Order extends Model
             return null;
         }
 
-        // Opsi A: kalau file disimpan di public disk (storage:link)
-        return Storage::disk('public')->url($this->invoice_path);
-
-        // Opsi B (lebih aman): gunakan route terproteksi yang serve file
-        // return route('orders.invoice.download', $this->id);
+        // Served by OrderInvoiceController after an authorisation check (private disk).
+        return route('orders.invoice', $this);
     }
 }

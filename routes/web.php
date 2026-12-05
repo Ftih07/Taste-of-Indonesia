@@ -22,6 +22,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderDashboardController;
+use App\Http\Controllers\OrderInvoiceController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\Partner\AuthController as PartnerAuthController;
 use App\Http\Controllers\Partner\OrderController as PartnerOrderController;
@@ -118,6 +119,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/orders', [OrderTrackingController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}/tracking', [OrderTrackingController::class, 'tracking'])->name('orders.tracking');
+    Route::get('/orders/{order}/invoice', OrderInvoiceController::class)->name('orders.invoice');
     Route::get('/order/success/{order}', [CheckoutController::class, 'success'])->name('order.success');
 });
 

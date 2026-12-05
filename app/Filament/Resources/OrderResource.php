@@ -383,7 +383,7 @@ class OrderResource extends Resource
                 TextColumn::make('invoice') // nama kolom tidak harus ada di DB; kita set state manual
                     ->label('Invoice')
                     ->getStateUsing(fn ($record) => $record->invoice_url ? '📄 View' : '-')
-                    ->url(fn ($record) => $record->invoice_url) // bisa juga route('orders.invoice.download', $record)
+                    ->url(fn ($record) => $record->invoice_url)
                     ->openUrlInNewTab()
                     ->sortable(false)
                     ->wrap(),

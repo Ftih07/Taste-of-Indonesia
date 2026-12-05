@@ -17,4 +17,14 @@ class OrderPolicy
     {
         return $this->ownsBusinessOf($user, $record);
     }
+
+    /**
+     * The invoice carries the customer's details: only the buyer, the store and admins.
+     */
+    public function viewInvoice(User $user, Order $record): bool
+    {
+        return (int) $record->user_id === (int) $user->id
+            || $this->ownsBusinessOf($user, $record)
+            || $user->isAdmin();
+    }
 }

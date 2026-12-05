@@ -28,6 +28,7 @@ class PaymentFlowTest extends TestCase
         parent::setUp();
 
         Storage::fake('public');
+        Storage::fake('local');
         $this->gateway = new FakePaymentGateway;
         $this->app->instance(PaymentGateway::class, $this->gateway);
     }
@@ -98,7 +99,8 @@ class PaymentFlowTest extends TestCase
         $this->assertSame(1, Activity::count());
         $this->assertModelMissing($thisBusinessCart);
         $this->assertModelExists($otherBusinessCart);
-        Storage::disk('public')->assertExists($order->fresh()->invoice_path);
+        Storage::disk('local')->assertExists($order->fresh()->invoice_path);
+        Storage::disk('public')->assertMissing($order->fresh()->invoice_path);
     }
 
     public function test_revisiting_success_does_not_downgrade_a_captured_payment(): void

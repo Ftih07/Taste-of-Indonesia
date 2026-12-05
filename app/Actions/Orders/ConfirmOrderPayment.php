@@ -8,9 +8,7 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Payments\PaymentGateway;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Moves an order from "incomplete" to "pending" (authorised, waiting for
@@ -24,6 +22,7 @@ class ConfirmOrderPayment
     public function __construct(
         private readonly PaymentGateway $gateway,
         private readonly MarkOrderPaymentCanceled $markCanceled,
+        private readonly StoreInvoice $storeInvoice,
     ) {}
 
     /**
@@ -82,18 +81,10 @@ class ConfirmOrderPayment
         });
 
         if ($confirmedNow) {
-            $this->storeInvoice($order->fresh(['items.product', 'business', 'user', 'payment']));
+            $order = $order->fresh(['items.product', 'business', 'user', 'payment']);
+            $this->storeInvoice->handle($order);
         }
 
         return true;
-    }
-
-    private function storeInvoice(Order $order): void
-    {
-        $path = "invoices/Invoice-{$order->order_number}.pdf";
-
-        Storage::disk('public')->put($path, Pdf::loadView('orders.invoice', compact('order'))->output());
-
-        $order->update(['invoice_path' => $path]);
     }
 }

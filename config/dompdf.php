@@ -110,7 +110,7 @@ return [
         /**
          * Whether to enable font subsetting or not.
          */
-        'enable_font_subsetting' => false,
+        'enable_font_subsetting' => true, // embeds only the glyphs used: an invoice drops from ~1.6 MB to ~45 KB
 
         /**
          * The PDF rendering backend to use
