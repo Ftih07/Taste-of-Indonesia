@@ -1,3 +1,5 @@
+@use('App\Enums\DeliveryStatus')
+@use('App\Enums\PaymentStatus')
 <x-layouts.dashboard title="Orders">
     @php
         $tabs = [
@@ -75,9 +77,9 @@
             @foreach ($orders as $order)
                 @php
                     $pickup = $order->delivery_option === 'pickup';
-                    $isNew = $order->delivery_status === 'waiting' && $order->payment?->status === 'pending';
+                    $isNew = $order->delivery_status === DeliveryStatus::Waiting && $order->payment?->status === PaymentStatus::Pending;
                     $next = \App\Support\OrderStatusFlow::forSeller($order);
-                    $courier = \App\Support\OrderStatusFlow::isCourierOrder($order) && in_array($order->delivery_status, ['confirmed', 'assigned', 'on_delivery'], true);
+                    $courier = \App\Support\OrderStatusFlow::isCourierOrder($order) && in_array($order->delivery_status, [DeliveryStatus::Confirmed, DeliveryStatus::Assigned, DeliveryStatus::OnDelivery], true);
                 @endphp
                 <li @class(['card grid grid-cols-1 gap-4 p-5 lg:grid-cols-[11rem_minmax(0,1fr)_8rem_auto] lg:items-center', 'ring-2 ring-brand-500' => $isNew])>
                     <div>
@@ -112,7 +114,7 @@
                                 @method('PATCH')
                                 @foreach ($next as $status)
                                     <button type="submit" name="delivery_status" value="{{ $status->value }}" @class(['!px-4 !py-2', 'btn-primary' => $loop->first, 'btn-secondary' => ! $loop->first])>
-                                        @if ($status === \App\Enums\DeliveryStatus::OnDelivery)
+                                        @if ($status === DeliveryStatus::OnDelivery)
                                             <i class="fa-solid fa-truck"></i>Out for delivery
                                         @else
                                             <i class="fa-solid fa-check"></i>{{ $pickup ? 'Collected' : 'Delivered' }}

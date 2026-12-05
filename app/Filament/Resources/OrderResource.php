@@ -24,7 +24,6 @@ use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
-use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -281,7 +280,7 @@ class OrderResource extends Resource
                         ->required()
                         ->disabled(true)
                         ->afterStateHydrated(function ($component, $state, $record) {
-                            $component->state($record->payment?->status);
+                            $component->state($record->payment?->status?->value);
                         }),
                 ]),
             ]);
@@ -297,7 +296,7 @@ class OrderResource extends Resource
 
                 TextColumn::make('fulfilled_by')
                     ->label('Delivered by')
-                    ->formatStateUsing(fn (?string $state) => FulfilledBy::tryFrom((string) $state)?->label() ?? '-'),
+                    ->placeholder('-'),
                 TextColumn::make('partner.name')->label('Partner'),
 
                 TextColumn::make('user.name')
@@ -308,8 +307,9 @@ class OrderResource extends Resource
                     ->label('Business')
                     ->searchable(),
 
-                BadgeColumn::make('delivery_status')
-                    ->colors(DeliveryStatus::colors())
+                // Label and colour come from the DeliveryStatus enum (cast on Order).
+                TextColumn::make('delivery_status')
+                    ->badge()
                     ->sortable(),
 
                 TextColumn::make('gross_price')
@@ -430,7 +430,7 @@ class OrderResource extends Resource
                         $record->update(array_filter([
                             'partner_id' => $data['partner_id'],
                             // Handing a confirmed order to a courier moves it to "Courier assigned" (customer is notified).
-                            'delivery_status' => $record->delivery_status === DeliveryStatus::Confirmed->value ? DeliveryStatus::Assigned->value : null,
+                            'delivery_status' => $record->delivery_status === DeliveryStatus::Confirmed ? DeliveryStatus::Assigned->value : null,
                         ]));
 
                         self::messagePartner((int) $data['partner_id'], "Good on ya! Order #{$record->order_number} is now yours to handle.");
@@ -493,8 +493,8 @@ class OrderResource extends Resource
                         }
                     })
                     ->visible(
-                        fn (Order $record) => $record->delivery_status === DeliveryStatus::Waiting->value &&
-                            $record->payment?->status === PaymentStatus::Pending->value
+                        fn (Order $record) => $record->delivery_status === DeliveryStatus::Waiting &&
+                            $record->payment?->status === PaymentStatus::Pending
                     ),
 
                 // Cancel Payment
@@ -520,8 +520,8 @@ class OrderResource extends Resource
                         }
                     })
                     ->visible(
-                        fn (Order $record) => $record->delivery_status === DeliveryStatus::Waiting->value &&
-                            $record->payment?->status === PaymentStatus::Pending->value
+                        fn (Order $record) => $record->delivery_status === DeliveryStatus::Waiting &&
+                            $record->payment?->status === PaymentStatus::Pending
                     ),
             ])
             ->headerActions([

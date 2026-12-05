@@ -3,12 +3,13 @@
 namespace App\Enums;
 
 use App\Enums\Concerns\HasValues;
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
 
 /**
- * orders.delivery_status. Not cast on the model yet: Blade views still
- * compare plain strings, so use ->value when reading or writing.
+ * orders.delivery_status (cast on Order).
  */
-enum DeliveryStatus: string
+enum DeliveryStatus: string implements HasColor, HasLabel
 {
     use HasValues;
 
@@ -30,6 +31,11 @@ enum DeliveryStatus: string
     /**
      * Filament colour.
      */
+    public function getColor(): string
+    {
+        return $this->color();
+    }
+
     public function color(): string
     {
         return match ($this) {

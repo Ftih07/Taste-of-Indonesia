@@ -1,5 +1,5 @@
 <x-layouts.dashboard title="Menu">
-    @php $canSell = $business->orders_status === 'approved'; @endphp
+    @php $canSell = $business->orders_status === App\Enums\OrdersActivation::Approved; @endphp
 
     <x-dashboard.header title="Menu" subtitle="Your products, the categories that group them on your store page, and the choices customers can add.">
         <x-slot:actions>

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Security;
 
+use App\Enums\DeliveryStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Business;
 use App\Models\Category;
 use App\Models\Order;
@@ -37,8 +39,8 @@ class SellerOwnershipTest extends TestCase
         $this->patch(route('dashboard.orders.reject', $order))->assertForbidden();
         $this->patch(route('dashboard.orders.updateStatus', $order), ['delivery_status' => 'delivered'])->assertForbidden();
 
-        $this->assertSame('waiting', $order->fresh()->delivery_status);
-        $this->assertSame('pending', $order->payment->fresh()->status);
+        $this->assertSame(DeliveryStatus::Waiting, $order->fresh()->delivery_status);
+        $this->assertSame(PaymentStatus::Pending, $order->payment->fresh()->status);
     }
 
     public function test_can_update_status_of_own_order(): void
@@ -50,7 +52,7 @@ class SellerOwnershipTest extends TestCase
             ->patch(route('dashboard.orders.updateStatus', $order), ['delivery_status' => 'on_delivery'])
             ->assertRedirect(route('dashboard.orders.show', $order->id));
 
-        $this->assertSame('on_delivery', $order->fresh()->delivery_status);
+        $this->assertSame(DeliveryStatus::OnDelivery, $order->fresh()->delivery_status);
     }
 
     public function test_cannot_delete_another_businesses_option_group_or_category(): void

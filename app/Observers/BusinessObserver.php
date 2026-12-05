@@ -17,8 +17,8 @@ class BusinessObserver
         if (! $business->getOriginal('is_verified') && $business->is_verified) {
             $business->user?->addRole(RoleName::Seller->value);
 
-            if ($business->orders_status !== OrdersActivation::Rejected->value) {
-                $business->orders_status = OrdersActivation::Approved->value;
+            if ($business->orders_status !== OrdersActivation::Rejected) {
+                $business->orders_status = OrdersActivation::Approved;
             }
         }
 
@@ -33,7 +33,7 @@ class BusinessObserver
 
             // An unowned business can't sell until someone claims it again.
             $business->is_verified = false;
-            $business->orders_status = OrdersActivation::NotRequested->value;
+            $business->orders_status = OrdersActivation::NotRequested;
         }
     }
 

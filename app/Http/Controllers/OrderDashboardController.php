@@ -26,7 +26,7 @@ class OrderDashboardController extends Controller
 
         // Verified businesses can sell; the only other state a seller can be in
         // is "paused by an admin" (orders_status = rejected).
-        if ($business->orders_status !== OrdersActivation::Approved->value) {
+        if ($business->orders_status !== OrdersActivation::Approved) {
             return view('dashboard.orders.suspended', compact('business'));
         }
 

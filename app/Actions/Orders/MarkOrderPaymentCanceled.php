@@ -18,11 +18,11 @@ class MarkOrderPaymentCanceled
         return DB::transaction(function () use ($order) {
             $payment = $order->payment()->lockForUpdate()->first();
 
-            if (! $payment || ! in_array($payment->status, [PaymentStatus::Incomplete->value, PaymentStatus::Pending->value], true)) {
+            if (! $payment || ! in_array($payment->status, [PaymentStatus::Incomplete, PaymentStatus::Pending], true)) {
                 return false;
             }
 
-            $wasAuthorised = $payment->status === PaymentStatus::Pending->value;
+            $wasAuthorised = $payment->status === PaymentStatus::Pending;
 
             $payment->update(['status' => PaymentStatus::Failed->value]);
 

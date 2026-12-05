@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Flows;
 
+use App\Enums\OrdersActivation;
 use App\Filament\Resources\BusinessClaimResource\Pages\ListBusinessClaims;
 use App\Models\Business;
 use App\Models\BusinessClaim;
@@ -19,7 +20,7 @@ class SellerOnboardingTest extends TestCase
 
         $business->update(['is_verified' => true]);
 
-        $this->assertSame('approved', $business->fresh()->orders_status);
+        $this->assertSame(OrdersActivation::Approved, $business->fresh()->orders_status);
         $this->assertTrue($owner->fresh()->hasRole('seller'));
         $this->actingAs($owner->fresh())->get(route('dashboard.orders'))->assertOk()->assertViewIs('dashboard.orders.index');
     }
@@ -30,7 +31,7 @@ class SellerOnboardingTest extends TestCase
 
         $business->update(['is_verified' => true]);
 
-        $this->assertSame('rejected', $business->fresh()->orders_status);
+        $this->assertSame(OrdersActivation::Rejected, $business->fresh()->orders_status);
     }
 
     public function test_approving_a_claim_verifies_the_business(): void
@@ -46,7 +47,7 @@ class SellerOnboardingTest extends TestCase
         $business->refresh();
         $this->assertSame($customer->id, $business->user_id);
         $this->assertTrue((bool) $business->is_verified);
-        $this->assertSame('approved', $business->orders_status);
+        $this->assertSame(OrdersActivation::Approved, $business->orders_status);
     }
 
     public function test_paused_sellers_see_why_instead_of_an_activation_request(): void

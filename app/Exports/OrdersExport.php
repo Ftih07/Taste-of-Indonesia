@@ -84,8 +84,8 @@ class OrdersExport implements FromCollection, ShouldAutoSize, WithColumnFormatti
             $order->order_number,
             $order->business?->name ?? '-',
             $order->user?->name ?? '-',
-            ucfirst($order->payment?->status ?? '-'),
-            ucfirst(str_replace('_', ' ', $order->delivery_status)),
+            $order->payment?->status?->label() ?? '-',
+            $order->delivery_status?->label() ?? '-',
             (float) $order->gross_price,
             (float) ($order->total_price - $order->order_fee),
             $order->created_at?->format('Y-m-d H:i'),
@@ -142,7 +142,7 @@ class OrdersExport implements FromCollection, ShouldAutoSize, WithColumnFormatti
                     $deliveryCell = "E{$row}";
 
                     // Payment status
-                    $status = strtolower($order->payment?->status ?? '');
+                    $status = $order->payment?->status?->value;
                     if ($status === 'pending') {
                         $sheet->getStyle($paymentCell)->getFont()->getColor()->setRGB('e6b800'); // kuning
                     } elseif ($status === 'paid') {
@@ -152,7 +152,7 @@ class OrdersExport implements FromCollection, ShouldAutoSize, WithColumnFormatti
                     }
 
                     // Delivery status
-                    $dStatus = strtolower($order->delivery_status ?? '');
+                    $dStatus = $order->delivery_status?->value;
                     if ($dStatus === 'delivered') {
                         $sheet->getStyle($deliveryCell)->getFont()->getColor()->setRGB('008000'); // hijau
                     } elseif ($dStatus === 'canceled') {

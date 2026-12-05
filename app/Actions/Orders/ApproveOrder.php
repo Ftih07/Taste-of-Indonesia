@@ -33,7 +33,7 @@ class ApproveOrder
         DB::transaction(function () use ($order, $fulfilledBy) {
             $order = Order::with('items', 'payment')->lockForUpdate()->findOrFail($order->id);
 
-            if ($order->payment?->status !== PaymentStatus::Pending->value || $order->delivery_status !== DeliveryStatus::Waiting->value) {
+            if ($order->payment?->status !== PaymentStatus::Pending || $order->delivery_status !== DeliveryStatus::Waiting) {
                 throw new OrderStateException('This order cannot be approved in its current state.');
             }
 

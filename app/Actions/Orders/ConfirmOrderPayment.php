@@ -37,8 +37,8 @@ class ConfirmOrderPayment
             return false;
         }
 
-        if ($payment->status !== PaymentStatus::Incomplete->value) {
-            return in_array($payment->status, [PaymentStatus::Pending->value, PaymentStatus::Paid->value], true);
+        if ($payment->status !== PaymentStatus::Incomplete) {
+            return in_array($payment->status, [PaymentStatus::Pending, PaymentStatus::Paid], true);
         }
 
         $status = $this->gateway->status((string) $payment->transaction_id);
@@ -56,7 +56,7 @@ class ConfirmOrderPayment
         $confirmedNow = DB::transaction(function () use ($order) {
             $payment = Payment::whereKey($order->payment_id)->lockForUpdate()->firstOrFail();
 
-            if ($payment->status !== PaymentStatus::Incomplete->value) {
+            if ($payment->status !== PaymentStatus::Incomplete) {
                 return false;
             }
 

@@ -1,10 +1,12 @@
+@use('App\Enums\DeliveryStatus')
+@use('App\Enums\PaymentStatus')
 <x-layouts.dashboard :title="'Order #'.$order->order_number">
     @php
         $pickup = $order->delivery_option === 'pickup';
-        $isNew = $order->delivery_status === 'waiting' && $order->payment?->status === 'pending';
+        $isNew = $order->delivery_status === DeliveryStatus::Waiting && $order->payment?->status === PaymentStatus::Pending;
         $isCourier = \App\Support\OrderStatusFlow::isCourierOrder($order);
-        $current = array_search(\App\Enums\DeliveryStatus::tryFrom((string) $order->delivery_status), $timeline, true);
-        $canceled = $order->delivery_status === 'canceled';
+        $current = array_search($order->delivery_status, $timeline, true);
+        $canceled = $order->delivery_status === DeliveryStatus::Canceled;
         $payout = $order->total_price - $order->order_fee;
         $pickupPlace = $order->pickupBusiness ?? $business;
         $placed = $order->created_at->timezone(config('marketplace.timezone'));
@@ -123,7 +125,7 @@
                         @method('PATCH')
                         <button type="submit" class="btn-ghost w-full text-red-600 hover:bg-red-50 hover:text-red-700">Reject order</button>
                     </form>
-                @elseif ($isCourier && in_array($order->delivery_status, ['confirmed', 'assigned', 'on_delivery'], true))
+                @elseif ($isCourier && in_array($order->delivery_status, [DeliveryStatus::Confirmed, DeliveryStatus::Assigned, DeliveryStatus::OnDelivery], true))
                     <h2 class="text-xl font-bold">Courier delivery</h2>
                     <p class="mt-2 text-sm text-ink-muted">
                         @if ($order->partner)
@@ -139,7 +141,7 @@
                         @method('PATCH')
                         @foreach ($nextStatuses as $status)
                             <button type="submit" name="delivery_status" value="{{ $status->value }}" @class(['w-full', 'btn-primary' => $loop->first, 'btn-secondary' => ! $loop->first])>
-                                @if ($status === \App\Enums\DeliveryStatus::OnDelivery)
+                                @if ($status === DeliveryStatus::OnDelivery)
                                     <i class="fa-solid fa-truck"></i>Out for delivery
                                 @else
                                     <i class="fa-solid fa-check"></i>{{ $pickup ? 'Customer collected it' : 'Delivered' }}
@@ -148,7 +150,7 @@
                         @endforeach
                     </form>
                     <p class="mt-3 text-xs text-ink-muted">The customer gets a notification and a chat message for each update.</p>
-                @elseif ($order->delivery_status === 'delivered')
+                @elseif ($order->delivery_status === DeliveryStatus::Delivered)
                     <h2 class="text-xl font-bold">Completed</h2>
                     <p class="mt-2 text-sm text-ink-muted">{{ $pickup ? 'The customer collected this order.' : 'This order was delivered.' }}</p>
                 @elseif ($canceled)
@@ -169,11 +171,11 @@
                             @php
                                 $done = $current !== false && $i <= $current;
                                 $label = match ($step) {
-                                    \App\Enums\DeliveryStatus::Waiting => 'Order placed',
-                                    \App\Enums\DeliveryStatus::Confirmed => 'Accepted',
-                                    \App\Enums\DeliveryStatus::Assigned => 'Courier assigned',
-                                    \App\Enums\DeliveryStatus::OnDelivery => 'Out for delivery',
-                                    \App\Enums\DeliveryStatus::Delivered => $pickup ? 'Collected' : 'Delivered',
+                                    DeliveryStatus::Waiting => 'Order placed',
+                                    DeliveryStatus::Confirmed => 'Accepted',
+                                    DeliveryStatus::Assigned => 'Courier assigned',
+                                    DeliveryStatus::OnDelivery => 'Out for delivery',
+                                    DeliveryStatus::Delivered => $pickup ? 'Collected' : 'Delivered',
                                     default => $step->label(),
                                 };
                             @endphp

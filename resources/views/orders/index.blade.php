@@ -1,3 +1,4 @@
+@use('App\Enums\DeliveryStatus')
 @php
     $statCards = [
         ['Waiting for store', $stats['pending'], 'fa-hourglass-half', 'waiting'],
@@ -50,7 +51,7 @@
                     <label class="block text-sm font-medium">Status
                         <select name="status" class="input mt-1">
                             <option value="">Any status</option>
-                            @foreach (App\Enums\DeliveryStatus::cases() as $status)
+                            @foreach (DeliveryStatus::cases() as $status)
                                 <option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ $status->label() }}</option>
                             @endforeach
                         </select>
@@ -112,7 +113,7 @@
                             <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink/5 pt-4">
                                 <span class="font-display text-xl font-bold">A${{ number_format($order->gross_price, 2) }}</span>
                                 <div class="flex flex-wrap gap-2">
-                                    @if ($order->delivery_status === 'delivered')
+                                    @if ($order->delivery_status === DeliveryStatus::Delivered)
                                         @if ($order->testimonial)
                                             <span class="badge bg-emerald-50 text-emerald-700"><i class="fa-solid fa-circle-check"></i>Reviewed</span>
                                         @else

@@ -91,7 +91,7 @@ class OrderTrackingController extends Controller
             ->where('user_id', Auth::id())
             ->findOrFail($request->integer('order_id'));
 
-        if ($order->delivery_status !== 'delivered') {
+        if ($order->delivery_status !== DeliveryStatus::Delivered) {
             return back()->with('error', 'You can review an order once it has been delivered.');
         }
 

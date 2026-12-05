@@ -1,9 +1,10 @@
+@use('App\Enums\DeliveryStatus')
 <x-layouts.dashboard :title="'Delivery #'.$order->order_number" area="partner">
     @php
         $store = $order->pickupBusiness ?? $order->business;
         $mapsLink = fn ($lat, $lng, $address) => 'https://www.google.com/maps/dir/?api=1&destination='.($lat && $lng ? $lat.','.$lng : urlencode((string) $address));
         $customerPhone = $order->user?->contact ? preg_replace('/[^\d+]/', '', $order->user->contact) : null;
-        $current = array_search(\App\Enums\DeliveryStatus::tryFrom((string) $order->delivery_status), $timeline, true);
+        $current = array_search($order->delivery_status, $timeline, true);
         $stops = [
             [
                 'Pick up from', $store->name ?? 'Store', $store->address ?? '', 'fa-store', 'bg-brand-50 text-brand-600',
@@ -87,28 +88,28 @@
             <section class="card p-6 {{ $nextStatuses ? 'ring-2 ring-brand-500' : '' }}">
                 @if ($nextStatuses)
                     @php $next = $nextStatuses[0]; @endphp
-                    <h2 class="text-xl font-bold">{{ $next === \App\Enums\DeliveryStatus::OnDelivery ? 'Collected the order?' : 'Handed it over?' }}</h2>
+                    <h2 class="text-xl font-bold">{{ $next === DeliveryStatus::OnDelivery ? 'Collected the order?' : 'Handed it over?' }}</h2>
                     <p class="mt-2 text-sm text-ink-muted">
-                        {{ $next === \App\Enums\DeliveryStatus::OnDelivery
+                        {{ $next === DeliveryStatus::OnDelivery
                             ? 'Tap when you have the order and are on your way. The customer is told it is coming.'
                             : 'Tap once the customer has the order. This completes the delivery.' }}
                     </p>
                     <form method="POST" action="{{ route('partner.orders.status', $order) }}" class="mt-5"
-                          @if ($next === \App\Enums\DeliveryStatus::Delivered) x-data x-on:submit="if (! confirm('Mark this order as delivered?')) $event.preventDefault()" @endif>
+                          @if ($next === DeliveryStatus::Delivered) x-data x-on:submit="if (! confirm('Mark this order as delivered?')) $event.preventDefault()" @endif>
                         @csrf
                         @method('PATCH')
                         <button type="submit" name="delivery_status" value="{{ $next->value }}" class="btn-primary w-full !py-3 text-base">
-                            @if ($next === \App\Enums\DeliveryStatus::OnDelivery)
+                            @if ($next === DeliveryStatus::OnDelivery)
                                 <i class="fa-solid fa-motorcycle"></i>Picked up, on my way
                             @else
                                 <i class="fa-solid fa-house-circle-check"></i>Delivered
                             @endif
                         </button>
                     </form>
-                @elseif ($order->delivery_status === 'delivered')
+                @elseif ($order->delivery_status === DeliveryStatus::Delivered)
                     <h2 class="text-xl font-bold">Delivered</h2>
                     <p class="mt-2 text-sm text-ink-muted">Thanks! This delivery is complete.</p>
-                @elseif ($order->delivery_status === 'canceled')
+                @elseif ($order->delivery_status === DeliveryStatus::Canceled)
                     <h2 class="text-xl font-bold">Canceled</h2>
                     <p class="mt-2 text-sm text-ink-muted">This order was canceled. No need to deliver it.</p>
                 @else
@@ -118,7 +119,7 @@
                 @error('delivery_status')<p class="mt-3 text-sm text-red-600">{{ $message }}</p>@enderror
             </section>
 
-            @if ($order->delivery_status !== 'canceled')
+            @if ($order->delivery_status !== DeliveryStatus::Canceled)
                 <section class="card p-6">
                     <h2 class="text-lg font-bold">Progress</h2>
                     <ol class="mt-4">
@@ -133,11 +134,11 @@
                                 </span>
                                 <span @class(['text-sm', 'font-semibold' => $i === $current, 'text-ink-muted' => ! $done])>
                                     {{ match ($step) {
-                                        \App\Enums\DeliveryStatus::Waiting => 'Order placed',
-                                        \App\Enums\DeliveryStatus::Confirmed => 'Accepted by the store',
-                                        \App\Enums\DeliveryStatus::Assigned => 'Assigned to you',
-                                        \App\Enums\DeliveryStatus::OnDelivery => 'On the way',
-                                        \App\Enums\DeliveryStatus::Delivered => 'Delivered',
+                                        DeliveryStatus::Waiting => 'Order placed',
+                                        DeliveryStatus::Confirmed => 'Accepted by the store',
+                                        DeliveryStatus::Assigned => 'Assigned to you',
+                                        DeliveryStatus::OnDelivery => 'On the way',
+                                        DeliveryStatus::Delivered => 'Delivered',
                                         default => $step->label(),
                                     } }}
                                 </span>

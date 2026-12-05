@@ -13,6 +13,14 @@ trait HasValues
     }
 
     /**
+     * Filament shows this label for the enum in tables, badges and selects.
+     */
+    public function getLabel(): ?string
+    {
+        return $this->label();
+    }
+
+    /**
      * value => label, for selects and filters.
      *
      * @return array<string, string>

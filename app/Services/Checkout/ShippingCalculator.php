@@ -84,7 +84,7 @@ class ShippingCalculator
         $units = (int) ceil($distanceKm / max((float) $business->per_km_unit, 0.01));
         $perKm = self::cents($business->per_km_rate) * $units;
 
-        return match (ShippingType::from($business->shipping_type)) {
+        return match ($business->shipping_type ?? ShippingType::Flat) {
             ShippingType::Flat => self::cents($business->flat_rate),
             ShippingType::PerKm => $perKm,
             ShippingType::FlatPlusPerKm => self::cents($business->flat_rate) + $perKm,

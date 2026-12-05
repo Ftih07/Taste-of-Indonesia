@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Flows;
 
+use App\Enums\DeliveryStatus;
+use App\Enums\FulfilledBy;
 use App\Filament\Resources\OrderResource\Pages\EditOrder;
 use App\Filament\Resources\OrderResource\Pages\ListOrders;
 use App\Models\Business;
@@ -43,7 +45,7 @@ class DeliveryFlowTest extends TestCase
         $this->actingAs($this->seller)->patch(route('dashboard.orders.approve', $order))
             ->assertSessionHasErrors('fulfilled_by');
 
-        $this->assertSame('waiting', $order->fresh()->delivery_status);
+        $this->assertSame(DeliveryStatus::Waiting, $order->fresh()->delivery_status);
     }
 
     public function test_seller_delivered_orders_move_through_on_delivery_to_delivered(): void
@@ -56,8 +58,8 @@ class DeliveryFlowTest extends TestCase
         $this->patch(route('dashboard.orders.updateStatus', $order), ['delivery_status' => 'on_delivery'])->assertSessionHasNoErrors();
         $this->patch(route('dashboard.orders.updateStatus', $order), ['delivery_status' => 'delivered'])->assertSessionHasNoErrors();
 
-        $this->assertSame('delivered', $order->fresh()->delivery_status);
-        $this->assertSame('seller', $order->fresh()->fulfilled_by);
+        $this->assertSame(DeliveryStatus::Delivered, $order->fresh()->delivery_status);
+        $this->assertSame(FulfilledBy::Seller, $order->fresh()->fulfilled_by);
     }
 
     public function test_pickup_orders_go_straight_to_collected(): void
@@ -88,7 +90,7 @@ class DeliveryFlowTest extends TestCase
             ->assertCanSeeTableRecords([$order])
             ->callTableAction('assignPartner', $order, ['partner_id' => $partner->id]);
 
-        $this->assertSame('assigned', $order->fresh()->delivery_status);
+        $this->assertSame(DeliveryStatus::Assigned, $order->fresh()->delivery_status);
 
         $otherPartner = $this->userWithRole('partner');
         $this->actingAs($otherPartner)->patch(route('partner.orders.status', $order), ['delivery_status' => 'on_delivery'])
@@ -97,7 +99,7 @@ class DeliveryFlowTest extends TestCase
         $this->actingAs($partner)->patch(route('partner.orders.status', $order), ['delivery_status' => 'on_delivery'])->assertSessionHasNoErrors();
         $this->actingAs($partner)->patch(route('partner.orders.status', $order), ['delivery_status' => 'delivered'])->assertSessionHasNoErrors();
 
-        $this->assertSame('delivered', $order->fresh()->delivery_status);
+        $this->assertSame(DeliveryStatus::Delivered, $order->fresh()->delivery_status);
     }
 
     public function test_admins_cannot_delete_orders(): void

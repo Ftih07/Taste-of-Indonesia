@@ -28,7 +28,7 @@ class OrderStatusFlow
             return [];
         }
 
-        return match (DeliveryStatus::tryFrom((string) $order->delivery_status)) {
+        return match ($order->delivery_status) {
             DeliveryStatus::Confirmed => $order->delivery_option === 'pickup'
                 ? [DeliveryStatus::Delivered]
                 : [DeliveryStatus::OnDelivery, DeliveryStatus::Delivered],
@@ -46,7 +46,7 @@ class OrderStatusFlow
             return [];
         }
 
-        return match (DeliveryStatus::tryFrom((string) $order->delivery_status)) {
+        return match ($order->delivery_status) {
             DeliveryStatus::Assigned => [DeliveryStatus::OnDelivery],
             DeliveryStatus::OnDelivery => [DeliveryStatus::Delivered],
             default => [],
@@ -84,7 +84,7 @@ class OrderStatusFlow
 
     public static function isCourierOrder(Order $order): bool
     {
-        return $order->fulfilled_by === FulfilledBy::Courier->value;
+        return $order->fulfilled_by === FulfilledBy::Courier;
     }
 
     /**
@@ -94,11 +94,11 @@ class OrderStatusFlow
     {
         return self::isCourierOrder($order)
             && $order->partner_id === null
-            && $order->delivery_status === DeliveryStatus::Confirmed->value;
+            && $order->delivery_status === DeliveryStatus::Confirmed;
     }
 
     private static function isAccepted(Order $order): bool
     {
-        return $order->payment?->status === PaymentStatus::Paid->value;
+        return $order->payment?->status === PaymentStatus::Paid;
     }
 }

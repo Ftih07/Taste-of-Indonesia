@@ -5,6 +5,7 @@
 namespace App\Models;
 
 use App\Enums\DeliveryStatus;
+use App\Enums\FulfilledBy;
 use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * @property DeliveryStatus|null $delivery_status
+ * @property FulfilledBy|null $fulfilled_by
+ */
 class Order extends Model
 {
     use HasFactory;
@@ -49,6 +54,8 @@ class Order extends Model
 
     protected $casts = [
         'order_date' => 'datetime',
+        'delivery_status' => DeliveryStatus::class,
+        'fulfilled_by' => FulfilledBy::class,
     ];
 
     /** @return BelongsTo<Cart, $this> */

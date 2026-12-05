@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Payments;
 
+use App\Enums\DeliveryStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Activity;
 use App\Models\Business;
 use App\Models\Cart;
@@ -58,7 +60,7 @@ class PaymentFlowTest extends TestCase
         $this->assertSame('aud', $this->gateway->authorizations[0]['currency']);
 
         $order = Order::sole();
-        $this->assertSame('incomplete', $order->payment->status);
+        $this->assertSame(PaymentStatus::Incomplete, $order->payment->status);
         $this->assertSame('pi_fake_1', $order->payment->transaction_id);
         $this->assertEquals(20, $order->subtotal);
     }
@@ -70,7 +72,7 @@ class PaymentFlowTest extends TestCase
         $this->actingAs($order->user)->get(route('order.success', $order))
             ->assertRedirect(route('orders.index'));
 
-        $this->assertSame('incomplete', $order->payment->fresh()->status);
+        $this->assertSame(PaymentStatus::Incomplete, $order->payment->fresh()->status);
         $this->assertSame(0, Activity::count());
         $this->assertNull($order->fresh()->invoice_path);
     }
@@ -92,7 +94,7 @@ class PaymentFlowTest extends TestCase
             ->assertSee($order->order_number)
             ->assertSee('Download invoice');
 
-        $this->assertSame('pending', $order->payment->fresh()->status);
+        $this->assertSame(PaymentStatus::Pending, $order->payment->fresh()->status);
         $this->assertSame(1, Activity::count());
         $this->assertModelMissing($thisBusinessCart);
         $this->assertModelExists($otherBusinessCart);
@@ -106,7 +108,7 @@ class PaymentFlowTest extends TestCase
 
         $this->actingAs($order->user)->get(route('order.success', $order))->assertOk();
 
-        $this->assertSame('paid', $order->payment->fresh()->status);
+        $this->assertSame(PaymentStatus::Paid, $order->payment->fresh()->status);
     }
 
     public function test_customers_cannot_open_someone_elses_success_page(): void
@@ -129,7 +131,7 @@ class PaymentFlowTest extends TestCase
 
         $this->postJson(route('stripe.webhook'), [], ['Stripe-Signature' => 'valid'])->assertNoContent();
 
-        $this->assertSame('pending', $order->payment->fresh()->status);
+        $this->assertSame(PaymentStatus::Pending, $order->payment->fresh()->status);
     }
 
     public function test_webhook_cancellation_closes_the_order(): void
@@ -139,8 +141,8 @@ class PaymentFlowTest extends TestCase
 
         $this->postJson(route('stripe.webhook'), [], ['Stripe-Signature' => 'valid'])->assertNoContent();
 
-        $this->assertSame('failed', $order->payment->fresh()->status);
-        $this->assertSame('canceled', $order->fresh()->delivery_status);
+        $this->assertSame(PaymentStatus::Failed, $order->payment->fresh()->status);
+        $this->assertSame(DeliveryStatus::Canceled, $order->fresh()->delivery_status);
     }
 
     public function test_seller_approval_captures_once_and_reserves_stock(): void
@@ -155,8 +157,8 @@ class PaymentFlowTest extends TestCase
 
         $this->assertSame([$order->payment->transaction_id], $this->gateway->captured);
         $this->assertSame(3, $product->fresh()->stock);
-        $this->assertSame('paid', $order->payment->fresh()->status);
-        $this->assertSame('confirmed', $order->fresh()->delivery_status);
+        $this->assertSame(PaymentStatus::Paid, $order->payment->fresh()->status);
+        $this->assertSame(DeliveryStatus::Confirmed, $order->fresh()->delivery_status);
     }
 
     public function test_seller_approval_without_enough_stock_does_not_capture(): void
@@ -170,7 +172,7 @@ class PaymentFlowTest extends TestCase
 
         $this->assertSame([], $this->gateway->captured);
         $this->assertSame(1, $product->fresh()->stock);
-        $this->assertSame('pending', $order->payment->fresh()->status);
+        $this->assertSame(PaymentStatus::Pending, $order->payment->fresh()->status);
     }
 
     public function test_seller_rejection_releases_the_authorisation(): void
@@ -181,8 +183,8 @@ class PaymentFlowTest extends TestCase
         $this->actingAs($seller)->patch(route('dashboard.orders.reject', $order))->assertSessionHasNoErrors();
 
         $this->assertSame([$order->payment->transaction_id], $this->gateway->canceled);
-        $this->assertSame('failed', $order->payment->fresh()->status);
-        $this->assertSame('canceled', $order->fresh()->delivery_status);
+        $this->assertSame(PaymentStatus::Failed, $order->payment->fresh()->status);
+        $this->assertSame(DeliveryStatus::Canceled, $order->fresh()->delivery_status);
     }
 
     public function test_unpaid_orders_expire_after_a_day(): void
@@ -197,9 +199,9 @@ class PaymentFlowTest extends TestCase
 
         $this->artisan('orders:expire-unpaid')->assertSuccessful();
 
-        $this->assertSame('canceled', $stale->fresh()->delivery_status);
+        $this->assertSame(DeliveryStatus::Canceled, $stale->fresh()->delivery_status);
         $this->assertSame(['pi_test'], $this->gateway->canceled);
-        $this->assertSame('incomplete', $recent->payment->fresh()->status);
-        $this->assertSame('pending', $paid->payment->fresh()->status);
+        $this->assertSame(PaymentStatus::Incomplete, $recent->payment->fresh()->status);
+        $this->assertSame(PaymentStatus::Pending, $paid->payment->fresh()->status);
     }
 }

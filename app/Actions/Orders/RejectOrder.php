@@ -21,7 +21,7 @@ class RejectOrder
      */
     public function handle(Order $order): void
     {
-        if ($order->payment?->status !== PaymentStatus::Pending->value) {
+        if ($order->payment?->status !== PaymentStatus::Pending) {
             throw new OrderStateException('This order cannot be rejected in its current state.');
         }
 

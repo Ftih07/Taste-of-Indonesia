@@ -1,3 +1,4 @@
+@use('App\Enums\DeliveryStatus')
 <x-layouts.dashboard title="Deliveries" area="partner">
     <x-dashboard.header title="Deliveries" subtitle="Orders assigned to you. Collect them from the store, then mark them delivered." />
 
@@ -26,7 +27,7 @@
                 @php $store = $order->pickupBusiness ?? $order->business; @endphp
                 <li>
                     <a href="{{ route('partner.orders.show', $order->id) }}"
-                       @class(['card block p-5 transition hover:-translate-y-0.5 hover:shadow-lg', 'ring-2 ring-brand-500' => $order->delivery_status === 'on_delivery'])>
+                       @class(['card block p-5 transition hover:-translate-y-0.5 hover:shadow-lg', 'ring-2 ring-brand-500' => $order->delivery_status === DeliveryStatus::OnDelivery])>
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <p class="font-semibold">#{{ $order->order_number }}</p>

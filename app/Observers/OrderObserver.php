@@ -2,7 +2,6 @@
 
 namespace App\Observers;
 
-use App\Enums\DeliveryStatus;
 use App\Events\OrderStatusChanged;
 use App\Models\Order;
 
@@ -14,7 +13,7 @@ class OrderObserver
             return;
         }
 
-        $to = DeliveryStatus::tryFrom((string) $order->delivery_status);
+        $to = $order->delivery_status;
 
         if ($to === null) {
             return;
@@ -22,7 +21,7 @@ class OrderObserver
 
         OrderStatusChanged::dispatch(
             $order,
-            DeliveryStatus::tryFrom((string) $order->getOriginal('delivery_status')),
+            $order->getOriginal('delivery_status'),
             $to,
             auth()->id(),
         );

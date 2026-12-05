@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DeliveryStatus;
 use App\Filament\Resources\OrderResource\Pages\EditOrder;
 use App\Models\Chat;
 use App\Models\Message;
@@ -57,7 +58,7 @@ class OrderNotificationsTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertSame('assigned', $order->fresh()->delivery_status);
+        $this->assertSame(DeliveryStatus::Assigned, $order->fresh()->delivery_status);
         $this->assertSame(1, Notification::where('user_id', $order->user_id)->count());
         $this->assertSame(1, Notification::where('user_id', $partner->id)->count());
 
@@ -83,7 +84,7 @@ class OrderNotificationsTest extends TestCase
 
         $this->artisan('orders:expire-unpaid')->assertSuccessful();
 
-        $this->assertSame('canceled', $order->fresh()->delivery_status);
+        $this->assertSame(DeliveryStatus::Canceled, $order->fresh()->delivery_status);
         $this->assertSame(0, Notification::count());
         $this->assertSame(0, Message::count());
     }

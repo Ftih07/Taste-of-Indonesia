@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OrdersActivation;
+use App\Enums\ShippingType;
 use App\Models\Concerns\HasStableSlug;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -89,6 +90,8 @@ class Business extends Model
         'contact' => 'array',    // Casts 'contact' JSON string to a PHP array.
         'order' => 'array',    // Casts 'order' JSON string to a PHP array.
         'reserve' => 'array',    // Casts 'reserve' JSON string to a PHP array.
+        'orders_status' => OrdersActivation::class,
+        'shipping_type' => ShippingType::class,
     ];
 
     protected $appends = ['is_open'];
@@ -99,7 +102,7 @@ class Business extends Model
      */
     public function getTakesOnlineOrdersAttribute(): bool
     {
-        return $this->orders_status === OrdersActivation::Approved->value
+        return $this->orders_status === OrdersActivation::Approved
             && ($this->supports_delivery || $this->supports_pickup);
     }
 

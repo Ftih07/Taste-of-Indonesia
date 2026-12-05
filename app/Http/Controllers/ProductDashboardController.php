@@ -70,7 +70,7 @@ class ProductDashboardController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
-        if ($business->orders_status !== OrdersActivation::Approved->value) {
+        if ($business->orders_status !== OrdersActivation::Approved) {
             return response()->json(['success' => false, 'message' => 'Your store needs to be approved before you can sell.'], 403);
         }
 

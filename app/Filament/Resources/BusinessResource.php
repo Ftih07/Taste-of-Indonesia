@@ -655,21 +655,10 @@ class BusinessResource extends Resource
                     ])
                     ->formatStateUsing(fn ($state) => $state ? 'Open' : 'Closed'),
 
-                Tables\Columns\BadgeColumn::make('orders_status')
+                // Label, colour and icon come from the OrdersActivation enum (cast on Business).
+                Tables\Columns\TextColumn::make('orders_status')
                     ->label('Orders Status')
-                    ->colors([
-                        'secondary' => 'not_requested',
-                        'warning' => 'pending',
-                        'success' => 'approved',
-                        'danger' => 'rejected',
-                    ])
-                    ->icons([
-                        'heroicon-o-question-mark-circle' => 'not_requested',
-                        'heroicon-o-clock' => 'pending',
-                        'heroicon-o-check-circle' => 'approved',
-                        'heroicon-o-x-circle' => 'rejected',
-                    ])
-                    ->formatStateUsing(fn (string $state): string => ucfirst(str_replace('_', ' ', $state))),
+                    ->badge(),
                 // Displays the business ID.
                 Tables\Columns\TextColumn::make('id')
                     ->label('ID')

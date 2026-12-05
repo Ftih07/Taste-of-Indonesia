@@ -89,7 +89,7 @@ class BusinessController extends Controller
     private function orderingState(Business $business): array
     {
         $message = match (true) {
-            $business->orders_status !== OrdersActivation::Approved->value => 'This business doesn\'t take online orders on Taste of Indonesia yet. Contact them directly to order.',
+            $business->orders_status !== OrdersActivation::Approved => 'This business doesn\'t take online orders on Taste of Indonesia yet. Contact them directly to order.',
             ! $business->takes_online_orders => 'Online ordering isn\'t set up for this business yet.',
             ! $business->is_open => 'Closed right now — you can browse the menu and order when they open.',
             default => null,

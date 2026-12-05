@@ -13,7 +13,7 @@
           x-data="{
               delivery: @js((bool) old('supports_delivery', $business->supports_delivery)),
               pickup: @js((bool) old('supports_pickup', $business->supports_pickup)),
-              type: @js(old('shipping_type', $business->shipping_type ?: 'flat')),
+              type: @js(old('shipping_type', $business->shipping_type?->value ?? 'flat')),
               flat: @js((string) old('flat_rate', $business->flat_rate)),
               rate: @js((string) old('per_km_rate', $business->per_km_rate)),
               unit: @js((string) old('per_km_unit', $business->per_km_unit ?: 1)),

@@ -1,3 +1,4 @@
+@use('App\Enums\DeliveryStatus')
 @php
     $isPickup = $order->delivery_option === 'pickup';
     $labels = [
@@ -14,8 +15,8 @@
         'on_delivery' => 'fa-motorcycle',
         'delivered' => $isPickup ? 'fa-bag-shopping' : 'fa-house',
     ];
-    $steps = array_map(fn (App\Enums\DeliveryStatus $status) => $status->value, $timeline);
-    $current = array_search($order->delivery_status, $steps, true);
+    $steps = array_map(fn (DeliveryStatus $status) => $status->value, $timeline);
+    $current = array_search($order->delivery_status?->value, $steps, true);
     $current = $current === false ? -1 : $current;
 
     // Orders placed before weights were stored on the order fall back to the products' current weights.
@@ -46,7 +47,7 @@
 
         {{-- Progress --}}
         <div class="card mt-8 p-6">
-            @if ($order->delivery_status === 'canceled')
+            @if ($order->delivery_status === DeliveryStatus::Canceled)
                 <div class="flex items-center gap-4">
                     <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-red-100 text-xl text-red-600"><i class="fa-solid fa-xmark"></i></span>
                     <div>
