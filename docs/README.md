@@ -6,6 +6,8 @@
 | [DATABASE.md](DATABASE.md) | Koneksi, ERD, kelompok tabel, kolom penting & JSON, aturan FK/cascade, index yang belum ada, seeder |
 | [KNOWN-ISSUES.md](KNOWN-ISSUES.md) | Temuan keamanan, bug, integritas data, performa, dan tech debt, lengkap dengan lokasi file dan saran fix |
 | [ROADMAP.md](ROADMAP.md) | Rencana bertahap merapikan proyek untuk portfolio |
+| [DEPLOY-CPANEL.md](DEPLOY-CPANEL.md) | Panduan deploy ke shared hosting cPanel (build zip, .env, cron, Stripe webhook, update) |
+| [CASE-STUDY.md](CASE-STUDY.md) | Ringkasan portfolio (English): masalah awal → perubahan → hasil |
 | [LOCAL-TESTING.md](LOCAL-TESTING.md) | Checklist uji manual di lokal (Stripe test mode, webhook, akun) sebelum production |
 
 Panduan untuk Claude Code ada di [../CLAUDE.md](../CLAUDE.md).

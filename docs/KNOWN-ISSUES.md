@@ -184,7 +184,7 @@ Halaman memuat jQuery, Bootstrap, GSAP, Swiper, Fancybox, MixItUp, Tailwind **CD
 | Test | 0 test bermakna. Tidak ada CI. |
 | Queue | `QUEUE_CONNECTION=database`, tapi tidak ada job/worker. Email massal dikirim sinkron dalam request Filament (rawan timeout). 60 job tertinggal di tabel `jobs`. |
 | Frontend | Vite & Tailwind terpasang tapi tidak dipakai. Konfigurasi Vite sebelumnya menunjuk ke 6 file CSS yang sudah dihapus (sudah diperbaiki 4 Des 2026). |
-| README | Masih README default Laravel. |
+| README | Masih README default Laravel. (✅ diganti README portfolio + [CASE-STUDY.md](CASE-STUDY.md), 5 Des 2026) |
 
 ---
 
@@ -268,5 +268,19 @@ Data lokal yang perlu dicek (tidak diubah): user 20 memiliki bisnis 128 yang sud
 | `feat(orders): email customers, stores and couriers` | Event `OrderPlaced` → notifikasi in-app + email ke seller dan email + invoice ke customer; perubahan status (accepted, on the way, delivered, cancelled) → email ke customer; kurir dapat email saat ditugaskan. Semua email di-queue `afterCommit`. Ditemukan: seller **tidak pernah diberi tahu** ada order baru (tidak ada notifikasi atau email), padahal order harus di-accept. |
 
 Hasil: **232 test / 880 assertion**, baseline Larastan 65.
+
+### Refund, payout, legal, deploy, demo (5 Des 2026)
+
+| Commit | Isi |
+|---|---|
+| `feat(payments): refunds…` | Tabel `refunds` (satu baris per refund, id refund Stripe unik). `RefundOrder` (kunci baris order, idempotency key ke Stripe) dipanggil otomatis oleh `RefundCanceledOrder` saat order yang sudah di-capture dibatalkan, dan manual (penuh/sebagian) dari admin. Webhook `charge.refunded` menyinkronkan refund yang dibuat di dashboard Stripe. Payout seller = total − order fee − refund (`Order::sellerPayout()`). Ditemukan: kolom *Net payout* di admin bisa diurutkan padahal bukan kolom DB (klik → error SQL). |
+| `feat(payouts)…` | `SellerBalance` (earned/upcoming/paid out/owed), rekening bank seller terenkripsi (`encrypted` cast, `$hidden`, tampil tersamar), halaman `/dashboard/payouts`, widget "Stores owed" + aksi *Mark as sent* di admin, email `PayoutSent`, langkah ke-5 di checklist onboarding. |
+| `feat(legal)…` | `/terms`, `/privacy`, `/refund-policy` (hukum Australia: Privacy Act/APP, ACL), data operator dari `LEGAL_*` (tampil *Draft* selama kosong), link di footer, register dan checkout. |
+| `feat(deploy): run on cPanel shared hosting` | `QUEUE_WORKER_VIA_SCHEDULER` (scheduler mengosongkan queue tiap menit), prune harian (`traffic_logs` > 1 tahun, token reset, failed jobs > 30 hari), `users:make-admin`, `deploy/cpanel/build-release.sh`, [DEPLOY-CPANEL.md](DEPLOY-CPANEL.md). Scraper yang gagal (tanpa Node) tidak lagi 500. |
+| `feat(checkout): estimate delivery from a suburb…` | Tanpa Google Maps key, checkout memakai pilihan suburb dan jarak garis lurus × 1,3. `phpunit.xml` memaksa key Maps/Stripe kosong: sebelumnya test ongkir hanya lulus karena `.env` lokal kebetulan punya key Maps (di CI pasti gagal). |
+| `fix(business): owners of businesses created verified can sell` | **Bug:** bisnis yang dibuat langsung terverifikasi (admin di Filament, atau impor) tidak memberi pemiliknya role `seller` dan `orders_status` tetap `not_requested`, karena `BusinessObserver` hanya bereaksi pada *update*. Begitu juga saat bisnis terverifikasi dipindah ke pemilik lain. Sekarang ditangani di `creating`/`created`/`updating`. (Kasus user 20 di atas punya akar yang sama; datanya tidak diubah.) |
+| `feat(demo)…` | `DemoSeeder` (5 toko, menu dengan opsi, order di semua status, ulasan, chat, payout, berita/event; gambar placeholder dibuat GD), `demo:reset` (menolak jalan kalau DB berisi data selain demo), `APP_DEMO` (banner, akun demo di `/login`, reset tiap 04:00). |
+
+Hasil: **259 test / 1029 assertion**, baseline Larastan 64.
 
 Catatan production: saat scheduler pertama kali jalan, semua order lama yang masih `waiting` + `pending` langsung dibatalkan dan customernya mendapat email (di lokal: order #199 dari Agustus 2025). Cek dulu dengan `SELECT o.id, o.created_at FROM orders o JOIN payments p ON p.id = o.payment_id WHERE o.delivery_status = 'waiting' AND p.status = 'pending';` sebelum menyalakan mail/scheduler.

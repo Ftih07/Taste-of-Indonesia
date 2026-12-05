@@ -144,3 +144,12 @@ Kartu test: sukses `4242 4242 4242 4242`, butuh 3DS `4000 0025 0000 3155`, ditol
 - [ ] Seller accept → email "… accepted order"; kurir di-assign → kurir dapat email "New delivery"; on delivery / delivered / cancelled → email ke customer.
 - [ ] Dashboard seller, tracking dan halaman sukses menampilkan "Accept by …". Coba batas pendek: `./vendor/bin/sail artisan orders:expire-unaccepted --hours=0` → order dibatalkan, otorisasi kartu dilepas (cek di Stripe test dashboard), customer dapat email cancelled.
 - [ ] Link *Invoice* di My Orders / dashboard seller membuka PDF. Login sebagai customer lain → 403. URL lama `/storage/invoices/…` → 404.
+
+## 9. Refund, payout, legal, demo
+
+- [ ] Admin → *Orders* → order `paid` → *Refund* sebagian (mis. A$5) → customer dapat notifikasi + email "refund", tracking dan dashboard seller menampilkan baris refund, payout seller berkurang. Refund lagi melebihi sisa → ditolak.
+- [ ] Order yang sudah di-accept lalu dibatalkan (admin set *Canceled*) → refund penuh otomatis (cek di Stripe test dashboard). Refund dari dashboard Stripe → `charge.refunded` lewat `stripe listen` → tercatat di order.
+- [ ] Seller → *Payouts*: isi BSB + nomor rekening (spasi/strip boleh) → tampil tersamar. Admin → *Payouts*: widget *Stores owed* → *Record payout* (jumlah terisi otomatis) → status *Scheduled* → *Mark as sent* → seller dapat email + notifikasi, saldo "owed" berkurang.
+- [ ] `/terms`, `/privacy`, `/refund-policy` tampil dengan label *Draft* selama `LEGAL_*` kosong; isi `.env` → `sail artisan optimize:clear` → label hilang.
+- [ ] Tanpa `GOOGLE_MAPS_API_KEY`: checkout delivery menampilkan input jalan + pilihan suburb, ongkir muncul ("· x km").
+- [ ] Demo di DB terpisah (jangan `rasaindonesia`): buat DB `toi_demo` (root, beri grant ke `sail`), lalu `docker exec -u sail -e DB_DATABASE=toi_demo taste-of-indonesia-laravel.test-1 php artisan migrate:fresh --seed --seeder=DemoSeeder --force`. Akun `*@demo.test` / `Demo12345` (lihat README).

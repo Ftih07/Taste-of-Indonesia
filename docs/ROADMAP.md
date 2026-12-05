@@ -79,8 +79,11 @@ Keputusan alur dari pemilik project (lihat KNOWN-ISSUES §6, Fase 4):
 - [x] Email transaksi: order baru ke seller, konfirmasi + invoice ke customer, perubahan status ke customer, tugas antar ke kurir (queue, Mailpit di lokal).
 - [x] Order yang tidak di-accept dalam 12 jam dibatalkan otomatis dan otorisasi kartu dilepas (`MARKETPLACE_ACCEPT_WITHIN_HOURS`).
 - [x] Invoice di storage privat.
-- [ ] Keputusan pemilik: halaman legal (Terms, Privacy, kebijakan refund), alur refund setelah capture, pembayaran ke seller (Stripe Connect atau transfer manual).
-- [ ] Infrastruktur production: domain + HTTPS, mailer sungguhan (Resend sudah ada di config) + SPF/DKIM, `queue:work` dan `schedule:run` (Supervisor/cron), backup DB terjadwal, error monitoring, Stripe live + webhook.
+- [x] Halaman legal (`/terms`, `/privacy`, `/refund-policy`) dengan placeholder `LEGAL_*`; isi perlu dicek pengacara.
+- [x] Refund: otomatis saat order yang sudah di-capture dibatalkan, plus refund penuh/sebagian dari admin; sinkron dengan webhook `charge.refunded`.
+- [x] Payout ke seller: transfer manual yang tercatat (saldo per toko, rekening terenkripsi, email "payout sent"). Stripe Connect ditunda.
+- [x] Infrastruktur untuk shared hosting cPanel: zip release, cron `schedule:run` yang juga menjalankan queue, backup DB harian, `users:make-admin` (lihat [DEPLOY-CPANEL.md](DEPLOY-CPANEL.md)).
+- [ ] Saat production dibuat: domain + HTTPS, email account + SPF/DKIM, Stripe live + webhook, Google Maps key, error monitoring.
 - [ ] Setelah deploy: `php artisan invoices:make-private` sekali, dan cek order lama `waiting` + `pending` sebelum scheduler menyala (lihat KNOWN-ISSUES §6).
 
 ## Fase 5 — Testing
@@ -98,13 +101,13 @@ Target realistis: ±40–60 feature test di jalur yang bernilai.
 
 Butuh **factories** untuk semua model inti + `DemoSeeder` (lihat Fase 6).
 
-## Fase 6 — Kemasan portfolio
+## Fase 6 — Kemasan portfolio (5 Des 2026)
 
-- [ ] **README** baru: deskripsi produk, screenshot/GIF (home, detail bisnis, checkout, dashboard seller, admin), diagram arsitektur (bisa ambil mermaid dari docs), fitur utama, tech stack, cara run dengan Sail, akun demo.
-- [ ] **DemoSeeder**: bisnis, produk dengan opsi, order di berbagai status, testimoni, chat, plus gambar dummy di `database/seeders/images`. Fresh install langsung bisa di-demo. Akun demo: admin / seller / customer / partner.
-- [ ] Stripe **test mode** + instruksi kartu `4242…`; Google Maps fallback kalau key kosong (input alamat manual / flat rate) supaya demo tidak bergantung pada API key.
-- [ ] Deploy demo (Laravel Forge/Ploi/Railway/Fly.io atau VPS + Docker), dengan cron reset DB harian.
-- [ ] Tulis **case study** singkat: masalah awal (temuan di KNOWN-ISSUES) → apa yang diubah → hasil (jumlah test, query berkurang, ukuran aset). Ini nilai jual utama proyek legacy.
+- [x] **README** baru: deskripsi produk, screenshot/GIF (home, detail bisnis, checkout, dashboard seller, admin), diagram arsitektur (bisa ambil mermaid dari docs), fitur utama, tech stack, cara run dengan Sail, akun demo.
+- [x] **DemoSeeder**: bisnis, produk dengan opsi, order di berbagai status, testimoni, chat, plus gambar placeholder yang digambar GD (`Demo\PlaceholderImage`). Fresh install langsung bisa di-demo. Akun demo: admin / seller / customer / partner.
+- [x] Stripe **test mode** + instruksi kartu `4242…`; Google Maps fallback kalau key kosong (pilih suburb, jarak diestimasi) supaya demo tidak bergantung pada API key.
+- [ ] Deploy demo: subdomain + database terpisah di cPanel dengan `APP_DEMO=true` (reset otomatis jam 04:00 lewat scheduler). Siap, tinggal dijalankan.
+- [x] Tulis **case study** ([CASE-STUDY.md](CASE-STUDY.md)) singkat: masalah awal (temuan di KNOWN-ISSUES) → apa yang diubah → hasil (jumlah test, query berkurang, ukuran aset). Ini nilai jual utama proyek legacy.
 - [ ] Hapus/anonimkan data produksi asli. Jangan publikasikan dump `rasaindonesia` atau data pribadi user/peserta expo.
 
 ## Urutan kerja yang disarankan

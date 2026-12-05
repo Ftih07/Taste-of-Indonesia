@@ -1,66 +1,134 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Taste of Indonesia
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A marketplace and directory for Indonesian restaurants and grocery shops in Australia. Customers find a store, order from its menu and pay by card. Stores accept orders and get paid out from a seller dashboard. Couriers deliver through their own portal. Admins run everything from a Filament panel.
 
-## About Laravel
+It began as a two-year-old production app with no tests, unauthenticated data exports and prices taken from the browser. I rebuilt it into something I'd be comfortable running for real. The [case study](docs/CASE-STUDY.md) covers what was wrong and what changed.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+![Home page](docs/screenshots/home.webp)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Store page and menu | Cart drawer |
+|---|---|
+| ![Store page](docs/screenshots/store.webp) | ![Cart](docs/screenshots/cart.webp) |
+| **Checkout** (suburb fallback when no Maps key is set) | **Order tracking** |
+| ![Checkout](docs/screenshots/checkout.webp) | ![Tracking](docs/screenshots/tracking.webp) |
+| **Seller dashboard** | **Seller orders** |
+| ![Seller dashboard](docs/screenshots/seller-dashboard.webp) | ![Seller orders](docs/screenshots/seller-orders.webp) |
+| **Seller payouts** | **Admin panel (Filament)** |
+| ![Payouts](docs/screenshots/seller-payouts.webp) | ![Admin](docs/screenshots/admin-dashboard.webp) |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Features
 
-## Learning Laravel
+**Customers**
+- Browse a directory with server-side filters. Store pages have the menu, opening hours, reviews and directions.
+- A cart per store with product options (e.g. spice level, extra sambal). Every price comes from the database, never from the browser.
+- Delivery or pickup. The delivery fee follows each store's own rules (flat, per km or both, plus a weight charge). It uses Google Distance Matrix, or a suburb-based estimate when no Maps key is configured.
+- Card payment with Stripe (authorise now, capture when the store accepts). Order tracking, PDF invoices, and chat with the store or with support.
+- Password reset, Google sign-in, and email at each step: order received, accepted, on the way, delivered, cancelled, refunded.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+**Stores (sellers)**
+- An onboarding checklist, menu and option-group management, and delivery and pickup settings.
+- Accept or reject orders within 12 hours. Unanswered orders are cancelled automatically and the card hold is released.
+- Deliver themselves or hand the order to a courier.
+- Revenue charts, best sellers, review replies, and a payouts page with an encrypted bank account and payout history.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+**Admin**
+- Approve new stores and ownership claims.
+- Assign couriers, refund orders (full or partial), and record payouts against each store's owed balance.
+- Traffic analytics, a news/events/Q&A CMS, Excel/PDF/Word exports, and event registration with QR check-in.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Tech stack
 
-## Laravel Sponsors
+- **Backend:** Laravel 12 (PHP 8.4), MySQL 8, Filament 3 admin, Livewire 3 (chat).
+- **Frontend:** Blade + Tailwind CSS + Alpine.js, built with Vite.
+- **Integrations:** Stripe (PaymentIntents with manual capture, refunds, webhooks), Google Maps / Distance Matrix, Google OAuth.
+- **Infrastructure:** database queue for all mail, scheduler for order expiry and clean-up, and dompdf for invoices. It runs on Laravel Sail locally and on plain cPanel shared hosting in production ([deploy guide](docs/DEPLOY-CPANEL.md)).
+- **Quality:** 259 feature tests, Larastan level 5 and Pint, all run in GitHub Actions against MySQL.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## How it's built
 
-### Premium Partners
+Business rules live in small, tested classes rather than controllers:
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+| Concern | Where |
+|---|---|
+| Pricing a cart (DB prices, option validation) | `App\Services\Cart\CartPricingService` |
+| Placing an order (re-price, shipping quote, stock, opening hours, card authorisation) | `App\Actions\Orders\PlaceOrder` |
+| Money: fees and card-fee gross-up in integer cents | `App\Services\Checkout\OrderPricing` |
+| Payment state machine (confirm once with a row lock, capture on accept, cancel, refund) | `App\Actions\Orders\*` |
+| Who may move an order to which status | `App\Support\OrderStatusFlow` |
+| What each store is owed | `App\Support\SellerBalance` |
+| Side effects of a status change (in-app notification, chat message, email) | `OrderObserver` → `OrderStatusChanged` → listeners |
 
-## Contributing
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Customer
+    participant App as Laravel
+    participant S as Stripe
+    participant St as Store
+    C->>App: Checkout (product ids + quantities only)
+    App->>App: Re-price, quote delivery, check stock and hours
+    App->>S: Authorise card (manual capture)
+    C->>S: Confirm payment
+    S-->>App: Webhook / redirect: requires_capture
+    App->>St: Email + notification "new order to accept"
+    St->>App: Accept
+    App->>S: Capture
+    App-->>C: Email "accepted" → "on the way" → "delivered"
+    Note over App,S: No answer in 12h → cancel and release the hold. Cancelled after capture → automatic refund.
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+More detail: [architecture](docs/ARCHITECTURE.md), [database](docs/DATABASE.md), [known issues and fix history](docs/KNOWN-ISSUES.md). Most internal docs are written in Indonesian.
 
-## Code of Conduct
+## Running it locally
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Requirements: Docker. Ports are non-default (web `8080`, MySQL `3307`, Vite `5174`, Mailpit `8026`).
 
-## Security Vulnerabilities
+```bash
+git clone https://github.com/Ftih07/Taste-of-Indonesia.git && cd Taste-of-Indonesia
+cp .env.example .env
+docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/html \
+    laravelsail/php84-composer:latest composer install --ignore-platform-reqs
+./vendor/bin/sail up -d
+./vendor/bin/sail artisan key:generate
+./vendor/bin/sail artisan storage:link
+./vendor/bin/sail artisan migrate --seed --seeder=DemoSeeder   # demo stores, menus, orders, reviews
+./vendor/bin/sail npm install && ./vendor/bin/sail npm run build
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Open http://localhost:8080. Emails land in Mailpit at http://localhost:8026. To reset the demo data: `./vendor/bin/sail artisan demo:reset` (only runs on an empty database or one that already holds the demo data).
 
-## License
+### Demo accounts
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+All demo accounts use the password `Demo12345`.
+
+| Role | Email | Where |
+|---|---|---|
+| Customer | `customer@demo.test` | `/login` |
+| Seller (Rumah Makan Minang Jaya) | `seller@demo.test` | `/login` → `/dashboard` |
+| Courier | `courier@demo.test` | `/partner/login` |
+| Admin | `admin@demo.test` | `/admin` |
+
+The demo works without any API keys:
+- Without a Google Maps key, checkout asks for a suburb and estimates the distance.
+- Payments need Stripe test keys (`STRIPE_KEY`, `STRIPE_SECRET`) in `.env`. Pay with card `4242 4242 4242 4242`, any future date and any CVC.
+- For webhooks, run `stripe listen --forward-to localhost:8080/stripe/webhook` and put the printed secret in `STRIPE_WEBHOOK_SECRET`.
+
+Setting `APP_DEMO=true` shows a demo banner, lists the demo accounts on the sign-in page, and resets the data every night at 04:00.
+
+### Checks
+
+```bash
+./vendor/bin/sail artisan test                                      # feature tests (separate `testing` DB)
+./vendor/bin/sail php vendor/bin/phpstan analyse --memory-limit=1G  # Larastan level 5
+./vendor/bin/sail php vendor/bin/pint --test                        # code style
+```
+
+Tests never call Stripe or Google: payments go through a fake `PaymentGateway`, and HTTP calls are faked.
+
+## Status
+
+The code is production-ready. Before going live:
+- Fill in the legal details (`LEGAL_*` in `.env`) and have the terms, privacy and refund pages reviewed by a lawyer.
+- Use live Stripe keys and a real mail account.
+
+Payouts to stores are manual bank transfers recorded in the admin panel (no Stripe Connect yet).
