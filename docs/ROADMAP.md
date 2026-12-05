@@ -45,7 +45,7 @@ Setiap fix disertai **feature test** yang membuktikan celahnya sudah tertutup. I
 
 - [x] **Actions/Services**: `PlaceOrderAction`, `ShippingCalculator` (sudah ada: `ApproveOrder`, `RejectOrder`, `ConfirmOrderPayment`, `CartPricingService`, `PaymentGateway`). Hapus properti dinamis di `CheckoutController` (`calculated_weightKg`, dll).
 - [x] Ganti user id `2` yang di-hardcode sebagai lawan chat default (`ChatService`, `OrderResource`) dengan config/role.
-- [x] **FormRequests** untuk checkout, produk dan profil bisnis (sisa: cart, register/profile, shipping settings masih validasi inline).
+- [x] **FormRequests** untuk checkout, produk dan profil bisnis. Validasi lain (cart, register, profil, filter) sengaja tetap inline: 4–6 aturan, dipakai di satu tempat.
 - [x] **Events & Listeners**: `OrderPlaced`, `OrderStatusChanged` → listener kirim chat sistem, notifikasi, activity. Ini menghapus duplikasi di `OrderDashboardController` dan `OrderResource`.
 - [x] **OrderItemPresenter** / accessor `options_for_view` dengan eager-load opsi, menggantikan 5 salinan loop decode opsi.
 - [ ] Notifikasi: migrasi ke Laravel Database Notifications. **Ditunda**: tabel `notifications` custom dipakai navbar & halaman notifikasi; migrasi data tidak sebanding manfaatnya sebelum views ditulis ulang (Fase 4).
@@ -83,7 +83,8 @@ Keputusan alur dari pemilik project (lihat KNOWN-ISSUES §6, Fase 4):
 - [x] Refund: otomatis saat order yang sudah di-capture dibatalkan, plus refund penuh/sebagian dari admin; sinkron dengan webhook `charge.refunded`.
 - [x] Payout ke seller: transfer manual yang tercatat (saldo per toko, rekening terenkripsi, email "payout sent"). Stripe Connect ditunda.
 - [x] Infrastruktur untuk shared hosting cPanel: zip release, cron `schedule:run` yang juga menjalankan queue, backup DB harian, `users:make-admin` (lihat [DEPLOY-CPANEL.md](DEPLOY-CPANEL.md)).
-- [ ] Saat production dibuat: domain + HTTPS, email account + SPF/DKIM, Stripe live + webhook, Google Maps key, error monitoring.
+- [x] Integrasi asli diuji di lokal (Stripe test mode + Google Maps), `npm audit` dan `composer audit` bersih.
+- [ ] Saat production dibuat: domain + HTTPS, email account + SPF/DKIM, Stripe live + webhook, Google Maps key, error monitoring (Sentry/Flare free tier).
 - [ ] Setelah deploy: `php artisan invoices:make-private` sekali, dan cek order lama `waiting` + `pending` sebelum scheduler menyala (lihat KNOWN-ISSUES §6).
 
 ## Fase 5 — Testing

@@ -42,7 +42,7 @@ It began as a two-year-old production app with no tests, unauthenticated data ex
 - **Frontend:** Blade + Tailwind CSS + Alpine.js, built with Vite.
 - **Integrations:** Stripe (PaymentIntents with manual capture, refunds, webhooks), Google Maps / Distance Matrix, Google OAuth.
 - **Infrastructure:** database queue for all mail, scheduler for order expiry and clean-up, and dompdf for invoices. It runs on Laravel Sail locally and on plain cPanel shared hosting in production ([deploy guide](docs/DEPLOY-CPANEL.md)).
-- **Quality:** 259 feature tests, Larastan level 5 and Pint, all run in GitHub Actions against MySQL.
+- **Quality:** 261 feature tests, Larastan level 5 and Pint, all run in GitHub Actions against MySQL.
 
 ## How it's built
 

@@ -283,4 +283,15 @@ Hasil: **232 test / 880 assertion**, baseline Larastan 65.
 
 Hasil: **259 test / 1029 assertion**, baseline Larastan 64.
 
+### Finishing (5 Des 2026)
+
+| Commit | Isi |
+|---|---|
+| `chore(deps)…` | `npm audit`: 31 advisory (4 critical) lewat dependency `puppeteer` → 0 (puppeteer 26). `composer audit` bersih. |
+| `fix(orders): expiry runs can't stall` | **Bug:** `withoutOverlapping()` tanpa batas waktu menahan kunci **24 jam** kalau run terputus (container restart; di cPanel: proses dibunuh). Di lokal `orders:expire-unaccepted` berhenti berjalan sejak 18:45 sehingga order lama tidak dibatalkan. Kunci sekarang kedaluwarsa setelah 10/30 menit. **Bug:** kalau Stripe tidak mengenali satu PaymentIntent (mis. data impor dari akun Stripe lain), seluruh run crash dan order lain ikut tidak diproses; sekarang order itu dilewati dan dilaporkan. `demo:reset` hanya menganggap DB berisi data demo kalau `admin@demo.test` benar-benar admin (siapa pun bisa mendaftar dengan email itu). |
+
+Integrasi asli diuji manual dengan Stripe test mode + Google Maps (lihat ARCHITECTURE §7): otorisasi, capture, refund sebagian, auto-refund, reject, webhook bertanda tangan, Distance Matrix. Semua sesuai.
+
+Hasil: **261 test / 1044 assertion**, baseline Larastan 64.
+
 Catatan production: saat scheduler pertama kali jalan, semua order lama yang masih `waiting` + `pending` langsung dibatalkan dan customernya mendapat email (di lokal: order #199 dari Agustus 2025). Cek dulu dengan `SELECT o.id, o.created_at FROM orders o JOIN payments p ON p.id = o.payment_id WHERE o.delivery_status = 'waiting' AND p.status = 'pending';` sebelum menyalakan mail/scheduler.

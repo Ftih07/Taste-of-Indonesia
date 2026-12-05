@@ -51,10 +51,10 @@ Bug fixes came with regression tests.
 
 | | Before | After |
 |---|---|---|
-| Feature tests | 0 | **259** (1,029 assertions), run in CI on MySQL |
+| Feature tests | 0 | **261** (1,044 assertions), run in CI on MySQL, plus a manual end-to-end run against Stripe test mode and Google Maps |
 | Larastan level 5 errors (baseline) | 235 | **64**, with no new errors allowed |
 | Known security issues | 10, three of them critical | 0 open |
-| Dependency advisories | ~140 | 0 (`composer audit`) |
+| Dependency advisories | ~140 PHP, 31 npm | 0 (`composer audit`, `npm audit`) |
 | Admin dashboard heatmap | 168 queries (and it never rendered) | 1 `GROUP BY` query |
 | Front-end libraries | Bootstrap, Tailwind CDN, jQuery, GSAP, Swiper, Fancybox, MixItUp, ionicons 5 and 7, three Google Fonts variants | Tailwind, Alpine and Font Awesome, built with Vite; fonts self-hosted |
 | Images and assets | Hero 1.7 MB; 81 unused files (9.8 MB) | Hero 120 KB WebP; unused files removed |

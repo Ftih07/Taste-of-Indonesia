@@ -169,4 +169,5 @@ Kalau cPanel tidak punya Terminal/SSH, jalankan perintah lewat *Cron Jobs*: buat
 - Halaman 500: lihat `storage/logs/laravel-YYYY-MM-DD.log`.
 - Setelah mengubah `.env` atau file: `php artisan optimize:clear && php artisan optimize`.
 - Email tidak terkirim: cek tabel `jobs`/`failed_jobs`, cron `schedule:run`, dan setting SMTP.
+- Order yang tidak di-accept tidak dibatalkan otomatis: `php artisan schedule:list`. Kalau ada *Has Mutex* yang tidak hilang (run sebelumnya terputus), `php artisan schedule:clear-cache`. Kunci ini juga kedaluwarsa sendiri dalam 10–30 menit.
 - Batas shared hosting (1 GB RAM, 20 proses): export Excel yang sangat besar bisa lambat; filter per tanggal.
