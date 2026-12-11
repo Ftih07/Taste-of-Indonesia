@@ -2,10 +2,17 @@
 
 namespace App\Models;
 
-use Illuminate\Support\Str; // Facade for string manipulation, used here for slug generation.
-use Illuminate\Database\Eloquent\Model; // Base Eloquent Model class.
-use Illuminate\Database\Eloquent\SoftDeletes; // Trait to enable soft deletion functionality.
+use App\Enums\OrdersActivation;
+use App\Enums\ShippingType;
+use App\Models\Concerns\HasStableSlug;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Class Business
@@ -16,6 +23,8 @@ use Carbon\Carbon;
  */
 class Business extends Model
 {
+    use HasFactory, HasStableSlug, SoftDeletes;
+
     /**
      * The attributes that are mass assignable.
      *
@@ -34,7 +43,7 @@ class Business extends Model
         'country',          // Country where the business is located.
         'city',             // City where the business is located.
         'description',      // Detailed description of the business.
-        'meta_keywords',    // 
+        'meta_keywords',    //
         'logo',             // Path or URL to the business logo.
         'address',          // Physical address of the business.
         'iframe_url',       // URL for an embedded iframe (e.g., Google Maps).
@@ -52,7 +61,10 @@ class Business extends Model
         'order',            // Information related to ordering (e.g., ubereast, doordash).
         'reserve',          // Information related to reservations.
         'user_id',
+        'partner_id',       // Delivery partner for this store's delivery orders (set by admin).
+        'managed_by_admin', // Run by the admins (no owner needed, admins accept its orders, not claimable).
         'is_verified',
+        'is_published',     // Listed on the public site (hidden stores can't be ordered from).
         'is_open',
         'orders_status',
         'shipping_type',
@@ -75,22 +87,97 @@ class Business extends Model
      * @var array
      */
     protected $casts = [
-        'open_hours'   => 'array',    // Casts 'open_hours' JSON string to a PHP array.
-        'services'     => 'array',    // Casts 'services' JSON string to a PHP array.
+        'open_hours' => 'array',    // Casts 'open_hours' JSON string to a PHP array.
+        'services' => 'array',    // Casts 'services' JSON string to a PHP array.
         'media_social' => 'array',    // Casts 'media_social' JSON string to a PHP array.
-        'contact'      => 'array',    // Casts 'contact' JSON string to a PHP array.
-        'order'        => 'array',    // Casts 'order' JSON string to a PHP array.
-        'reserve'      => 'array',    // Casts 'reserve' JSON string to a PHP array.
+        'contact' => 'array',    // Casts 'contact' JSON string to a PHP array.
+        'order' => 'array',    // Casts 'order' JSON string to a PHP array.
+        'reserve' => 'array',    // Casts 'reserve' JSON string to a PHP array.
+        'orders_status' => OrdersActivation::class,
+        'managed_by_admin' => 'boolean',
+        'is_published' => 'boolean',
+        'shipping_type' => ShippingType::class,
+        'payout_account_name' => 'encrypted',
+        'payout_bsb' => 'encrypted',
+        'payout_account_number' => 'encrypted',
     ];
+
+    /**
+     * Bank details are set only through the payouts page (forceFill) and never serialised.
+     *
+     * @var list<string>
+     */
+    protected $hidden = ['payout_account_name', 'payout_bsb', 'payout_account_number'];
 
     protected $appends = ['is_open'];
 
-    public function getIsOpenAttribute()
+    public function hasPayoutDetails(): bool
     {
-        $timezone = config('app.timezone', 'UTC');
-        $now = Carbon::now($timezone);
+        return filled($this->payout_account_name) && filled($this->payout_bsb) && filled($this->payout_account_number);
+    }
 
-        // --- cek status_mode dulu ---
+    /**
+     * Bank account for display, e.g. "062-000 ••••4321".
+     */
+    public function maskedPayoutAccount(): ?string
+    {
+        if (! $this->hasPayoutDetails()) {
+            return null;
+        }
+
+        $bsb = (string) $this->payout_bsb;
+
+        return substr($bsb, 0, 3).'-'.substr($bsb, 3).' ••••'.substr((string) $this->payout_account_number, -4);
+    }
+
+    /** @return HasMany<Payout, $this> */
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(Payout::class);
+    }
+
+    /**
+     * Set up to take online orders (approved and offering pickup or
+     * delivery). Opening hours are separate: see is_open.
+     */
+    public function getTakesOnlineOrdersAttribute(): bool
+    {
+        return $this->is_published !== false
+            && $this->orders_status === OrdersActivation::Approved
+            && ($this->supports_delivery || $this->supports_pickup);
+    }
+
+    /**
+     * Businesses listed on the public site.
+     *
+     * @param  Builder<Business>  $query
+     */
+    public function scopePublished(Builder $query): void
+    {
+        $query->where('businesses.is_published', true);
+    }
+
+    /**
+     * @param  Builder<Business>  $query
+     */
+    public function scopeTakingOnlineOrders(Builder $query): void
+    {
+        $query->where('is_published', true)
+            ->where('orders_status', OrdersActivation::Approved->value)
+            ->where(fn ($q) => $q->where('supports_delivery', true)->orWhere('supports_pickup', true));
+    }
+
+    /**
+     * Whether the business is open right now (in the marketplace time zone).
+     *
+     * manual_open / manual_closed override the schedule. In auto mode a
+     * business that has not entered any opening hours counts as open (so it
+     * can still take orders); otherwise today's "HH:MM - HH:MM" entry decides,
+     * including hours that run past midnight. A missing day or "closed" means
+     * closed, and an unreadable entry never breaks the page.
+     */
+    public function getIsOpenAttribute(): bool
+    {
         if ($this->status_mode === 'manual_open') {
             return true;
         }
@@ -99,29 +186,30 @@ class Business extends Model
             return false;
         }
 
-        // --- mode auto pakai open_hours ---
-        $today = $now->format('l'); // ex: Monday
-        $currentTime = $now->format('H:i');
+        $hours = is_array($this->open_hours) ? array_filter($this->open_hours) : [];
 
-        $schedule = $this->open_hours[$today] ?? null;
+        if ($hours === []) {
+            return true;
+        }
 
-        if (
-            !$schedule ||
-            stripos($schedule, 'closed') !== false ||
-            stripos($schedule, 'tutup') !== false
-        ) {
+        $now = Carbon::now((string) config('marketplace.timezone'));
+        $schedule = (string) ($hours[$now->format('l')] ?? '');
+
+        if ($schedule === '' || preg_match('/closed|tutup/i', $schedule)) {
             return false;
         }
 
-        [$open, $close] = array_map('trim', explode('-', $schedule));
+        if (! preg_match('/(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})/', $schedule, $m)) {
+            return false;
+        }
 
-        $open = str_replace('.', ':', $open);
-        $close = str_replace('.', ':', $close);
+        $open = sprintf('%02d:%02d', $m[1], $m[2]);
+        $close = sprintf('%02d:%02d', $m[3], $m[4]);
+        $current = $now->format('H:i');
 
-        $openTime  = Carbon::parse($open, $timezone)->format('H:i');
-        $closeTime = Carbon::parse($close, $timezone)->format('H:i');
-
-        return $currentTime >= $openTime && $currentTime <= $closeTime;
+        return $close > $open
+            ? $current >= $open && $current <= $close
+            : $current >= $open || $current <= $close; // overnight, e.g. 18:00 - 02:00
     }
 
     /**
@@ -130,9 +218,9 @@ class Business extends Model
      * Defines a one-to-many relationship where a Business can have many GalleryBusiness entries.
      * The foreign key 'business_id' on the 'gallery_businesses' table is used to link them.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @return HasMany<GalleryBusiness, $this>
      */
-    public function galleries()
+    public function galleries(): HasMany
     {
         return $this->hasMany(GalleryBusiness::class, 'business_id');
     }
@@ -143,11 +231,17 @@ class Business extends Model
      * Defines a one-to-many relationship where a Business can have many Testimonial entries.
      * The foreign key 'business_id' on the 'testimonials' table is used to link them.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @return HasMany<Testimonial, $this>
      */
-    public function testimonials()
+    public function testimonials(): HasMany
     {
         return $this->hasMany(Testimonial::class, 'business_id');
+    }
+
+    /** @return HasMany<Order, $this> */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
     }
 
     /**
@@ -156,11 +250,38 @@ class Business extends Model
      * Defines a one-to-many relationship where a Business can have many Product entries.
      * By default, Laravel assumes the foreign key 'business_id' on the 'products' table.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @return HasMany<Product, $this>
      */
-    public function products()
+    public function products(): HasMany
     {
         return $this->hasMany(Product::class);
+    }
+
+    /**
+     * A tel: or WhatsApp link for the first phone contact, if the business listed one.
+     */
+    public function phoneLink(): ?string
+    {
+        foreach ($this->contact ?? [] as $contact) {
+            if (! is_array($contact)) {
+                continue;
+            }
+
+            $digits = preg_replace('/[^\d+]/', '', (string) ($contact['details'] ?? ''));
+            if ($digits === '') {
+                continue;
+            }
+
+            if (($contact['type'] ?? null) === 'telp') {
+                return 'tel:'.$digits;
+            }
+
+            if (($contact['type'] ?? null) === 'wa') {
+                return 'https://wa.me/'.ltrim($digits, '+');
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -169,9 +290,9 @@ class Business extends Model
      * Defines a many-to-one (inverse of one-to-many) relationship where a Business belongs to one Type.
      * The foreign key 'type_id' on the 'businesses' table links to the 'types' table.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * @return BelongsTo<Type, $this>
      */
-    public function type()
+    public function type(): BelongsTo
     {
         return $this->belongsTo(Type::class, 'type_id');
     }
@@ -185,9 +306,9 @@ class Business extends Model
      * 'business_id' is the foreign key for this model on the pivot table.
      * 'food_category_id' is the foreign key for the related model on the pivot table.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     * @return BelongsToMany<FoodCategory, $this>
      */
-    public function food_categories()
+    public function food_categories(): BelongsToMany
     {
         return $this->belongsToMany(FoodCategory::class, 'business_food_category', 'business_id', 'food_category_id');
     }
@@ -198,11 +319,11 @@ class Business extends Model
      * Defines a many-to-one (inverse of one-to-many) relationship where a Business belongs to one QrLink.
      * By default, Laravel assumes the foreign key 'qr_link_id' on the 'businesses' table.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * @return BelongsTo<QrLink, $this>
      */
-    public function qrLink()
+    public function qrLink(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\QrLink::class);
+        return $this->belongsTo(QrLink::class);
     }
 
     /**
@@ -212,8 +333,6 @@ class Business extends Model
      * this method will be automatically called to calculate and return the value.
      * It sums up all 'rating' values from related testimonials and divides by the count.
      * Returns 0 if there are no testimonials to avoid division by zero.
-     *
-     * @return float
      */
     public function getAverageRatingAttribute(): float
     {
@@ -221,26 +340,6 @@ class Business extends Model
         // The `?? 0` ensures that if there are no testimonials (and thus `avg()` returns null),
         // the method returns 0 instead.
         return $this->testimonials->avg('rating') ?? 0;
-    }
-
-    /**
-     * The "booted" method of the model.
-     *
-     * This method is called once when the model is initialized. It's a good place to
-     * register global scopes, event listeners, or other one-time setup tasks for the model.
-     */
-    protected static function booted(): void
-    {
-        static::creating(function ($business) {
-            $business->slug = Str::slug($business->name . '-' . uniqid());
-        });
-
-        static::updating(function ($business) {
-            // Cek kalau nama berubah
-            if ($business->isDirty('name')) {
-                $business->slug = Str::slug($business->name . '-' . uniqid());
-            }
-        });
     }
 
     /**
@@ -313,9 +412,20 @@ class Business extends Model
         };
     }
 
-    public function user()
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The delivery partner that delivers this store's delivery orders, if any.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'partner_id');
     }
 
     public function productOptionGroups()
@@ -323,14 +433,15 @@ class Business extends Model
         return $this->hasMany(ProductOptionGroup::class);
     }
 
-    public function categories()
+    /** @return HasMany<Category, $this> */
+    public function categories(): HasMany
     {
         return $this->hasMany(Category::class);
     }
 
     public function optionGroups()
     {
-        return $this->hasMany(\App\Models\ProductOptionGroup::class);
+        return $this->hasMany(ProductOptionGroup::class);
     }
 
     public function owner()
@@ -339,7 +450,8 @@ class Business extends Model
     }
 
     // Kalau bisnis ini virtual → punya banyak pickup location
-    public function pickupLocations()
+    /** @return BelongsToMany<Business, $this> */
+    public function pickupLocations(): BelongsToMany
     {
         return $this->belongsToMany(
             Business::class,          // relasi balik ke Business juga
@@ -358,5 +470,10 @@ class Business extends Model
             'pickup_business_id',
             'virtual_business_id'
         );
+    }
+
+    protected function slugSource(): string
+    {
+        return (string) $this->name;
     }
 }

@@ -15,7 +15,7 @@ return new class extends Migration
             // Adds a nullable 'latitude' column with decimal type (10 digits total, 8 decimal places)
             // Placed after the 'location' column for better organization
             $table->decimal('latitude', 10, 8)->nullable()->after('location');
-            
+
             // Adds a nullable 'longitude' column with decimal type (11 digits total, 8 decimal places)
             // Placed after the 'latitude' column for consistency
             $table->decimal('longitude', 11, 8)->nullable()->after('latitude');

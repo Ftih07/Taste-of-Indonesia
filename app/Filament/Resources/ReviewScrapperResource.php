@@ -4,16 +4,14 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ReviewScrapperResource\Pages;
 use App\Models\ReviewScrapper;
+use App\Services\GoogleMapsScraper;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReviewScrapperResource extends Resource
 {
@@ -33,6 +31,11 @@ class ReviewScrapperResource extends Resource
                             ->label('Google Maps URL')
                             ->required()
                             ->url()
+                            ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                                if (! GoogleMapsScraper::isGoogleMapsUrl((string) $value)) {
+                                    $fail('Enter an https Google Maps place URL.');
+                                }
+                            })
                             ->columnSpanFull(),
                     ])
                     ->collapsed(),
@@ -73,7 +76,7 @@ class ReviewScrapperResource extends Resource
                 Tables\Columns\TextColumn::make('phone')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('website')
-                    ->url(fn($record) => $record->website)
+                    ->url(fn ($record) => $record->website)
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('rating')
@@ -93,7 +96,7 @@ class ReviewScrapperResource extends Resource
                     ->label('Scrape Data')
                     ->icon('heroicon-o-arrow-path')
                     ->action(function (ReviewScrapper $record) {
-                        app(\App\Services\GoogleMapsScraper::class)->scrapeFromUrl($record->maps_url);
+                        app(GoogleMapsScraper::class)->scrapeFromUrl($record->maps_url);
                     }),
                 Tables\Actions\Action::make('download_json')
                     ->label('Download JSON')
@@ -113,10 +116,10 @@ class ReviewScrapperResource extends Resource
                             'updated_at' => $record->updated_at,
                         ];
 
-                        $filename = Str::slug($record->name) . '-' . date('Y-m-d') . '.json';
-                        $path = 'downloads/' . $filename;
+                        $filename = Str::slug($record->name).'-'.date('Y-m-d').'.json';
+                        $path = 'downloads/'.$filename;
 
-                        if (!Storage::exists('downloads')) {
+                        if (! Storage::exists('downloads')) {
                             Storage::makeDirectory('downloads');
                         }
 
@@ -150,10 +153,10 @@ class ReviewScrapperResource extends Resource
                                 ];
                             }
 
-                            $filename = 'review-scrapper-export-' . date('Y-m-d') . '.json';
-                            $path = 'downloads/' . $filename;
+                            $filename = 'review-scrapper-export-'.date('Y-m-d').'.json';
+                            $path = 'downloads/'.$filename;
 
-                            if (!Storage::exists('downloads')) {
+                            if (! Storage::exists('downloads')) {
                                 Storage::makeDirectory('downloads');
                             }
 

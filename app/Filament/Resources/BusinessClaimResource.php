@@ -3,25 +3,26 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\BusinessClaimResource\Pages;
-use App\Filament\Resources\BusinessClaimResource\RelationManagers;
+use App\Helpers\NotificationHelper;
 use App\Models\BusinessClaim;
-use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class BusinessClaimResource extends Resource
 {
     protected static ?string $model = BusinessClaim::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-check-circle';
+
     protected static ?string $navigationLabel = 'Business Claim';
 
     protected static ?string $navigationGroup = 'Business Management';
+
     protected static ?int $navigationSort = 100;
+
     protected static ?string $slug = 'business-claim';
 
     public static function getNavigationBadge(): ?string
@@ -56,36 +57,37 @@ class BusinessClaimResource extends Resource
             ->actions([
                 Tables\Actions\Action::make('Approve')
                     ->action(function (BusinessClaim $record) {
-                        if (!$record->user->business && !$record->business->user_id) {
+                        if (! $record->user->business && ! $record->business->user_id) {
+                            // Approving the claim verifies the business, which lets it sell.
                             $record->business->user_id = $record->user_id;
+                            $record->business->is_verified = true;
                             $record->business->save();
 
                             $record->user->assignRole('seller');
 
                             // Kirim notifikasi ke user
-                            \App\Helpers\NotificationHelper::send(
+                            NotificationHelper::send(
                                 $record->user_id,
                                 'Klaim bisnis disetujui',
-                                'Selamat! Klaim bisnis "' . $record->business->name . '" telah disetujui.',
+                                'Selamat! Klaim bisnis "'.$record->business->name.'" telah disetujui.',
                                 route('dashboard')
                             );
 
                             $record->delete(); // Hapus klaim setelah disetujui
 
-                            \Filament\Notifications\Notification::make()
+                            Notification::make()
                                 ->title('Klaim disetujui dan bisnis berhasil ditransfer ke user.')
                                 ->success()
                                 ->send();
                         } else {
-                            \Filament\Notifications\Notification::make()
+                            Notification::make()
                                 ->title('Gagal menyetujui klaim.')
                                 ->body('User sudah memiliki bisnis atau bisnis sudah diklaim.')
                                 ->danger()
                                 ->send();
                         }
                     })
-                    ->visible(fn(BusinessClaim $record) => $record->status === 'pending'),
-
+                    ->visible(fn (BusinessClaim $record) => $record->status === 'pending'),
 
                 Tables\Actions\Action::make('Reject')
                     ->action(function (BusinessClaim $record) {
@@ -95,15 +97,15 @@ class BusinessClaimResource extends Resource
                         $record->delete(); // Observer juga bisa jalan jika kamu pakai
 
                         // Kirim notifikasi ke user bahwa klaimnya ditolak
-                        \App\Helpers\NotificationHelper::send(
+                        NotificationHelper::send(
                             $userId,
                             'Klaim bisnis kamu ditolak',
-                            'Klaim atas bisnis "' . $businessName . '" telah ditolak oleh admin.',
+                            'Klaim atas bisnis "'.$businessName.'" telah ditolak oleh admin.',
                             route('dashboard')
                         );
 
                         // Notifikasi ke admin (Filament)
-                        \Filament\Notifications\Notification::make()
+                        Notification::make()
                             ->title('Klaim bisnis ditolak dan dihapus.')
                             ->success()
                             ->send();
@@ -111,14 +113,13 @@ class BusinessClaimResource extends Resource
                     ->requiresConfirmation()
                     ->color('danger')
                     ->icon('heroicon-o-x-circle')
-                    ->visible(fn(BusinessClaim $record) => $record->status === 'pending'),
+                    ->visible(fn (BusinessClaim $record) => $record->status === 'pending'),
             ]);
     }
 
-
     public static function approveClaim(BusinessClaim $claim)
     {
-        if (!$claim->user->business && !$claim->business->user_id) {
+        if (! $claim->user->business && ! $claim->business->user_id) {
             $claim->business->user_id = $claim->user_id;
             $claim->business->save();
 

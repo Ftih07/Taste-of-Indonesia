@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\GalleryBusinessResource\Pages;
 
-use Filament\Resources\Pages\ViewRecord; // Imports the base class for viewing a single record
-use App\Filament\Resources\GalleryBusinessResource; // Import the main GalleryBusinessResource class
+use App\Filament\Resources\GalleryBusinessResource; // Imports the base class for viewing a single record
+use Filament\Resources\Pages\ViewRecord; // Import the main GalleryBusinessResource class
 
 // This class defines the "View Business Gallery Item" page in the Filament admin panel.
 // Its primary purpose is to display a single business gallery item's details (like an image and its title)

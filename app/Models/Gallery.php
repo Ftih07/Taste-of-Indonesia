@@ -16,16 +16,16 @@ use Illuminate\Database\Eloquent\SoftDeletes; // Trait to enable soft deletion f
  */
 class Gallery extends Model
 {
+    // Use the HasFactory trait.
+    // This trait provides a convenient way to generate new model instances for testing
+    // and database seeding purposes using model factories.
+    use HasFactory;
+
     // Use the SoftDeletes trait.
     // This enables the "soft delete" feature for this model. Instead of permanently
     // removing a record from the database, it sets a timestamp in the 'deleted_at' column.
     // This allows for easy restoration of records and maintaining historical data.
     use SoftDeletes;
-
-    // Use the HasFactory trait.
-    // This trait provides a convenient way to generate new model instances for testing
-    // and database seeding purposes using model factories.
-    use HasFactory;
 
     /**
      * The attributes that are mass assignable.
@@ -38,6 +38,6 @@ class Gallery extends Model
      */
     protected $fillable = [
         'title', // The title or caption for the gallery item.
-        'image'  // The path or URL to the image file for this gallery item.
+        'image',  // The path or URL to the image file for this gallery item.
     ];
 }

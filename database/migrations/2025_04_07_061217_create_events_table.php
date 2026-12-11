@@ -20,7 +20,7 @@ return new class extends Migration
 
             $table->timestamp('start_time')->useCurrent(); // default: now()
             $table->timestamp('end_time')->useCurrent();   // default: now()
-            $table->string('date_events')->nullable(); 
+            $table->string('date_events')->nullable();
 
             $table->string('type_events');
             $table->string('image_events');

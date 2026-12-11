@@ -1,609 +1,400 @@
-@extends('layouts.app')
+@php
+    $defaultOption = $business->supports_delivery ? 'delivery' : 'pickup';
+    $center = $business->is_virtual || ! $business->latitude
+        ? ['lat' => -37.8136, 'lng' => 144.9631] // Melbourne CBD for stores without a location
+        : ['lat' => (float) $business->latitude, 'lng' => (float) $business->longitude];
+    $pickupLocations = $business->is_virtual
+        ? $business->pickupLocations->map(fn ($location) => [
+            'id' => $location->id, 'name' => $location->name, 'address' => $location->address,
+            'lat' => (float) $location->latitude, 'lng' => (float) $location->longitude,
+        ])->values()
+        : collect();
+@endphp
 
-@section('content')
-<div class="min-h-screen" style="background: linear-gradient(135deg, #FFF5E6 0%, #FFF8F0 100%);">
-    <div class="container-fluid py-5">
-        <!-- Header Section -->
-        <div class="text-center mb-5">
-            <div class="d-inline-block position-relative">
-                <h1 class="display-4 fw-bold text-dark mb-2" style="font-family: 'Playfair Display', serif;">Checkout</h1>
-                <div class="position-absolute top-100 start-50 translate-middle-x" style="width: 80px; height: 4px; background: linear-gradient(90deg, #FF6B35, #F7931E); border-radius: 2px;"></div>
-            </div>
-            <p class="text-muted mt-4">Complete your order and enjoy authentic Indonesian cuisine</p>
-        </div>
+<x-layouts.public title="Checkout">
+    <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        <a href="{{ route('business.show', $business->slug) }}" class="text-sm font-medium text-ink-muted hover:text-ink"><i class="fa-solid fa-arrow-left mr-1"></i>Back to {{ $business->name }}</a>
+        <h1 class="mt-3 text-4xl font-bold">Checkout</h1>
+        <p class="mt-2 text-ink-muted">Ordering from <span class="font-medium text-ink">{{ $business->name }}</span></p>
 
-        <div class="row justify-content-center">
-            <div class="col-lg-8 col-xl-7">
-                <div class="card shadow-lg border-0" style="border-radius: 20px; overflow: hidden;">
-                    <!-- Card Header with Indonesian Pattern -->
-                    <div class="card-header text-white text-center py-4" style="background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%); position: relative;">
-                        <div class="position-absolute top-0 start-0 w-100 h-100 opacity-10" style="background-image: url('data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><circle cx=\"20\" cy=\"20\" r=\"2\" fill=\"white\"/><circle cx=\"80\" cy=\"20\" r=\"2\" fill=\"white\"/><circle cx=\"20\" cy=\"80\" r=\"2\" fill=\"white\"/><circle cx=\"80\" cy=\"80\" r=\"2\" fill=\"white\"/><circle cx=\"50\" cy=\"50\" r=\"3\" fill=\"white\"/></svg>'); background-size: 50px 50px;"></div>
-                        <h3 class="mb-0 fw-bold position-relative">Order Details</h3>
-                        <small class="opacity-75 position-relative">Please review your information</small>
+        <form method="POST" action="{{ route('checkout.process') }}" class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start"
+              x-data="checkoutForm(@js([
+                  'option' => old('delivery_option', $defaultOption),
+                  'businessId' => $business->id,
+                  'center' => $center,
+                  'pickupTotals' => $pickupTotals,
+                  'pickupLocations' => $pickupLocations,
+                  'isVirtual' => (bool) $business->is_virtual,
+                  'maxDistances' => $maxDistances,
+                  'mapsKey' => config('services.google_maps.key'),
+              ]))"
+              @submit="submitting = true">
+            @csrf
+            <input type="hidden" name="business_id" value="{{ $business->id }}">
+            <input type="hidden" name="delivery_option" :value="option">
+            <input type="hidden" name="shipping_lat" :value="option === 'delivery' ? lat : ''">
+            <input type="hidden" name="shipping_lng" :value="option === 'delivery' ? lng : ''">
+            <input type="hidden" name="voucher_code" :value="voucher ? voucher.code : ''">
+
+            <div class="space-y-6">
+                @if ($errors->any())
+                    <div class="rounded-2xl bg-red-50 px-5 py-4 text-sm text-red-700 ring-1 ring-red-200" role="alert">
+                        <p class="font-semibold">We couldn't place your order:</p>
+                        <ul class="mt-1 list-disc pl-5">
+                            @foreach ($errors->all() as $message)
+                                <li>{{ $message }}</li>
+                            @endforeach
+                        </ul>
                     </div>
+                @endif
 
-                    <div class="card-body p-4 p-md-5">
-                        <form action="{{ route('checkout.process') }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="business_id" value="{{ $cart->business_id }}">
+                <x-checkout.section step="1" title="How do you want it?">
+                    <p class="text-sm text-ink-muted">Ordering as <span class="font-medium text-ink">{{ auth()->user()->name }}</span></p>
+                    <div class="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Delivery options">
+                        @foreach (array_filter([
+                            $business->supports_delivery ? ['delivery', 'fa-motorcycle', 'Delivery', 'Delivered to your address'] : null,
+                            $business->supports_pickup ? ['pickup', 'fa-store', 'Pickup', 'Collect it from the store'] : null,
+                        ]) as [$value, $icon, $label, $text])
+                            <label class="flex cursor-pointer items-center gap-4 rounded-2xl border-2 p-4 transition"
+                                   :class="option === '{{ $value }}' ? 'border-brand-500 bg-brand-50' : 'border-ink/10 hover:border-ink/20'">
+                                <input type="radio" value="{{ $value }}" x-model="option" class="sr-only">
+                                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-brand-500 shadow-sm"><i class="fa-solid {{ $icon }}"></i></span>
+                                <span>
+                                    <span class="block font-semibold">{{ $label }}</span>
+                                    <span class="block text-sm text-ink-muted">{{ $text }}</span>
+                                </span>
+                                <i class="fa-solid fa-circle-check ml-auto text-brand-500" x-show="option === '{{ $value }}'"></i>
+                            </label>
+                        @endforeach
+                    </div>
+                </x-checkout.section>
 
-                            <!-- Customer Information -->
-                            <div class="mb-4">
-                                <div class="d-flex align-items-center mb-3">
-                                    <div class="rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: linear-gradient(135deg, #FF6B35, #F7931E);">
-                                        <i class="fas fa-user text-white"></i>
-                                    </div>
-                                    <h5 class="mb-0 fw-bold text-dark">Customer Information</h5>
-                                </div>
-                                <div class="form-floating">
-                                    <input type="text" id="name" class="form-control border-2" style="border-color: #FFE4D6 !important; background-color: #FFF8F5;" value="{{ $user->name }}" readonly>
-                                    <label for="name" class="text-muted">Recipient Name</label>
-                                </div>
-                            </div>
-
-                            <!-- Delivery Options -->
-                            @if($business->supports_delivery || $business->supports_pickup)
-                            <div class="mb-4">
-                                <div class="d-flex align-items-center mb-3">
-                                    <div class="rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: linear-gradient(135deg, #FF6B35, #F7931E);">
-                                        <i class="fas fa-shipping-fast text-white"></i>
-                                    </div>
-                                    <h5 class="mb-0 fw-bold text-dark">Delivery Options</h5>
-                                </div>
-
-                                <div class="row g-3">
-                                    @if($business->supports_delivery)
-                                    <div class="col-md-6">
-                                        <div class="form-check custom-radio">
-                                            <input class="form-check-input" type="radio" name="delivery_option" id="delivery_radio" value="delivery" {{ $business->supports_delivery ? 'checked' : '' }}>
-                                            <label class="form-check-label card h-100 border-2 p-3 cursor-pointer" for="delivery_radio" style="border-color: #FFE4D6 !important;">
-                                                <div class="text-center">
-                                                    <div class="rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; background: #FFF5E6;">
-                                                        <i class="fas fa-motorcycle" style="color: #FF6B35; font-size: 1.2rem;"></i>
-                                                    </div>
-                                                    <h6 class="mb-1 fw-bold">Home Delivery</h6>
-                                                    <small class="text-muted">Delivered to your address</small>
-                                                </div>
-                                            </label>
-                                        </div>
-                                    </div>
-                                    @endif
-
-                                    @if($business->supports_pickup)
-                                    <div class="col-md-6">
-                                        <div class="form-check custom-radio">
-                                            <input class="form-check-input" type="radio" name="delivery_option" id="pickup_radio" value="pickup" {{ !$business->supports_delivery ? 'checked' : '' }}>
-                                            <label class="form-check-label card h-100 border-2 p-3 cursor-pointer" for="pickup_radio" style="border-color: #FFE4D6 !important;">
-                                                <div class="text-center">
-                                                    <div class="rounded-circle mx-auto mb-2 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; background: #FFF5E6;">
-                                                        <i class="fas fa-store" style="color: #FF6B35; font-size: 1.2rem;"></i>
-                                                    </div>
-                                                    <h6 class="mb-1 fw-bold">Restaurant Pickup</h6>
-                                                    <small class="text-muted">Pick up at {{ $business->name }}</small>
-                                                </div>
-                                            </label>
-                                        </div>
-                                    </div>
-                                    @endif
-                                </div>
-
-                                <!-- Hidden select untuk form submission -->
-                                <select id="delivery_option" name="delivery_option" class="form-select d-none" required>
-                                    @if($business->supports_delivery)
-                                    <option value="delivery">Antar ke alamat</option>
-                                    @endif
-                                    @if($business->supports_pickup)
-                                    <option value="pickup">Ambil di resto</option>
-                                    @endif
-                                </select>
-                            </div>
-                            @endif
-
-                            <!-- Delivery Address Fields -->
-                            <div id="delivery_fields" class="mb-4">
-                                <div class="d-flex align-items-center mb-3">
-                                    <div class="rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: linear-gradient(135deg, #FF6B35, #F7931E);">
-                                        <i class="fas fa-map-marker-alt text-white"></i>
-                                    </div>
-                                    <h5 class="mb-0 fw-bold text-dark">Delivery Address</h5>
-                                </div>
-                                
-                                <div class="form-floating mb-3">
-                                    <input type="text" id="shipping_address" name="shipping_address" class="form-control border-2" style="border-color: #FFE4D6 !important; background-color: #FFF8F5;" placeholder="Enter your delivery address">
-                                    <label for="shipping_address" class="text-muted">Delivery Address</label>
-                                    <input type="hidden" id="shipping_lat" name="shipping_lat">
-                                    <input type="hidden" id="shipping_lng" name="shipping_lng">
-                                </div>
-
-                                <div class="card border-2 mb-3" style="border-color: #FFE4D6 !important;">
-                                    <div id="map" style="width: 100%; height: 300px; border-radius: 8px;"></div>
-                                </div>
-
-                                <div class="alert alert-info border-0 mb-3" style="background: linear-gradient(135deg, #E3F2FD 0%, #BBDEFB 100%);">
-                                    <i class="fas fa-info-circle me-2" style="color: #1976D2;"></i>
-                                    <small>If the address is not found, you can drag the pin on the map to set the exact location.</small>
-                                </div>
-
-                                <div class="card border-2" style="border-color: #FFE4D6 !important; background: #FFF8F5;">
-                                    <div class="card-body">
-                                        <div class="d-flex align-items-center">
-                                            <i class="fas fa-calculator me-3" style="color: #FF6B35;"></i>
-                                            <div>
-                                                <h6 class="mb-1 fw-bold">Shipping Cost & ETA</h6>
-                                                <p id="shipping_cost_display" class="mb-0 text-muted">Select delivery address to calculate</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Pickup Information -->
-                            <div id="pickup_fields" style="display:none;" class="mb-4">
-                                <div class="d-flex align-items-center mb-3">
-                                    <div class="rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: linear-gradient(135deg, #FF6B35, #F7931E);">
-                                        <i class="fas fa-store text-white"></i>
-                                    </div>
-                                    <h5 class="mb-0 fw-bold text-dark">Pickup Location</h5>
-                                </div>
-
-                                @if($cart->business->is_virtual)
-                                    <div class="form-floating mb-3">
-                                        <select id="pickup_business_id" name="pickup_business_id" class="form-select border-2" style="border-color: #FFE4D6 !important; background-color: #FFF8F5;" required>
-                                            <option value="">-- Select Pickup Location --</option>
-                                            @foreach($cart->business->pickupLocations as $location)
-                                                <option value="{{ $location->id }}"
-                                                    data-lat="{{ $location->latitude }}"
-                                                    data-lng="{{ $location->longitude }}"
-                                                    data-address="{{ $location->address }}">
-                                                    {{ $location->name }} - {{ $location->address }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                        <label for="pickup_business_id" class="text-muted">Choose where you want to pickup</label>
-                                    </div>
-
-                                    <div id="pickup_info" class="card border-2 mb-3 d-none" style="border-color: #FFE4D6 !important; background: #FFF8F5;">
-                                        <div class="card-body">
-                                            <h6 id="pickup_name" class="fw-bold text-dark mb-2"></h6>
-                                            <p id="pickup_address" class="text-muted mb-3"></p>
-                                            <a id="pickup_directions" href="#" target="_blank" class="btn btn-outline-primary btn-sm">
-                                                <i class="fas fa-directions me-2"></i>Get Directions
-                                            </a>
-                                        </div>
-                                    </div>
-
-                                    <div class="card border-2" style="border-color: #FFE4D6 !important;">
-                                        <div id="pickup_map" style="width: 100%; height: 300px; border-radius: 8px;"></div>
-                                    </div>
-                                @else
-                                    <!-- Kalau resto fisik biasa -->
-                                    <div class="card border-2 mb-3" style="border-color: #FFE4D6 !important; background: #FFF8F5;">
-                                        <div class="card-body">
-                                            <h6 class="fw-bold text-dark mb-2">{{ $cart->business->name }}</h6>
-                                            <p class="text-muted mb-3">{{ $cart->business->address }}</p>
-                                            <a href="https://www.google.com/maps/dir/?api=1&destination={{ $cart->business->latitude }},{{ $cart->business->longitude }}" target="_blank" class="btn btn-outline-primary btn-sm">
-                                                <i class="fas fa-directions me-2"></i>Get Directions
-                                            </a>
-                                        </div>
-                                    </div>
-                                    <div class="card border-2" style="border-color: #FFE4D6 !important;">
-                                        <div id="pickup_map" style="width: 100%; height: 300px; border-radius: 8px;"></div>
-                                    </div>
-                                @endif
-                            </div>
-
-                            <!-- Order Notes -->
-                            <div class="mb-4">
-                                <div class="d-flex align-items-center mb-3">
-                                    <div class="rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: linear-gradient(135deg, #FF6B35, #F7931E);">
-                                        <i class="fas fa-sticky-note text-white"></i>
-                                    </div>
-                                    <h5 class="mb-0 fw-bold text-dark">Special Instructions</h5>
-                                </div>
-                                <div class="form-floating">
-                                    <textarea name="delivery_note" id="delivery_note" class="form-control border-2" style="border-color: #FFE4D6 !important; background-color: #FFF8F5; min-height: 100px;" placeholder="Any special instructions for your order..."></textarea>
-                                    <label for="delivery_note" class="text-muted">Additional Notes (Optional)</label>
-                                </div>
-                            </div>
-
-                            <!-- Order Summary -->
-                            <div class="mb-4">
-                                <div class="d-flex align-items-center mb-3">
-                                    <div class="rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: linear-gradient(135deg, #FF6B35, #F7931E);">
-                                        <i class="fas fa-receipt text-white"></i>
-                                    </div>
-                                    <h5 class="mb-0 fw-bold text-dark">Order Summary</h5>
-                                </div>
-
-                                <div class="card border-2" style="border-color: #FFE4D6 !important;">
-                                    <div class="card-body p-0">
-                                        @foreach($cart->items as $index => $item)
-                                        <div class="d-flex justify-content-between align-items-center p-3 {{ !$loop->last ? 'border-bottom' : '' }}" style="border-color: #FFE4D6 !important;">
-                                            <div class="d-flex align-items-center">
-                                                <div class="rounded-circle bg-light d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: #FFF5E6 !important;">
-                                                    <span class="fw-bold" style="color: #FF6B35;">{{ $item->quantity }}</span>
-                                                </div>
-                                                <div>
-                                                    <h6 class="mb-0 fw-bold text-dark">{{ $item->product->name }}</h6>
-                                                    <small class="text-muted">Quantity: {{ $item->quantity }}</small>
-                                                </div>
-                                            </div>
-                                            <div class="text-end">
-                                                <span class="fw-bold" style="color: #FF6B35; font-size: 1.1rem;">${{ number_format($item->total_price, 0, ',', '.') }}</span>
-                                            </div>
-                                        </div>
+                @if ($business->supports_delivery)
+                    <x-checkout.section step="2" title="Delivery address" x-show="option === 'delivery'">
+                        @if (config('services.google_maps.key'))
+                            <label class="block">
+                                <span class="sr-only">Delivery address</span>
+                                <input x-ref="address" type="text" name="shipping_address" value="{{ old('shipping_address') }}" placeholder="Start typing your address"
+                                       :required="option === 'delivery'" class="input">
+                            </label>
+                            <div x-ref="map" class="mt-4 h-72 overflow-hidden rounded-2xl bg-sand"></div>
+                            <p x-show="!mapsReady" class="mt-2 text-sm text-ink-muted">Loading the map…</p>
+                            <p class="mt-3 text-sm text-ink-muted"><i class="fa-solid fa-circle-info mr-1"></i>Can't find your address? Drag the pin to the exact spot.</p>
+                        @else
+                            {{-- No Maps key (demo installs): street address + suburb, distance estimated on the server. --}}
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <label class="block">
+                                    <span class="text-sm font-medium">Street address</span>
+                                    <input x-ref="street" type="text" value="{{ old('shipping_address') }}" placeholder="e.g. 12 Smith St" x-on:input="composeAddress()"
+                                           :required="option === 'delivery'" class="input mt-1.5">
+                                </label>
+                                <label class="block">
+                                    <span class="text-sm font-medium">Suburb</span>
+                                    <select x-ref="suburb" class="input mt-1.5" x-on:change="pickSuburb()" :required="option === 'delivery'">
+                                        <option value="">Choose a suburb</option>
+                                        @foreach (config('marketplace.fallback_suburbs') as $suburb => [$lat, $lng])
+                                            <option value="{{ $suburb }}" data-lat="{{ $lat }}" data-lng="{{ $lng }}">{{ $suburb }}</option>
                                         @endforeach
-
-                                        {{-- 🟢 Additional Info Section --}}
-                                        <div class="p-3" style="background-color: #FFF5E6;">
-                                            <p class="mb-1"><strong>Total Weight:</strong> {{ number_format($totalWeight, 2) }} kg</p>
-                                            <p class="mb-1"><strong>Total Volume:</strong> {{ number_format($totalVolume, 2) }} cm³</p>
-                                            <p class="mb-1"><strong>Shipping Cost:</strong> ${{ number_format($shippingCost, 2) }}</p>
-                                        </div>
-
-                                        {{-- 🟠 Total Amount Section --}}
-                                        <div class="p-3 text-white" style="background: linear-gradient(135deg, #FF6B35, #F7931E);">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <h5 class="mb-0 fw-bold">Grand Total</h5>
-                                                <h4 class="mb-0 fw-bold">${{ number_format($totalPrice, 2) }}</h4>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                                    </select>
+                                </label>
                             </div>
+                            <input type="hidden" name="shipping_address" x-ref="address">
+                            <p class="mt-3 text-sm text-ink-muted"><i class="fa-solid fa-circle-info mr-1"></i>Map search isn't switched on for this site, so the delivery fee is estimated from your suburb.</p>
+                        @endif
 
-                            <!-- Submit Button -->
-                            <div class="text-center">
-                                <button type="submit" class="btn btn-lg text-white fw-bold px-5 py-3 btn-stripe">
-                                    <i class="fas fa-credit-card me-2"></i>
-                                    Pay with Stripe
-                                </button>
-                                <p class="text-muted mt-3 mb-0">
-                                    <small>
-                                        <i class="fas fa-shield-alt me-1" style="color: #28a745;"></i>
-                                        Secure payment powered by Stripe
-                                    </small>
-                                </p>
+                        <div class="mt-4 flex items-center gap-3 rounded-2xl bg-sand px-4 py-3 text-sm" aria-live="polite">
+                            <i class="fa-solid fa-truck-fast text-brand-500"></i>
+                            <span x-show="!quote && !quoteError && !quoting" class="text-ink-muted">Pick an address to see the delivery fee.</span>
+                            <span x-show="quoting" class="text-ink-muted">Calculating…</span>
+                            <span x-show="quoteError" x-text="quoteError" class="text-red-700"></span>
+                            <span x-show="quote && !quoteError">
+                                Delivery fee <span class="font-semibold" x-text="money(quote?.delivery_fee)"></span>
+                                <span class="text-ink-muted" x-text="quote ? '· ' + quote.distance_km + ' km' + (eta ? ' · about ' + eta : '') : ''"></span>
+                            </span>
+                        </div>
+                    </x-checkout.section>
+                @endif
 
-                                {{-- Tempat untuk error message --}}
-                                @if ($errors->any())
-                                    <div class="alert alert-danger mt-3 text-start" role="alert">
-                                        <ul class="mb-0">
-                                            @foreach ($errors->all() as $error)
-                                                <li>{{ $error }}</li>
-                                            @endforeach
-                                        </ul>
-                                    </div>
+                @if ($business->supports_pickup)
+                    <x-checkout.section step="2" title="Pickup location" x-show="option === 'pickup'" x-cloak>
+                        @if ($business->is_virtual)
+                            <label class="block">
+                                <span class="sr-only">Pickup location</span>
+                                <select name="pickup_business_id" x-model.number="pickupId" :required="option === 'pickup'" class="input">
+                                    <option value="">Choose where to collect your order</option>
+                                    <template x-for="location in pickupLocations" :key="location.id">
+                                        <option :value="location.id" x-text="location.name + ' — ' + location.address"></option>
+                                    </template>
+                                </select>
+                            </label>
+                        @endif
+                        <div class="flex items-start gap-4 rounded-2xl bg-sand p-4" :class="{ 'mt-4': isVirtual }" x-show="pickupPlace">
+                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-brand-500"><i class="fa-solid fa-location-dot"></i></span>
+                            <div class="min-w-0 flex-1">
+                                <p class="font-semibold" x-text="pickupPlace?.name"></p>
+                                <p class="text-sm text-ink-muted" x-text="pickupPlace?.address"></p>
+                            </div>
+                            <a :href="pickupPlace ? 'https://www.google.com/maps/dir/?api=1&destination=' + pickupPlace.lat + ',' + pickupPlace.lng : '#'"
+                               target="_blank" rel="noopener" class="btn-secondary shrink-0 !px-4 !py-1.5 text-xs"><i class="fa-solid fa-diamond-turn-right"></i>Directions</a>
+                        </div>
+                    </x-checkout.section>
+                @endif
+
+                <x-checkout.section step="3" title="Notes for the store">
+                    <label class="block">
+                        <span class="sr-only">Notes</span>
+                        <textarea name="delivery_note" rows="3" maxlength="1000" placeholder="Allergies, gate code, where to leave it… (optional)" class="input">{{ old('delivery_note') }}</textarea>
+                    </label>
+                </x-checkout.section>
+            </div>
+
+            {{-- Summary --}}
+            <aside class="card p-6 lg:sticky lg:top-24">
+                <h2 class="text-xl font-bold">Your order</h2>
+                <ul class="mt-4 divide-y divide-ink/5">
+                    @foreach ($cart->items as $item)
+                        <li class="flex gap-3 py-3">
+                            <span class="badge h-fit bg-sand text-ink">{{ $item->quantity }}×</span>
+                            <div class="min-w-0 flex-1 text-sm">
+                                <p class="font-medium">{{ $item->product->name }}</p>
+                                @foreach ($item->options ?? [] as $group)
+                                    <p class="text-xs text-ink-muted">{{ $group['group_name'] ?? '' }}: {{ collect($group['selected'] ?? [])->pluck('name')->filter()->implode(', ') }}</p>
+                                @endforeach
+                                @if ($item->note)
+                                    <p class="text-xs italic text-ink-muted">“{{ $item->note }}”</p>
                                 @endif
                             </div>
-                        </form>
-                    </div>
+                            <span class="text-sm font-semibold">A${{ number_format($item->total_price, 2) }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+
+                {{-- Voucher: checked on the server, the totals below include it. --}}
+                <div class="border-t border-ink/5 py-4">
+                    <template x-if="!voucher">
+                        <div>
+                            <label for="voucher-code" class="text-sm font-semibold">Voucher code</label>
+                            <div class="mt-1.5 flex gap-2">
+                                <input id="voucher-code" type="text" x-model="voucherInput" x-on:input="voucherError = null" x-on:keydown.enter.prevent="applyVoucher()"
+                                       placeholder="e.g. SELAMATDATANG" maxlength="50" autocomplete="off" class="input uppercase">
+                                <button type="button" class="btn-secondary shrink-0 !px-4" x-on:click="applyVoucher()" :disabled="!voucherInput.trim() || voucherLoading">
+                                    <span x-text="voucherLoading ? '…' : 'Apply'"></span>
+                                </button>
+                            </div>
+                            <p x-show="voucherError" x-text="voucherError" class="mt-2 text-sm text-red-600" role="alert"></p>
+                        </div>
+                    </template>
+                    <template x-if="voucher">
+                        <div class="flex items-start gap-3 rounded-2xl bg-brand-50 px-4 py-3 text-sm">
+                            <i class="fa-solid fa-ticket mt-0.5 text-brand-500"></i>
+                            <div class="min-w-0 flex-1">
+                                <p class="font-semibold"><span x-text="voucher.code"></span> · <span x-text="voucher.summary"></span></p>
+                                <p class="text-ink-muted" x-text="voucher.name"></p>
+                            </div>
+                            <button type="button" class="text-ink-muted hover:text-ink" x-on:click="removeVoucher()" aria-label="Remove voucher"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </template>
                 </div>
-            </div>
-        </div>
-    </div>
-</div>
 
-<style>
-    .btn-stripe {
-        background: linear-gradient(135deg, #FF6B35, #F7931E);
-        border: none;
-        border-radius: 50px;
-        min-width: 250px;
-        box-shadow: 0 4px 15px rgba(255, 107, 53, 0.4);
-        transition: all 0.3s ease;
-        position: relative;
-        overflow: hidden;
-    }
+                <dl class="space-y-2 border-t border-ink/5 pt-4 text-sm">
+                    <template x-for="[label, key] in breakdown" :key="key">
+                        <div class="flex justify-between" x-show="key !== 'discount' || (totals ?? pickupTotals).discount > 0"
+                             :class="key === 'discount' && 'text-brand-700'">
+                            <dt :class="key !== 'discount' && 'text-ink-muted'" x-text="key === 'discount' ? 'Voucher ' + (voucher?.code ?? '') : label"></dt>
+                            <dd x-text="row(key)"></dd>
+                        </div>
+                    </template>
+                    <div class="flex justify-between text-xs text-ink-muted">
+                        <dt>Parcel</dt>
+                        <dd>{{ number_format($weight->actualKg, 2) }} kg · {{ number_format($weight->volumeCm3, 0) }} cm³</dd>
+                    </div>
+                </dl>
 
-    /* Hover animasi */
-    .btn-stripe:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(255, 107, 53, 0.6);
-    }
+                <div class="mt-4 flex items-baseline justify-between border-t border-ink/5 pt-4">
+                    <span class="font-semibold">Total</span>
+                    <span class="font-display text-2xl font-bold" x-text="totals ? money(totals.total) : '—'"></span>
+                </div>
 
-    /* Klik efek */
-    .btn-stripe:active {
-        transform: scale(0.97);
-    }
+                <button type="submit" :disabled="!canPay || submitting" class="btn-primary mt-6 w-full !py-3 text-base">
+                    <i class="fa-solid fa-lock"></i><span x-text="submitting ? 'Preparing payment…' : (totals ? 'Continue to payment' : 'Choose an address first')"></span>
+                </button>
+                <p class="mt-3 text-center text-xs text-ink-muted">
+                    Paid securely with Stripe. Your card is only charged once the store accepts the order.
+                </p>
+            </aside>
+        </form>
+    </section>
 
-    /* Tambahin subtle shine effect */
-    .btn-stripe::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: -75%;
-        width: 50%;
-        height: 100%;
-        background: linear-gradient(120deg, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 80%);
-        transform: skewX(-25deg);
-    }
+    @push('scripts')
+        <script>
+            document.addEventListener('alpine:init', () => {
+                Alpine.data('checkoutForm', (config) => ({
+                    ...config,
+                    lat: null,
+                    lng: null,
+                    pickupId: @js(old('pickup_business_id') ? (int) old('pickup_business_id') : null),
+                    quote: null,
+                    quoteError: null,
+                    quoting: false,
+                    eta: null,
+                    mapsReady: false,
+                    submitting: false,
+                    voucher: null,
+                    voucherInput: @js(old('voucher_code', '')),
+                    voucherError: null,
+                    voucherLoading: false,
+                    basePickupTotals: null,
+                    breakdown: [['Subtotal', 'subtotal'], ['Voucher', 'discount'], ['Delivery fee', 'delivery_fee'], ['Shipping (by weight)', 'shipping_cost'], ['Service fee', 'service_fee'], ['Card processing fee', 'card_fee']],
 
-    .btn-stripe:hover::before {
-        animation: shine 0.8s forwards;
-    }
+                    init() {
+                        this.basePickupTotals = this.pickupTotals;
+                        if (this.voucherInput) this.applyVoucher(); // after a failed submit
+                        if (!this.mapsKey) return; // suburb picker instead of the map
+                        this.$watch('option', (value) => value === 'delivery' && this.loadMap());
+                        if (this.option === 'delivery') this.loadMap();
+                    },
 
-    @keyframes shine {
-        100% {
-            left: 125%;
-        }
-    }
-    .custom-radio .form-check-input:checked ~ .form-check-label {
-        border-color: #FF6B35 !important;
-        background: linear-gradient(135deg, #FFF5E6, #FFE4D6) !important;
-        box-shadow: 0 0 0 2px rgba(255, 107, 53, 0.2) !important;
-    }
-    
-    .custom-radio .form-check-input {
-        display: none;
-    }
-    
-    .custom-radio .form-check-label {
-        cursor: pointer;
-        transition: all 0.3s ease;
-    }
-    
-    .custom-radio .form-check-label:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-    }
-    
-    .form-control:focus, .form-select:focus {
-        border-color: #FF6B35 !important;
-        box-shadow: 0 0 0 0.2rem rgba(255, 107, 53, 0.25) !important;
-    }
-    
-    .cursor-pointer {
-        cursor: pointer;
-    }
-    
-    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&display=swap');
-</style>
-
-<script>
-    const productMaxDistances = @json($maxDistances);
-</script>
-<script src="https://maps.googleapis.com/maps/api/js?key={{ env('GOOGLE_MAPS_API_KEY') }}&libraries=places"></script>
-<script>
-    // Update radio button functionality
-    const deliveryRadio = document.getElementById('delivery_radio');
-    const pickupRadio = document.getElementById('pickup_radio');
-    const deliveryOption = document.getElementById('delivery_option');
-    const deliveryFields = document.getElementById('delivery_fields');
-    const pickupFields = document.getElementById('pickup_fields');
-
-    function toggleRequired() {
-        const pickupSelect = document.getElementById('pickup_business_id');
-        const pickupFields = document.getElementById('pickup_fields');
-        if (!pickupSelect) return;
-
-        if (pickupFields && pickupFields.style.display !== 'none') {
-            pickupSelect.setAttribute('required', 'required');
-        } else {
-            pickupSelect.removeAttribute('required');
-        }
-    }
-
-    function updateDeliveryOption() {
-        if (deliveryRadio && deliveryRadio.checked) {
-            deliveryOption.value = 'delivery';
-            if (deliveryFields) deliveryFields.style.display = 'block';
-            if (pickupFields) pickupFields.style.display = 'none';
-        } else if (pickupRadio && pickupRadio.checked) {
-            deliveryOption.value = 'pickup';
-            if (deliveryFields) deliveryFields.style.display = 'none';
-            if (pickupFields) pickupFields.style.display = 'block';
-        }
-
-        // ⬅️ selalu update required setelah show/hide
-        toggleRequired();
-    }
-
-    // Pasang event listener kalau radio ada
-    if (deliveryRadio) deliveryRadio.addEventListener('change', updateDeliveryOption);
-    if (pickupRadio) pickupRadio.addEventListener('change', updateDeliveryOption);
-
-    // Sync hidden select
-    if (deliveryOption) {
-        deliveryOption.addEventListener('change', function () {
-            if (this.value === 'pickup') {
-                if (deliveryFields) deliveryFields.style.display = 'none';
-                if (pickupFields) pickupFields.style.display = 'block';
-                if (pickupRadio) pickupRadio.checked = true;
-            } else {
-                if (deliveryFields) deliveryFields.style.display = 'block';
-                if (pickupFields) pickupFields.style.display = 'none';
-                if (deliveryRadio) deliveryRadio.checked = true;
-            }
-
-            // ⬅️ update required juga di sini
-            toggleRequired();
-        });
-    }
-
-    // Atur default tampilan field saat load
-    window.addEventListener('DOMContentLoaded', function () {
-        updateDeliveryOption(); // inisialisasi + toggle required
-    });
-
-    function initAutocomplete() {
-        // Pickup dropdown handler (khusus Virtual Store)
-        const pickupSelect = document.getElementById('pickup_business_id');
-        if (pickupSelect) {
-            pickupSelect.addEventListener('change', function () {
-                const selected = this.options[this.selectedIndex];
-                if (!selected.value) return;
-
-                const lat = parseFloat(selected.dataset.lat);
-                const lng = parseFloat(selected.dataset.lng);
-                const address = selected.dataset.address;
-                const name = selected.text.split(" - ")[0];
-
-                // Update info card
-                document.getElementById('pickup_name').innerText = name;
-                document.getElementById('pickup_address').innerText = address;
-                document.getElementById('pickup_directions').href =
-                    `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-                document.getElementById('pickup_info').classList.remove('d-none');
-
-                // Update map
-                const pickupMap = new google.maps.Map(document.getElementById("pickup_map"), {
-                    zoom: 15,
-                    center: { lat, lng }
-                });
-                new google.maps.Marker({
-                    map: pickupMap,
-                    position: { lat, lng },
-                    title: name
-                });
-            });
-        }
-
-        const input = document.getElementById('shipping_address');
-        const autocomplete = new google.maps.places.Autocomplete(input);
-
-        // Tentukan center map
-        @if ($cart->business->is_virtual)
-            // Virtual Store → default ke Victoria (Melbourne CBD misalnya)
-            const businessLocation = { lat: -37.8136, lng: 144.9631 };
-        @else
-            // Real Store → pakai koordinat resto
-            const businessLocation = { lat: {{ $cart->business->latitude }}, lng: {{ $cart->business->longitude }} };
-        @endif
-
-        // Map Delivery
-        const map = new google.maps.Map(document.getElementById("map"), {
-            center: businessLocation,
-            zoom: 13
-        });
-
-        const directionsService = new google.maps.DirectionsService();
-        const directionsRenderer = new google.maps.DirectionsRenderer({ suppressMarkers: true });
-        directionsRenderer.setMap(map);
-
-        const geocoder = new google.maps.Geocoder();
-
-        // Marker User
-        const marker = new google.maps.Marker({
-            map: map,
-            draggable: true,
-            position: businessLocation
-        });
-
-        // Autocomplete alamat
-        autocomplete.addListener('place_changed', function() {
-            const place = autocomplete.getPlace();
-            if (!place.geometry) return;
-
-            const lat = place.geometry.location.lat();
-            const lng = place.geometry.location.lng();
-
-            marker.setPosition({ lat, lng });
-            map.setCenter({ lat, lng });
-
-            updateShipping(lat, lng, directionsService, directionsRenderer);
-        });
-
-        // Drag marker manual
-        google.maps.event.addListener(marker, 'dragend', function(event) {
-            const lat = event.latLng.lat();
-            const lng = event.latLng.lng();
-
-            geocoder.geocode({ location: { lat, lng } }, function(results, status) {
-                if (status === 'OK' && results[0]) {
-                    input.value = results[0].formatted_address;
-                }
-            });
-
-            updateShipping(lat, lng, directionsService, directionsRenderer);
-        });
-
-        function updateShipping(lat, lng, directionsService, directionsRenderer) {
-            document.getElementById('shipping_lat').value = lat;
-            document.getElementById('shipping_lng').value = lng;
-
-            fetch('{{ route("shipping.calculate") }}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                },
-                body: JSON.stringify({
-                    business_id: '{{ $cart->business_id }}',
-                    shipping_lat: lat,
-                    shipping_lng: lng,
-                    delivery_option: 'delivery'
-                })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.delivery_fee !== undefined) {
-                    // 🔹 Cek max distance
-                    let exceeded = [];
-                    Object.entries(productMaxDistances).forEach(([productId, product]) => {
-                        if (product.max_distance && data.distance_km > product.max_distance) {
-                            exceeded.push(`- ${product.name} (maksimal ${product.max_distance} km)`);
+                    pickSuburb() {
+                        const option = this.$refs.suburb.selectedOptions[0];
+                        this.composeAddress();
+                        if (!option?.value) {
+                            this.quote = null;
+                            return;
                         }
-                    });
+                        this.setPoint(Number(option.dataset.lat), Number(option.dataset.lng));
+                    },
 
-                    if (exceeded.length > 0) {
-                        alert("⚠️ Produk berikut tidak bisa dikirim karena jarak terlalu jauh:\n\n" + exceeded.join("\n"));
-                        document.getElementById('shipping_cost_display').innerHTML =
-                            '<span class="text-danger"><i class="fas fa-exclamation-circle me-2"></i>Cannot deliver (exceeds maximum product distance)</span>';
-                        document.querySelector('button[type="submit"]').disabled = true;
-                        return;
-                    } else {
-                        document.querySelector('button[type="submit"]').disabled = false;
-                    }
+                    composeAddress() {
+                        this.$refs.address.value = [this.$refs.street.value.trim(), this.$refs.suburb.value].filter(Boolean).join(', ');
+                    },
 
-                    // --- 🔹 Bedakan Virtual Store vs Real Store ---
-                    @if ($cart->business->is_virtual)
-                        // 👉 Virtual: flat ongkir aja, tanpa jarak & ETA
-                        document.getElementById('shipping_cost_display').innerHTML =
-                            `<span class="text-success fw-bold">$${data.delivery_fee} AUD</span>`;
-                    @else
-                        // 👉 Resto asli: hitung rute + ETA
-                        directionsService.route({
-                            origin: businessLocation,
-                            destination: { lat, lng },
-                            travelMode: 'DRIVING'
-                        }, (response, status) => {
-                            if (status === 'OK') {
-                                directionsRenderer.setDirections(response);
-                                const leg = response.routes[0].legs[0];
-                                const eta = leg.duration.text;
+                    get pickupPlace() {
+                        if (!this.isVirtual) {
+                            return { name: @js($business->name), address: @js($business->address), lat: this.center.lat, lng: this.center.lng };
+                        }
+                        return this.pickupLocations.find((location) => location.id === this.pickupId) ?? null;
+                    },
 
-                                document.getElementById('shipping_cost_display').innerHTML =
-                                    `<span class="text-success fw-bold">$${data.delivery_fee} AUD</span> <small class="text-muted">(${data.distance_km} km, ETA: ${eta})</small>`;
+                    get totals() {
+                        return this.option === 'pickup' ? this.pickupTotals : this.quote?.totals ?? null;
+                    },
 
-                                new google.maps.Marker({
-                                    map: map,
-                                    position: businessLocation,
-                                    icon: 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png'
-                                });
-                            }
+                    get canPay() {
+                        if (this.option === 'pickup') return !this.isVirtual || Boolean(this.pickupId);
+                        return this.quote !== null && this.quoteError === null;
+                    },
+
+                    money(value) {
+                        return value === undefined || value === null ? '' : 'A$' + Number(value).toFixed(2);
+                    },
+
+                    // Subtotal, voucher and service fee don't depend on the address, so show them before a quote exists.
+                    row(key) {
+                        const totals = this.totals ?? (['subtotal', 'discount', 'service_fee'].includes(key) ? this.pickupTotals : null);
+                        if (!totals) return '—';
+                        return key === 'discount' ? '−' + this.money(totals.discount) : this.money(totals[key]);
+                    },
+
+                    async applyVoucher() {
+                        const code = this.voucherInput.trim();
+                        if (!code) return;
+                        this.voucherLoading = true;
+                        this.voucherError = null;
+                        try {
+                            const { data } = await window.axios.post(@js(route('checkout.voucher')), { business_id: this.businessId, voucher_code: code });
+                            this.voucher = data.voucher;
+                            this.pickupTotals = data.pickup_totals;
+                            if (this.lat !== null) this.fetchQuote();
+                        } catch (e) {
+                            this.voucherError = e.response?.data?.error ?? e.response?.data?.message ?? 'That voucher could not be applied.';
+                        } finally {
+                            this.voucherLoading = false;
+                        }
+                    },
+
+                    removeVoucher() {
+                        this.voucher = null;
+                        this.voucherInput = '';
+                        this.pickupTotals = this.basePickupTotals;
+                        if (this.lat !== null) this.fetchQuote();
+                    },
+
+                    loadMap() {
+                        if (this.map || !this.$refs.map) return;
+                        const callback = 'checkoutMapReady';
+                        window[callback] = () => this.initMap();
+                        const script = document.createElement('script');
+                        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(this.mapsKey ?? '')}&libraries=places&callback=${callback}`;
+                        script.async = true;
+                        document.head.appendChild(script);
+                    },
+
+                    initMap() {
+                        this.mapsReady = true;
+                        this.map = new google.maps.Map(this.$refs.map, { center: this.center, zoom: 13 });
+                        this.marker = new google.maps.Marker({ map: this.map, draggable: true, position: this.center });
+                        this.directions = new google.maps.DirectionsService();
+                        this.route = new google.maps.DirectionsRenderer({ suppressMarkers: true, map: this.map });
+                        const geocoder = new google.maps.Geocoder();
+                        const autocomplete = new google.maps.places.Autocomplete(this.$refs.address);
+
+                        autocomplete.addListener('place_changed', () => {
+                            const place = autocomplete.getPlace();
+                            if (!place.geometry) return;
+                            this.setPoint(place.geometry.location.lat(), place.geometry.location.lng());
                         });
-                    @endif
-                } else {
-                    document.getElementById('shipping_cost_display').innerHTML =
-                        '<span class="text-warning"><i class="fas fa-exclamation-triangle me-2"></i>Unable to calculate shipping cost</span>';
-                }
+
+                        this.marker.addListener('dragend', (event) => {
+                            const lat = event.latLng.lat();
+                            const lng = event.latLng.lng();
+                            geocoder.geocode({ location: { lat, lng } }, (results, status) => {
+                                if (status === 'OK' && results[0]) this.$refs.address.value = results[0].formatted_address;
+                            });
+                            this.setPoint(lat, lng);
+                        });
+                    },
+
+                    setPoint(lat, lng) {
+                        this.lat = lat;
+                        this.lng = lng;
+                        this.marker?.setPosition({ lat, lng });
+                        this.map?.setCenter({ lat, lng });
+                        this.fetchQuote();
+                    },
+
+                    async fetchQuote() {
+                        this.quoting = true;
+                        this.quoteError = null;
+                        this.eta = null;
+                        try {
+                            const { data } = await window.axios.post(@js(route('shipping.calculate')), {
+                                business_id: this.businessId, shipping_lat: this.lat, shipping_lng: this.lng, delivery_option: 'delivery',
+                                voucher_code: this.voucher?.code ?? null,
+                            });
+                            const tooFar = Object.values(this.maxDistances).filter((product) => product.max_distance && data.distance_km > product.max_distance);
+                            this.quote = data;
+                            if (tooFar.length) {
+                                this.quoteError = 'Too far for: ' + tooFar.map((product) => `${product.name} (max ${product.max_distance} km)`).join(', ');
+                            } else if (!this.isVirtual && this.directions) {
+                                this.showRoute();
+                            }
+                        } catch (e) {
+                            this.quote = null;
+                            this.quoteError = e.response?.data?.error ?? 'Unable to calculate shipping cost.';
+                        } finally {
+                            this.quoting = false;
+                        }
+                    },
+
+                    showRoute() {
+                        this.directions.route({ origin: this.center, destination: { lat: this.lat, lng: this.lng }, travelMode: 'DRIVING' }, (response, status) => {
+                            if (status !== 'OK') return;
+                            this.route.setDirections(response);
+                            this.eta = response.routes[0].legs[0].duration.text;
+                        });
+                    },
+                }));
             });
-        }
-
-        // Map Pickup
-        const pickupLocation = businessLocation;
-        const pickupMap = new google.maps.Map(document.getElementById("pickup_map"), {
-            zoom: 15,
-            center: pickupLocation
-        });
-        new google.maps.Marker({
-            map: pickupMap,
-            position: pickupLocation,
-            title: "Lokasi Restoran"
-        });
-    }
-
-    google.maps.event.addDomListener(window, 'load', initAutocomplete);
-</script>
-@endsection
+        </script>
+    @endpush
+</x-layouts.public>

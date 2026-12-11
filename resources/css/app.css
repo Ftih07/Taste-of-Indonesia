@@ -1,3 +1,143 @@
+/* Self-hosted fonts (no Google Fonts request) */
+@import '@fontsource/poppins/400.css';
+@import '@fontsource/poppins/500.css';
+@import '@fontsource/poppins/600.css';
+@import '@fontsource/playfair-display/600.css';
+@import '@fontsource/playfair-display/700.css';
+@import '@fortawesome/fontawesome-free/css/fontawesome.css';
+@import '@fortawesome/fontawesome-free/css/solid.css';
+@import '@fortawesome/fontawesome-free/css/brands.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    html {
+        @apply scroll-smooth;
+    }
+
+    body {
+        @apply bg-sand font-sans text-ink antialiased;
+    }
+
+    /* Playfair Display defaults to old-style figures, which make prices and order numbers look uneven. */
+    h1, h2, h3 {
+        @apply font-display;
+    }
+
+    h1, h2, h3, .font-display {
+        font-variant-numeric: lining-nums;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .btn-primary {
+        @apply btn bg-brand-500 text-white hover:bg-brand-600;
+    }
+
+    .btn-secondary {
+        @apply btn border border-ink/10 bg-white text-ink hover:border-ink/20 hover:bg-sand;
+    }
+
+    .btn-ghost {
+        @apply btn text-ink-soft hover:bg-ink/5 hover:text-ink;
+    }
+
+    .card {
+        @apply rounded-2xl bg-white shadow-card;
+    }
+
+    .badge {
+        @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+    }
+
+    .input {
+        @apply block w-full rounded-xl border-ink/15 bg-white text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500;
+    }
+
+    /* Admin-written rich text (already sanitised by RichText::clean). */
+    .rich-text {
+        @apply space-y-4 leading-relaxed text-ink-soft;
+    }
+
+    .rich-text h2, .rich-text h3 {
+        @apply pt-4 font-display font-bold text-ink;
+    }
+
+    .rich-text h2 {
+        @apply text-2xl;
+    }
+
+    .rich-text h3 {
+        @apply text-xl;
+    }
+
+    .rich-text a {
+        @apply font-medium text-brand-600 underline underline-offset-2;
+    }
+
+    .rich-text ul {
+        @apply list-disc space-y-1 pl-6;
+    }
+
+    .rich-text ol {
+        @apply list-decimal space-y-1 pl-6;
+    }
+
+    .rich-text img {
+        @apply rounded-2xl;
+    }
+
+    .rich-text blockquote {
+        @apply border-l-4 border-brand-200 pl-4 italic;
+    }
+
+    .eyebrow {
+        @apply text-xs font-semibold uppercase tracking-[0.18em] text-brand-600;
+    }
+}
+
+/* Order success: green check that pops in. */
+@layer components {
+    .success-check {
+        @apply grid h-20 w-20 place-items-center rounded-full bg-emerald-100 text-4xl text-emerald-600;
+        animation: success-pop 0.6s ease-out both;
+    }
+
+    .success-check i {
+        animation: success-tick 0.4s 0.4s ease-out both;
+    }
+}
+
+@keyframes success-pop {
+    from { transform: scale(0.4); opacity: 0; }
+    70% { transform: scale(1.1); opacity: 1; }
+    to { transform: scale(1); }
+}
+
+@keyframes success-tick {
+    from { transform: scale(0); }
+    to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .success-check, .success-check i { animation: none; }
+}
+
+/* Home page map (resources/js/business-map.js): store names under the pins, shown only when zoomed in. */
+.map-pin-label {
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: 0 1px 4px rgb(13 13 37 / 0.2);
+    white-space: nowrap;
+}

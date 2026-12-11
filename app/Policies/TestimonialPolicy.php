@@ -4,17 +4,27 @@ namespace App\Policies;
 
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Policies\Concerns\OwnedByUsersBusiness;
 
 class TestimonialPolicy
 {
-    public function delete(User $user, Testimonial $testimonial)
+    use OwnedByUsersBusiness;
+
+    public function update(User $user, Testimonial $testimonial): bool
     {
-        // Hanya user yang membuat testimonial boleh hapus
         return $user->id === $testimonial->user_id;
     }
 
-    public function update(User $user, Testimonial $testimonial)
+    public function delete(User $user, Testimonial $testimonial): bool
     {
         return $user->id === $testimonial->user_id;
+    }
+
+    /**
+     * Only the owner of the reviewed business can reply.
+     */
+    public function reply(User $user, Testimonial $testimonial): bool
+    {
+        return $this->ownsBusinessOf($user, $testimonial);
     }
 }

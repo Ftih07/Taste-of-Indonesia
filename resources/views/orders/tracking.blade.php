@@ -1,406 +1,197 @@
-@extends('layouts.app')
+@use('App\Enums\DeliveryStatus')
+@php
+    $isPickup = $order->delivery_option === 'pickup';
+    $labels = [
+        'waiting' => 'Order placed',
+        'confirmed' => 'Accepted',
+        'assigned' => 'Courier assigned',
+        'on_delivery' => 'On the way',
+        'delivered' => $isPickup ? 'Picked up' : 'Delivered',
+    ];
+    $icons = [
+        'waiting' => 'fa-receipt',
+        'confirmed' => 'fa-store',
+        'assigned' => 'fa-user-check',
+        'on_delivery' => 'fa-motorcycle',
+        'delivered' => $isPickup ? 'fa-bag-shopping' : 'fa-house',
+    ];
+    $steps = array_map(fn (DeliveryStatus $status) => $status->value, $timeline);
+    $current = array_search($order->delivery_status?->value, $steps, true);
+    $current = $current === false ? -1 : $current;
 
-@section('content')
-<div class="container py-4">
-    <!-- Header Section -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <div>
-                    <h2 class="fw-bold text-dark mb-1">Order #{{ $order->order_number }}</h2>
-                    <p class="text-muted mb-0">Track your delicious Indonesian food order</p>
-                </div>
-                <a href="{{ route('orders.index') }}" class="btn btn-outline-secondary">
-                    <i class="fas fa-arrow-left me-2"></i>Back to Orders
-                </a>
-            </div>
+    // Orders placed before weights were stored on the order fall back to the products' current weights.
+    $weightGrams = $order->total_weight_actual !== null
+        ? $order->total_weight_actual * 1000
+        : $order->items->sum(fn ($item) => ($item->product->weight ?? 0) * $item->quantity);
+    $volume = $order->total_volume ?? $order->items->sum(fn ($item) => ($item->product->volume ?? 0) * $item->quantity);
+
+    $rows = $order->priceRows();
+    $callStore = $order->business?->phoneLink();
+    $pickup = $order->pickupBusiness ?? $order->business;
+@endphp
+
+<x-layouts.public :title="'Order #'.$order->order_number">
+    <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        <a href="{{ route('orders.index') }}" class="text-sm font-medium text-ink-muted hover:text-ink"><i class="fa-solid fa-arrow-left mr-1"></i>My orders</a>
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+            <h1 class="text-4xl font-bold">Order #{{ $order->order_number }}</h1>
+            <x-order-status :status="$order->delivery_status" :pickup="$isPickup" class="text-sm" />
         </div>
-    </div>
+        <p class="mt-2 text-ink-muted">{{ $order->business->name ?? 'Store' }} · placed {{ $order->created_at->timezone(config('marketplace.timezone'))->format('d M Y, H:i') }}</p>
 
-    <!-- Order Status Timeline -->
-    <div class="card shadow-sm border-0 mb-4" style="background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);">
-        <div class="card-body p-4">
-            <h5 class="text-white mb-4 fw-bold">
-                <i class="fas fa-shipping-fast me-2"></i>Delivery Status
-            </h5>
-
-            @php
-            $statuses = ['waiting', 'confirmed', 'assigned', 'on_delivery', 'delivered'];
-            $statusLabels = [
-            'waiting' => 'Order Placed',
-            'confirmed' => 'Confirmed',
-            'assigned' => 'Preparing',
-            'on_delivery' => 'On Delivery',
-            'delivered' => 'Delivered'
-            ];
-            $statusIcons = [
-            'waiting' => 'fas fa-clock',
-            'confirmed' => 'fas fa-check-circle',
-            'assigned' => 'fas fa-utensils',
-            'on_delivery' => 'fas fa-motorcycle',
-            'delivered' => 'fas fa-home'
-            ];
-
-            $currentStatusIndex = array_search($order->delivery_status, $statuses);
-            $isCanceled = $order->delivery_status === 'canceled';
-            @endphp
-
-            @if($isCanceled)
-            <!-- Canceled Status -->
-            <div class="d-flex align-items-center justify-content-center">
-                <div class="text-center">
-                    <div class="bg-danger rounded-circle p-3 mb-3 mx-auto" style="width: 80px; height: 80px; display: flex; align-items: center; justify-content: center;">
-                        <i class="fas fa-times-circle text-white" style="font-size: 2rem;"></i>
+        {{-- Progress --}}
+        <div class="card mt-8 p-6">
+            @if ($order->delivery_status === DeliveryStatus::Canceled)
+                <div class="flex items-center gap-4">
+                    <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-red-100 text-xl text-red-600"><i class="fa-solid fa-xmark"></i></span>
+                    <div>
+                        <p class="font-semibold">This order was canceled</p>
+                        <p class="text-sm text-ink-muted">
+                            @if ($order->isFullyRefunded())
+                                Your payment of A${{ number_format((float) $order->gross_price, 2) }} was refunded to your card. Banks usually show it within 5–10 business days.
+                            @elseif ($order->payment?->status === App\Enums\PaymentStatus::Paid)
+                                Your card was charged for this order and we're refunding it; we'll email you once it's sent.
+                            @else
+                                Your card authorisation has been released, so you won't be charged.
+                            @endif
+                        </p>
                     </div>
-                    <h5 class="text-white fw-bold">Order Canceled</h5>
-                    <p class="text-white-50 mb-0">This order has been canceled</p>
+                </div>
+            @else
+                <ol class="grid gap-y-4" style="grid-template-columns: repeat({{ count($steps) }}, minmax(0, 1fr));" aria-label="Order progress">
+                    @foreach ($steps as $index => $status)
+                        <li class="relative flex flex-col items-center text-center" @if ($index === $current) aria-current="step" @endif>
+                            @unless ($loop->last)
+                                <span @class(['absolute left-1/2 top-5 h-0.5 w-full', 'bg-brand-500' => $index < $current, 'bg-ink/10' => $index >= $current]) aria-hidden="true"></span>
+                            @endunless
+                            <span @class([
+                                'relative grid h-10 w-10 place-items-center rounded-full text-sm',
+                                'bg-brand-500 text-white' => $index <= $current,
+                                'ring-4 ring-brand-100' => $index === $current,
+                                'bg-sand text-ink-muted' => $index > $current,
+                            ])><i class="fa-solid {{ $icons[$status] }}"></i></span>
+                            <span @class(['mt-2 text-xs font-medium sm:text-sm', 'text-ink-muted' => $index > $current])>{{ $labels[$status] }}</span>
+                        </li>
+                    @endforeach
+                </ol>
+                @if (App\Support\OrderStatusFlow::needsCourier($order))
+                    <p class="mt-6 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900">
+                        <i class="fa-solid fa-truck-fast mr-1"></i>
+                        {{ $order->business->name ?? 'The store' }} accepted your order. We're choosing a delivery partner to bring it to you.
+                    </p>
+                @elseif ($order->delivery_status === DeliveryStatus::Assigned && $order->partner)
+                    <p class="mt-6 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900">
+                        <i class="fa-solid fa-truck-fast mr-1"></i>
+                        <strong>{{ $order->partner->name }}</strong> will pick up your order and deliver it.
+                    </p>
+                @endif
+                @if ($deadline = $order->acceptDeadline())
+                    <p class="mt-6 rounded-xl bg-saffron/15 px-4 py-3 text-sm">
+                        <i class="fa-regular fa-clock mr-1 text-amber-600"></i>
+                        Waiting for {{ $order->business->name ?? 'the store' }} to accept. If they haven't by
+                        <strong>{{ $deadline->timezone(config('marketplace.timezone'))->format('D j M, H:i') }}</strong>, the order is cancelled automatically and your card is not charged.
+                    </p>
+                @endif
+            @endif
+        </div>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+            <div class="space-y-6">
+                {{-- Items --}}
+                <div class="card p-6">
+                    <h2 class="text-xl font-bold">Items</h2>
+                    <ul class="mt-4 divide-y divide-ink/5">
+                        @foreach ($order->items as $item)
+                            <li class="flex gap-3 py-3">
+                                <span class="badge h-fit bg-sand text-ink">{{ $item->quantity }}×</span>
+                                <div class="min-w-0 flex-1 text-sm">
+                                    <p class="font-medium">{{ $item->product->name ?? 'Product not found' }}</p>
+                                    @foreach ($item->options_for_view as $group)
+                                        <p class="text-xs text-ink-muted">{{ $group['group_name'] }}: {{ collect($group['items'])->pluck('name')->implode(', ') }}</p>
+                                    @endforeach
+                                    @if ($item->note)
+                                        <p class="text-xs italic text-ink-muted">“{{ $item->note }}”</p>
+                                    @endif
+                                    <p class="text-xs text-ink-muted">A${{ number_format($item->unit_price, 2) }} each</p>
+                                </div>
+                                <span class="text-sm font-semibold">A${{ number_format($item->total_price, 2) }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+
+                {{-- Details --}}
+                <div class="card p-6">
+                    <h2 class="text-xl font-bold">{{ $isPickup ? 'Pickup' : 'Delivery' }} details</h2>
+                    <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+                        @if ($isPickup)
+                            <div>
+                                <dt class="text-ink-muted">Pick up at</dt>
+                                <dd class="mt-0.5 font-medium">{{ $pickup?->name }}</dd>
+                                <dd class="text-ink-soft">{{ $pickup?->address }}</dd>
+                            </div>
+                        @else
+                            <div>
+                                <dt class="text-ink-muted">Deliver to</dt>
+                                <dd class="mt-0.5 font-medium">{{ $order->shipping_address ?? 'Not specified' }}</dd>
+                            </div>
+                            @if ($order->partner)
+                                <div>
+                                    <dt class="text-ink-muted">Courier</dt>
+                                    <dd class="mt-0.5 font-medium">{{ $order->partner->name }}</dd>
+                                </div>
+                            @endif
+                        @endif
+                        @if ($order->delivery_note)
+                            <div class="sm:col-span-2">
+                                <dt class="text-ink-muted">Your note</dt>
+                                <dd class="mt-0.5 whitespace-pre-line">{{ $order->delivery_note }}</dd>
+                            </div>
+                        @endif
+                        <div>
+                            <dt class="text-ink-muted">Parcel</dt>
+                            <dd class="mt-0.5">{{ $weightGrams > 0 ? number_format($weightGrams).' g' : '—' }} · {{ $volume > 0 ? number_format($volume).' cm³' : '—' }}</dd>
+                        </div>
+                    </dl>
                 </div>
             </div>
-            @else
-            <!-- Normal Status Timeline -->
-            <div class="row">
-                @foreach($statuses as $index => $status)
-                <div class="col position-relative">
-                    <!-- Status Item -->
-                    <div class="text-center">
-                        <!-- Icon Circle -->
-                        <div class="mx-auto mb-2 rounded-circle d-flex align-items-center justify-content-center
-                                    {{ $index <= $currentStatusIndex ? 'bg-white text-warning' : 'bg-white-50 text-muted' }}"
-                            style="width: 50px; height: 50px;">
-                            <i class="{{ $statusIcons[$status] }}"></i>
+
+            <aside class="space-y-6 lg:sticky lg:top-24">
+                <div class="card p-6">
+                    <h2 class="text-xl font-bold">Payment</h2>
+                    <dl class="mt-4 space-y-2 text-sm">
+                        @foreach ($rows as $label => $amount)
+                            <div class="flex justify-between"><dt class="text-ink-muted">{{ $label }}</dt><dd @class(['text-brand-700' => $amount < 0])>{{ $amount < 0 ? '−' : '' }}A${{ number_format(abs($amount), 2) }}</dd></div>
+                        @endforeach
+                    </dl>
+                    <div class="mt-4 flex items-baseline justify-between border-t border-ink/5 pt-4">
+                        <span class="font-semibold">Total</span>
+                        <span class="font-display text-2xl font-bold">A${{ number_format($order->gross_price, 2) }}</span>
+                    </div>
+                    @foreach ($order->refunds as $refund)
+                        <div class="mt-2 flex justify-between text-sm text-emerald-700">
+                            <span>Refunded {{ $refund->created_at->timezone(config('marketplace.timezone'))->format('d M') }}</span>
+                            <span>−A${{ number_format((float) $refund->amount, 2) }}</span>
                         </div>
+                    @endforeach
+                    @if ($order->invoice_url)
+                        <a href="{{ $order->invoice_url }}" target="_blank" rel="noopener" class="btn-secondary mt-4 w-full"><i class="fa-solid fa-file-invoice"></i>Invoice (PDF)</a>
+                    @endif
+                </div>
 
-                        <!-- Status Label -->
-                        <h6 class="fw-bold mb-1 {{ $index <= $currentStatusIndex ? 'text-white' : 'text-white-50' }}">
-                            {{ $statusLabels[$status] }}
-                        </h6>
-
-                        @if($index == $currentStatusIndex)
-                        <small class="badge bg-warning text-dark fw-bold">Current</small>
+                <div class="card p-6">
+                    <h2 class="text-xl font-bold">Need help?</h2>
+                    <p class="mt-1 text-sm text-ink-muted">Questions about this order? Get in touch with the store.</p>
+                    <div class="mt-4 space-y-2">
+                        <a href="{{ route('chat.customer') }}" class="btn-primary w-full"><i class="fa-regular fa-comments"></i>Message the store</a>
+                        @if ($callStore)
+                            <a href="{{ $callStore }}" @if (str_starts_with($callStore, 'http')) target="_blank" rel="noopener" @endif class="btn-secondary w-full">
+                                <i class="fa-solid fa-phone"></i>Call the store
+                            </a>
                         @endif
                     </div>
-
-                    <!-- Connection Line -->
-                    @if($index < count($statuses) - 1)
-                        <div class="position-absolute top-50 translate-middle-y"
-                        style="left: 75%; right: -75%; height: 3px; z-index: 1;">
-                        <div class="w-100 h-100 {{ $index < $currentStatusIndex ? 'bg-white' : 'bg-white-25' }}"></div>
                 </div>
-                @endif
-            </div>
-            @endforeach
+            </aside>
         </div>
-        @endif
-    </div>
-</div>
-
-<div class="row">
-    <!-- Order Summary -->
-    <div class="col-lg-8 mb-4">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white border-bottom py-3">
-                <h5 class="mb-0 fw-bold text-dark">
-                    <i class="fas fa-receipt me-2 text-warning"></i>Order Summary
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="row g-3">
-                    <!-- Financial Details -->
-                    <div class="col-md-6">
-                        <div class="bg-light rounded p-3 h-100">
-                            <h6 class="fw-bold text-dark mb-3">
-                                <i class="fas fa-calculator me-2 text-warning"></i>Price Breakdown
-                            </h6>
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Subtotal:</span>
-                                <span class="fw-semibold">A${{ number_format($order->subtotal, 2) }}</span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Tax:</span>
-                                <span class="fw-semibold">A${{ number_format($order->tax, 2) }}</span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Shipping Cost:</span>
-                                <span class="fw-semibold">A${{ number_format($order->shipping_cost, 2) }}</span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Delivery Fee:</span>
-                                <span class="fw-semibold">A${{ number_format($order->delivery_fee, 2) }}</span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-3">
-                                <span class="text-muted">Order Fee:</span>
-                                <span class="fw-semibold">A${{ number_format($order->order_fee, 2) }}</span>
-                            </div>
-                            <div class="d-flex justify-content-between mb-3">
-                                <span class="text-muted">Gross Value:</span>
-                                <span class="fw-semibold">A${{ number_format($order->total_price, 2) }}</span>
-                            </div>
-                            <hr>
-                            <div class="d-flex justify-content-between">
-                                <span class="fw-bold text-dark">Total:</span>
-                                <span class="fw-bold text-warning fs-5">A${{ number_format($order->gross_price, 2) }}</span>
-                            </div>
-
-                            @if($order->invoice_url)
-                            <div class="mt-3">
-                                <a href="{{ $order->invoice_url }}" target="_blank" class="btn btn-primary w-100">
-                                    <i class="fas fa-file-invoice me-1"></i> View Invoice
-                                </a>
-                            </div>
-                            @endif
-                        </div>
-                    </div>
-
-                    <!-- Order Details -->
-                    <div class="col-md-6">
-                        <div class="bg-light rounded p-3 h-100">
-                            <h6 class="fw-bold text-dark mb-3">
-                                <i class="fas fa-info-circle me-2 text-warning"></i>Order Details
-                            </h6>
-
-                            <div class="mb-3">
-                                <small class="text-muted d-block">Delivery Option</small>
-                                <span class="badge bg-warning text-dark px-3 py-2">
-                                    <i class="fas fa-truck me-1"></i>{{ ucfirst($order->delivery_option) }}
-                                </span>
-                            </div>
-
-                            <div class="mb-3">
-                                <small class="text-muted d-block">Order Date</small>
-                                <span class="fw-semibold text-dark">
-                                    <i class="fas fa-calendar me-1 text-muted"></i>
-                                    {{ $order->created_at->format('d M Y H:i') }}
-                                </span>
-                            </div>
-
-                            <div class="mb-3">
-                                <small class="text-muted d-block">Shipping Address</small>
-                                <span class="text-dark">
-                                    <i class="fas fa-map-marker-alt me-1 text-muted"></i>
-                                    {{ $order->shipping_address ?? 'Not specified' }}
-                                </span>
-                            </div>
-
-                            @if($order->delivery_note)
-                            <div class="mb-3">
-                                <small class="text-muted d-block">Delivery Note</small>
-                                <span class="text-dark">
-                                    <i class="fas fa-sticky-note me-1 text-muted"></i>
-                                    {{ $order->delivery_note }}
-                                </span>
-                            </div>
-                            @endif
-
-                            {{-- Tambahan total weight & volume --}}
-                            @php
-                            $totalWeight = 0;
-                            $totalVolume = 0;
-                            foreach ($order->items as $item) {
-                            $w = $item->product->weight ?? 0;
-                            $v = $item->product->volume ?? 0;
-                            $totalWeight += $w * $item->quantity;
-                            $totalVolume += $v * $item->quantity;
-                            }
-                            @endphp
-
-                            <div class="mt-4">
-                                <small class="text-muted d-block mb-2">Order Weight & Volume</small>
-                                <div class="bg-white rounded p-3 shadow-sm">
-                                    <div class="d-flex align-items-center mb-2">
-                                        <i class="fas fa-weight text-muted me-2"></i>
-                                        <span class="text-gray-800">Total Weight:</span>
-                                        <span class="fw-bold ms-auto">
-                                            {{ $totalWeight > 0 ? number_format($totalWeight, 2).' gr' : '-' }}
-                                        </span>
-                                    </div>
-                                    <div class="d-flex align-items-center">
-                                        <i class="fas fa-cube text-muted me-2"></i>
-                                        <span class="text-gray-800">Total Volume:</span>
-                                        <span class="fw-bold ms-auto">
-                                            {{ $totalVolume > 0 ? number_format($totalVolume, 0).' cm³' : '-' }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Quick Actions -->
-    <div class="col-lg-4 mb-4">
-        <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white border-bottom py-3">
-                <h5 class="mb-0 fw-bold text-dark">
-                    <i class="fas fa-headset me-2 text-warning"></i>Need Help?
-                </h5>
-            </div>
-            <div class="card-body d-flex flex-column">
-                <div class="text-center mb-4">
-                    <i class="fas fa-phone-alt text-warning" style="font-size: 3rem;"></i>
-                    <h6 class="mt-3 mb-2">Contact Support</h6>
-                    <p class="text-muted small mb-0">Have questions about your order?</p>
-                </div>
-                <div class="mt-auto">
-                    <button class="btn w-100 mb-2" style="background-color: #ff6b35; border-color: #ff6b35; color: white;">
-                        <i class="fas fa-phone me-2"></i>Call Support
-                    </button>
-                    <button onclick="window.location.href='{{ route('chat.customer') }}'"
-                        class="btn btn-outline-warning w-100">
-                        <i class="fas fa-comments me-2"></i> Live Chat
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Order Items -->
-<div class="card shadow-sm border-0">
-    <div class="card-header bg-white border-bottom py-3">
-        <h5 class="mb-0 fw-bold text-dark">
-            <i class="fas fa-utensils me-2 text-warning"></i>Order Items
-        </h5>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th class="border-0 py-3 px-4 fw-bold text-dark">Product</th>
-                        <th class="border-0 py-3 fw-bold text-dark">Options</th>
-                        <th class="border-0 py-3 fw-bold text-dark">Note</th>
-                        <th class="border-0 py-3 fw-bold text-dark text-center">Qty</th>
-                        <th class="border-0 py-3 fw-bold text-dark text-end">Unit Price</th>
-                        <th class="border-0 py-3 fw-bold text-dark text-end px-4">Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($order->items as $item)
-                    @php
-                    $unitWeight = $item->product->weight ?? 0;
-                    $unitVolume = $item->product->volume ?? 0;
-                    $totalWeight = $unitWeight * $item->quantity;
-                    $totalVolume = $unitVolume * $item->quantity;
-                    @endphp
-                    <tr class="border-bottom">
-                        <td class="px-4 py-3">
-                            <div class="d-flex align-items-center">
-                                <div class="bg-warning bg-opacity-10 rounded-circle p-2 me-3">
-                                    <i class="fas fa-bowl-rice text-warning"></i>
-                                </div>
-                                <div>
-                                    <h6 class="mb-0 fw-semibold text-dark">{{ $item->product->name ?? 'Product not found' }}</h6>
-                                    <small class="text-muted d-block mt-1">
-                                        <i class="fas fa-weight me-1"></i>
-                                        {{ $unitWeight > 0 ? number_format($unitWeight, 2).' gr' : '-' }} per unit
-                                        &nbsp;|&nbsp;
-                                        <i class="fas fa-cube me-1"></i>
-                                        {{ $unitVolume > 0 ? number_format($unitVolume, 0).' cm³' : '-' }} per unit
-                                    </small>
-                                    <small class="text-muted d-block">
-                                        <i class="fas fa-weight me-1"></i>
-                                        {{ $totalWeight > 0 ? number_format($totalWeight, 2).' gr' : '-' }} total
-                                        &nbsp;|&nbsp;
-                                        <i class="fas fa-cube me-1"></i>
-                                        {{ $totalVolume > 0 ? number_format($totalVolume, 0).' cm³' : '-' }} total
-                                    </small>
-                                </div>
-                            </div>
-                        </td>
-
-                        <td class="py-3" style="max-width: 250px;">
-                            @if(!empty($item->options_for_view))
-                            <div class="small">
-                                @foreach($item->options_for_view as $group)
-                                <div class="mb-1">
-                                    <span class="fw-semibold text-dark">{{ $group['group_name'] ?? 'Option' }}:</span>
-                                    <div class="ms-2">
-                                        @foreach($group['items'] as $opt)
-                                        <div class="text-muted">
-                                            • {{ $opt['name'] ?? 'Unnamed Option' }}
-                                            @if(isset($opt['price']) && $opt['price'] > 0)
-                                            <span class="text-success">(+${{ number_format($opt['price'], 2) }})</span>
-                                            @endif
-                                        </div>
-                                        @endforeach
-                                    </div>
-                                </div>
-                                @endforeach
-                            </div>
-                            @else
-                            <span class="text-muted">No options</span>
-                            @endif
-                        </td>
-
-                        <td class="py-3">
-                            @if($item->note)
-                            <div class="small">
-                                <i class="fas fa-comment-alt text-muted me-1"></i>
-                                <span class="text-muted">{{ $item->note }}</span>
-                            </div>
-                            @else
-                            <span class="text-muted">-</span>
-                            @endif
-                        </td>
-
-                        <td class="py-3 text-center">
-                            <span class="badge bg-light text-dark px-3 py-2 fw-semibold">{{ $item->quantity }}</span>
-                        </td>
-
-                        <td class="py-3 text-end">
-                            <span class="fw-semibold text-dark">A${{ number_format($item->unit_price, 2) }}</span>
-                        </td>
-
-                        <td class="py-3 text-end px-4">
-                            <span class="fw-bold text-warning fs-6">A${{ number_format($item->total_price, 2) }}</span>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-</div>
-
-<style>
-    .bg-white-50 {
-        background-color: rgba(255, 255, 255, 0.5) !important;
-    }
-
-    .bg-white-25 {
-        background-color: rgba(255, 255, 255, 0.25) !important;
-    }
-
-    .text-white-50 {
-        color: rgba(255, 255, 255, 0.5) !important;
-    }
-
-    .card {
-        transition: all 0.3s ease;
-    }
-
-    .card:hover {
-        transform: translateY(-2px);
-    }
-
-    .table-hover tbody tr:hover {
-        background-color: #fff8f0;
-    }
-
-    @media (max-width: 768px) {
-        .table-responsive {
-            font-size: 0.875rem;
-        }
-
-        .card-body {
-            padding: 1rem;
-        }
-    }
-</style>
-
-@endsection
+    </section>
+</x-layouts.public>

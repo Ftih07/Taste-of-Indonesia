@@ -3,7 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory; // Trait for generating fake model instances (for testing/seeding).
-use Illuminate\Database\Eloquent\Model;              // Base Eloquent Model class.
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
+// Base Eloquent Model class.
 
 /**
  * Class FoodCategory
@@ -11,8 +14,6 @@ use Illuminate\Database\Eloquent\Model;              // Base Eloquent Model clas
  * This Eloquent Model represents a `food_categories` table in the database.
  * It is used to define and manage different categories of food (e.g., "Italian", "Japanese", "Fast Food")
  * that can be associated with various businesses.
- *
- * @package App\Models
  */
 class FoodCategory extends Model
 {
@@ -40,7 +41,7 @@ class FoodCategory extends Model
      * Define the many-to-many relationship with the Business model.
      * A FoodCategory can belong to many Businesses, and a Business can have many FoodCategories.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     * @return BelongsToMany
      */
     public function businesses()
     {
@@ -58,6 +59,7 @@ class FoodCategory extends Model
     /**
      * The attributes that should be hidden for serialization.
      * (e.g., 'password', 'remember_token')
+     *
      * @var array
      */
     // protected $hidden = [];
@@ -65,6 +67,7 @@ class FoodCategory extends Model
     /**
      * The attributes that should be cast.
      * (e.g., 'email_verified_at' => 'datetime')
+     *
      * @var array
      */
     // protected $casts = [];
@@ -72,6 +75,7 @@ class FoodCategory extends Model
     /**
      * Default attribute values.
      * (e.g., ['status' => 'active'])
+     *
      * @var array
      */
     // protected $attributes = [];

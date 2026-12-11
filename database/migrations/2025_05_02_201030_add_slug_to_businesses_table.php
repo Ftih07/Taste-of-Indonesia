@@ -18,7 +18,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('businesses', function (Blueprint $table) {
-        });
+        Schema::table('businesses', function (Blueprint $table) {});
     }
 };

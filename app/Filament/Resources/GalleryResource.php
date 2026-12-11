@@ -7,10 +7,10 @@ use App\Models\Gallery; // Imports the Eloquent model this resource manages
 use Filament\Forms; // Namespace for Filament Form components
 use Filament\Forms\Form; // Class for defining form schemas
 use Filament\Resources\Resource; // Base class for Filament Resources
-use Filament\Tables; // Namespace for Filament Table components
-use Filament\Tables\Table; // Class for defining table schemas
+use Filament\Support\Enums\FontWeight; // Namespace for Filament Table components
+use Filament\Tables; // Class for defining table schemas
 use Filament\Tables\Filters\TrashedFilter; // Imports the filter for soft-deleted records
-use Filament\Support\Enums\FontWeight; // Imports enum for font weight styling in tables
+use Filament\Tables\Table; // Imports enum for font weight styling in tables
 
 /**
  * Class GalleryResource
@@ -117,16 +117,16 @@ class GalleryResource extends Resource
                     ->schema([
                         Forms\Components\Placeholder::make('created_at') // Displays creation timestamp.
                             ->label('Created at')
-                            ->content(fn(Gallery $record): ?string => $record?->created_at?->diffForHumans()) // Displays time since creation (e.g., "3 hours ago").
-                            ->hidden(fn(?Gallery $record) => $record === null), // Hides if creating a new record.
+                            ->content(fn (Gallery $record): ?string => $record?->created_at?->diffForHumans()) // Displays time since creation (e.g., "3 hours ago").
+                            ->hidden(fn (?Gallery $record) => $record === null), // Hides if creating a new record.
 
                         Forms\Components\Placeholder::make('updated_at') // Displays last updated timestamp.
                             ->label('Last modified at')
-                            ->content(fn(Gallery $record): ?string => $record?->updated_at?->diffForHumans()) // Displays time since last update.
-                            ->hidden(fn(?Gallery $record) => $record === null), // Hides if creating a new record.
+                            ->content(fn (Gallery $record): ?string => $record?->updated_at?->diffForHumans()) // Displays time since last update.
+                            ->hidden(fn (?Gallery $record) => $record === null), // Hides if creating a new record.
                     ])
                     ->columnSpan(['lg' => 1]) // This card takes 1 column on large screens.
-                    ->hidden(fn(?Gallery $record) => $record === null), // Hides the whole card if creating a new record.
+                    ->hidden(fn (?Gallery $record) => $record === null), // Hides the whole card if creating a new record.
             ])
             ->columns([ // Defines the number of columns for the form layout.
                 'sm' => 3, // 3 columns on small screens and up.
@@ -154,7 +154,7 @@ class GalleryResource extends Resource
                     ->searchable() // Allows searching by this column's content.
                     ->sortable() // Allows sorting the table by this column.
                     ->weight(FontWeight::Medium) // Sets the font weight to medium using Filament's enum.
-                    ->description(fn(Gallery $record): string => 'ID: ' . $record->id) // Adds a small description under the title, showing the record's ID.
+                    ->description(fn (Gallery $record): string => 'ID: '.$record->id) // Adds a small description under the title, showing the record's ID.
                     ->wrap(), // Wraps text if it's too long to fit in one line.
 
                 // Custom column to display the file size of the image.
@@ -162,10 +162,12 @@ class GalleryResource extends Resource
                     ->label('File Size')
                     // Custom state retrieval logic to calculate and format file size.
                     ->getStateUsing(function ($record): ?string {
-                        if (!$record->image) return null; // If no image path is stored, return null.
+                        if (! $record->image) {
+                            return null;
+                        } // If no image path is stored, return null.
 
                         // Construct the full path to the image file on the local disk.
-                        $path = storage_path('app/public/' . $record->image);
+                        $path = storage_path('app/public/'.$record->image);
                         if (file_exists($path)) { // Check if the file physically exists.
                             $bytes = filesize($path); // Get file size in bytes.
                             $units = ['B', 'KB', 'MB', 'GB']; // Units for conversion.
@@ -173,8 +175,10 @@ class GalleryResource extends Resource
                             for ($i = 0; $bytes > 1024 && $i < count($units) - 1; $i++) {
                                 $bytes /= 1024;
                             }
-                            return round($bytes, 2) . ' ' . $units[$i]; // Return formatted size (e.g., "1.23 MB").
+
+                            return round($bytes, 2).' '.$units[$i]; // Return formatted size (e.g., "1.23 MB").
                         }
+
                         return null; // Return null if file not found.
                     })
                     ->badge() // Displays the size as a visually distinct badge.
@@ -187,7 +191,7 @@ class GalleryResource extends Resource
                     ->sortable() // Allows sorting.
                     ->toggleable() // Allows showing/hiding.
                     ->since() // Displays time difference (e.g., "2 days ago").
-                    ->tooltip(fn(Gallery $record): string => $record->created_at->format('F j, Y \a\t g:i A')), // Shows full date/time on hover.
+                    ->tooltip(fn (Gallery $record): string => $record->created_at->format('F j, Y \a\t g:i A')), // Shows full date/time on hover.
 
                 Tables\Columns\TextColumn::make('updated_at')
                     ->label('Updated') // Label for the column.
@@ -209,7 +213,7 @@ class GalleryResource extends Resource
 
                 Tables\Filters\Filter::make('recent')
                     ->label('Recent (Last 7 days)') // Label for the custom filter.
-                    ->query(fn($query) => $query->where('created_at', '>=', now()->subDays(7))) // Defines the query logic: show items created in the last 7 days.
+                    ->query(fn ($query) => $query->where('created_at', '>=', now()->subDays(7))) // Defines the query logic: show items created in the last 7 days.
                     ->indicator('Recent'), // Text to display as an active filter indicator.
             ])
             ->actions([

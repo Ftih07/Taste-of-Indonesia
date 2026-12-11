@@ -1,12 +1,18 @@
 <?php
+
 // app/Models/Message.php
+
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Message extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'chat_id',
         'sender_id',
@@ -26,6 +32,7 @@ class Message extends Model
     {
         return $this->belongsTo(Chat::class);
     }
+
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');
@@ -36,7 +43,16 @@ class Message extends Model
     {
         static::created(function (Message $message) {
             // update updated_at chat agar sidebar ke-urut paling baru
-            \App\Models\Chat::whereKey($message->chat_id)->update(['updated_at' => now()]);
+            Chat::whereKey($message->chat_id)->update(['updated_at' => now()]);
         });
+    }
+
+    /**
+     * Messages the given user has not read yet (sent by the other party).
+     * read_at is the source of truth; is_read is kept in sync for old views.
+     */
+    public function scopeUnreadBy(Builder $query, int $userId): void
+    {
+        $query->where('sender_id', '!=', $userId)->whereNull('read_at');
     }
 }

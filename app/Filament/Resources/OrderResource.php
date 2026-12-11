@@ -2,37 +2,51 @@
 
 namespace App\Filament\Resources;
 
+use App\Actions\Orders\ApproveOrder;
+use App\Actions\Orders\RefundOrder;
+use App\Actions\Orders\RejectOrder;
+use App\Enums\DeliveryStatus;
+use App\Enums\FulfilledBy;
+use App\Enums\PaymentStatus;
 use App\Filament\Resources\OrderResource\Pages;
+use App\Helpers\NotificationHelper;
+use App\Mail\Orders\DeliveryAssigned;
 use App\Models\Order;
-use Filament\Forms;
-use Filament\Tables;
-use Filament\Resources\Resource;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\Filter;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Grid;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Section;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\BadgeColumn;
-use Filament\Forms\Components\ToggleButtons;
-use Filament\Notifications\Notification;
 use App\Models\User;
 use App\Services\ChatService;
+use App\Support\OrderStatusFlow;
+use Filament\Forms;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
-use Illuminate\Support\HtmlString;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\HtmlString;
 
 class OrderResource extends Resource
 {
     protected static ?string $model = Order::class;
+
     protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
+
     protected static ?string $navigationLabel = 'Orders';
+
     protected static ?string $pluralModelLabel = 'Orders';
+
     protected static ?string $modelLabel = 'Order';
+
     protected static ?string $navigationGroup = 'Orders';
 
     public static function getNavigationBadge(): ?string
@@ -41,9 +55,10 @@ class OrderResource extends Resource
     }
 
     // 🔹 Method filter query
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
+            ->with(['payment', 'refunds'])
             ->whereHas('payment', function ($q) {
                 $q->where('status', '!=', 'incomplete');
             });
@@ -85,6 +100,12 @@ class OrderResource extends Resource
                         ->disabled()
                         ->prefix('AUD'),
 
+                    TextInput::make('discount')
+                        ->label(fn (?Order $record) => 'Voucher discount'.($record?->voucher_code ? ' ('.$record->voucher_code.')' : '').', borne by the store')
+                        ->disabled()
+                        ->prefix('AUD')
+                        ->visible(fn (?Order $record) => (float) $record?->discount > 0),
+
                     TextInput::make('tax')
                         ->disabled()
                         ->prefix('AUD'),
@@ -112,7 +133,14 @@ class OrderResource extends Resource
                         ->disabled()
                         ->prefix('AUD')
                         ->dehydrated(false) // biar ga dicoba simpan ke DB
-                        ->formatStateUsing(fn($record) => number_format($record->total_price - $record->order_fee, 2)),
+                        ->formatStateUsing(fn (?Order $record) => $record ? number_format($record->sellerPayout(), 2) : null),
+
+                    TextInput::make('refunded')
+                        ->label('Refunded to customer')
+                        ->disabled()
+                        ->prefix('AUD')
+                        ->dehydrated(false)
+                        ->formatStateUsing(fn (?Order $record) => $record ? number_format($record->refundedCents() / 100, 2) : null),
 
                     DateTimePicker::make('created_at')
                         ->label('Order Date')
@@ -143,100 +171,44 @@ class OrderResource extends Resource
                         ])
                         ->disabled(),
 
-                    Forms\Components\TextInput::make('total_weight_actual')
+                    TextInput::make('total_weight_actual')
                         ->label('Total Actual Weight (kg)')
                         ->disabled(),
 
-                    Forms\Components\TextInput::make('total_volume')
+                    TextInput::make('total_volume')
                         ->label('Total Volume (cm³)')
                         ->disabled(),
 
-                    Forms\Components\TextInput::make('total_weight_volumetric')
+                    TextInput::make('total_weight_volumetric')
                         ->label('Total Volumetric Weight (kg)')
                         ->disabled(),
 
-                    Forms\Components\TextInput::make('chargeable_weight')
+                    TextInput::make('chargeable_weight')
                         ->label('Chargeable Weight (kg)')
                         ->disabled(),
 
-                    Forms\Components\TextInput::make('shipping_cost')
+                    TextInput::make('shipping_cost')
                         ->label('Shipping Cost (A$)')
                         ->disabled(),
 
                     Placeholder::make('invoice')
                         ->label('Invoice')
                         ->content(
-                            fn($record) => $record?->invoice_url
+                            fn ($record) => $record?->invoice_url
                                 ? new HtmlString(
-                                    '<a href="' . e($record->invoice_url) . '" target="_blank" class="underline inline-flex items-center gap-2">📄 <span>Download Invoice</span></a>'
+                                    '<a href="'.e($record->invoice_url).'" target="_blank" class="underline inline-flex items-center gap-2">📄 <span>Download Invoice</span></a>'
                                 )
                                 : '-'
                         )
                         ->columnSpan('full'),
 
                     ToggleButtons::make('delivery_status')
-                        ->options([
-                            'waiting' => 'Waiting',
-                            'confirmed' => 'Confirmed',
-                            'assigned' => 'Assigned',
-                            'on_delivery' => 'On Delivery',
-                            'delivered' => 'Delivered',
-                            'canceled' => 'Canceled',
-                        ])
-                        ->colors([
-                            'waiting' => 'warning',
-                            'confirmed' => 'info',
-                            'assigned' => 'info',
-                            'on_delivery' => 'primary',
-                            'delivered' => 'success',
-                            'canceled' => 'danger',
-                        ])
+                        ->options(DeliveryStatus::options())
+                        ->colors(DeliveryStatus::colors())
                         ->inline()
                         ->label('Delivery Status')
-                        ->afterStateUpdated(function ($state, $record) {
-                            $superadminId = 2; // sesuaikan ID superadmin
-                            $statusText = ucfirst(str_replace('_', ' ', $state));
-
-                            // === 1. Kirim ke customer ===
-                            if ($record->user_id) {
-                                $chatCustomer = ChatService::getOrCreateChat($superadminId, $record->user_id);
-
-                                ChatService::sendMessage(
-                                    $chatCustomer->id,
-                                    $superadminId,
-                                    "Hey there! Order #{$record->order_number} just got updated — it's now: {$statusText}",
-                                    'system'
-                                );
-                                $chatCustomer->touch();
-
-                                \App\Helpers\NotificationHelper::send(
-                                    $record->user_id,
-                                    'Order Update',
-                                    "Hey there, order #{$record->order_number} has just been updated — it's now: {$statusText}",
-                                    route('orders.index', $record->id)
-                                );
-                            }
-
-                            // === 2. Kirim ke partner (jika ada) ===
-                            if ($record->partner_id) {
-                                $chatPartner = ChatService::getOrCreateChat($superadminId, $record->partner_id);
-
-                                ChatService::sendMessage(
-                                    $chatPartner->id,
-                                    $superadminId,
-                                    "G'day! Order #{$record->order_number} is now: {$statusText}",
-                                    'system'
-                                );
-                                $chatPartner->touch();
-
-                                \App\Helpers\NotificationHelper::send(
-                                    $record->partner_id,
-                                    'Order Update',
-                                    "G'day! Order #{$record->order_number} is now: {$statusText}",
-                                    route('orders.index', $record->id)
-                                );
-                            }
-                        }),
+                        // Saving fires OrderStatusChanged, which notifies the customer and partner.
+                        ->helperText('The customer and the delivery partner are notified when the order is saved.'),
 
                 ])->columns(2),
 
@@ -256,24 +228,11 @@ class OrderResource extends Resource
                             Textarea::make('options')
                                 ->label('Options')
                                 ->disabled()
-                                ->formatStateUsing(function ($state, $record) {
-                                    $html = '';
-                                    $options = is_string($record->options) ? json_decode($record->options, true) : $record->options;
-                                    if (!empty($options)) {
-                                        foreach ($options as $group) {
-                                            if (!empty($group['selected'])) {
-                                                foreach ($group['selected'] as $selected) {
-                                                    $option = \App\Models\ProductOption::find($selected['id']);
-                                                    if ($option) {
-                                                        $price = $selected['price'] ?? $option->price;
-                                                        $html .= "{$group['group_name']} - {$option->name} (+A$" . number_format($price, 2) . ")\n";
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    return $html;
-                                })
+                                ->formatStateUsing(fn ($record) => collect($record->options_for_view)
+                                    ->flatMap(fn (array $group) => collect($group['items'])->map(
+                                        fn (array $option) => "{$group['group_name']} - {$option['name']} (+A$".number_format($option['price'], 2).')'
+                                    ))
+                                    ->implode("\n"))
                                 ->rows(3),
 
                             TextInput::make('preference_if_unavailable')
@@ -291,7 +250,7 @@ class OrderResource extends Resource
                             TextInput::make('weight_actual')
                                 ->label('Actual Weight (g)')
                                 ->disabled()
-                                ->formatStateUsing(fn($state) => $state ? number_format($state * 1000, 0) . ' g' : '-'),
+                                ->formatStateUsing(fn ($state) => $state ? number_format($state * 1000, 0).' g' : '-'),
 
                             TextInput::make('volume')
                                 ->label('Volume (cm³)')
@@ -336,18 +295,13 @@ class OrderResource extends Resource
 
                     Select::make('payment_status')
                         ->label('Payment Status')
-                        ->options([
-                            'incomplete' => 'Incomplete',
-                            'pending' => 'Pending',
-                            'paid' => 'Paid',
-                            'failed' => 'Failed',
-                        ])
+                        ->options(PaymentStatus::options())
                         ->required()
                         ->disabled(true)
                         ->afterStateHydrated(function ($component, $state, $record) {
-                            $component->state($record->payment?->status);
+                            $component->state($record->payment?->status?->value);
                         }),
-                ])
+                ]),
             ]);
     }
 
@@ -359,6 +313,9 @@ class OrderResource extends Resource
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('fulfilled_by')
+                    ->label('Delivered by')
+                    ->placeholder('-'),
                 TextColumn::make('partner.name')->label('Partner'),
 
                 TextColumn::make('user.name')
@@ -369,15 +326,9 @@ class OrderResource extends Resource
                     ->label('Business')
                     ->searchable(),
 
-                BadgeColumn::make('delivery_status')
-                    ->colors([
-                        'waiting' => 'warning',
-                        'confirmed' => 'info',
-                        'assigned' => 'info',
-                        'on_delivery' => 'primary',
-                        'delivered' => 'success',
-                        'canceled' => 'danger',
-                    ])
+                // Label and colour come from the DeliveryStatus enum (cast on Order).
+                TextColumn::make('delivery_status')
+                    ->badge()
                     ->sortable(),
 
                 TextColumn::make('gross_price')
@@ -390,11 +341,19 @@ class OrderResource extends Resource
                     ->sortable()
                     ->money('AUD'),
 
+                // Computed (after refunds), so not sortable.
                 TextColumn::make('net_payout')
                     ->label('Partner/Seller Net Payout')
-                    ->sortable()
                     ->money('AUD')
-                    ->getStateUsing(fn($record) => $record->total_price - $record->order_fee),
+                    ->getStateUsing(fn (Order $record) => $record->sellerPayout()),
+
+                TextColumn::make('refunded')
+                    ->label('Refunded')
+                    ->money('AUD')
+                    ->color('danger')
+                    ->getStateUsing(fn (Order $record) => $record->refundedCents() > 0 ? $record->refundedCents() / 100 : null)
+                    ->placeholder('—')
+                    ->toggleable(),
 
                 TextColumn::make('created_at')
                     ->label('Order Date')
@@ -407,22 +366,11 @@ class OrderResource extends Resource
                         $html = '';
 
                         foreach ($record->items as $item) {
-                            $html .= "<strong>{$item->product->name}</strong> ({$item->quantity} × A$" . number_format($item->unit_price, 2) . ")<br>";
+                            $html .= '<strong>'.e($item->product->name).'</strong> ('.$item->quantity.' × A$'.number_format($item->unit_price, 2).')<br>';
 
-                            // Jika ada options, tampilkan
-                            if (!empty($item->options)) {
-                                // Decode options
-                                $options = is_string($item->options) ? json_decode($item->options, true) : $item->options;
-                                foreach ($options as $group) {
-                                    if (!empty($group['selected'])) {
-                                        foreach ($group['selected'] as $selected) {
-                                            $option = \App\Models\ProductOption::find($selected['id']);
-                                            if ($option) {
-                                                $price = $selected['price'] ?? $option->price;
-                                                $html .= "- {$option->name} (+A$" . number_format($price, 2) . ")<br>";
-                                            }
-                                        }
-                                    }
+                            foreach ($item->options_for_view as $group) {
+                                foreach ($group['items'] as $option) {
+                                    $html .= '- '.e($option['name']).' (+A$'.number_format($option['price'], 2).')<br>';
                                 }
                             }
                             $html .= "<hr style='margin:4px 0'>";
@@ -435,49 +383,46 @@ class OrderResource extends Resource
 
                 TextColumn::make('total_weight_actual')
                     ->label('Total Weight')
-                    ->formatStateUsing(fn($state) => $state !== null ? number_format($state, 2) . ' kg' : '-'),
+                    ->formatStateUsing(fn ($state) => $state !== null ? number_format($state, 2).' kg' : '-'),
 
                 TextColumn::make('total_volume')
                     ->label('Total Volume')
                     ->formatStateUsing(
-                        fn($state) =>
-                        $state !== null ? number_format($state, 0) . ' cm³' : '-'
+                        fn ($state) => $state !== null ? number_format($state, 0).' cm³' : '-'
                     ),
 
                 TextColumn::make('total_weight_volumetric')
                     ->label('Total Weight Volumetric')
-                    ->formatStateUsing(fn($state) => $state !== null ? number_format($state, 2) . ' kg' : '-'),
+                    ->formatStateUsing(fn ($state) => $state !== null ? number_format($state, 2).' kg' : '-'),
 
                 TextColumn::make('shipping_cost')
                     ->label('Shipping Cost')
                     ->money('AUD'), // ini sudah otomatis A$
 
-                Tables\Columns\TextColumn::make('shipping_address')
+                TextColumn::make('shipping_address')
                     ->label('Alamat')
-                    ->url(fn($record) => $record->shipping_lat && $record->shipping_lng
+                    ->url(fn ($record) => $record->shipping_lat && $record->shipping_lng
                         ? "https://www.google.com/maps/search/?api=1&query={$record->shipping_lat},{$record->shipping_lng}"
-                        : "https://www.google.com/maps/search/?api=1&query=" . urlencode($record->shipping_address))
+                        : 'https://www.google.com/maps/search/?api=1&query='.urlencode($record->shipping_address))
                     ->openUrlInNewTab()
-                    ->formatStateUsing(fn($state) => $state ?: '-'),
+                    ->formatStateUsing(fn ($state) => $state ?: '-'),
 
                 TextColumn::make('invoice') // nama kolom tidak harus ada di DB; kita set state manual
                     ->label('Invoice')
-                    ->getStateUsing(fn($record) => $record->invoice_url ? '📄 View' : '-')
-                    ->url(fn($record) => $record->invoice_url) // bisa juga route('orders.invoice.download', $record)
+                    ->getStateUsing(fn ($record) => $record->invoice_url ? '📄 View' : '-')
+                    ->url(fn ($record) => $record->invoice_url)
                     ->openUrlInNewTab()
                     ->sortable(false)
                     ->wrap(),
             ])
             ->filters([
+                Filter::make('needs_courier')
+                    ->label('Waiting for a courier')
+                    ->query(fn ($query) => $query->where('fulfilled_by', FulfilledBy::Courier->value)
+                        ->whereNull('partner_id')
+                        ->where('delivery_status', DeliveryStatus::Confirmed->value)),
                 SelectFilter::make('delivery_status')
-                    ->options([
-                        'waiting' => 'Waiting',
-                        'confirmed' => 'Confirmed',
-                        'on_delivery' => 'On Delivery',
-                        'delivered' => 'Delivered',
-                        'assigned' => 'Assigned',
-                        'canceled' => 'Canceled',
-                    ]),
+                    ->options(DeliveryStatus::options()),
 
                 SelectFilter::make('business_id')
                     ->relationship('business', 'name')
@@ -490,76 +435,54 @@ class OrderResource extends Resource
                     ])
                     ->query(function ($query, array $data) {
                         return $query
-                            ->when($data['from'], fn($q, $date) => $q->whereDate('created_at', '>=', $date))
-                            ->when($data['until'], fn($q, $date) => $q->whereDate('created_at', '<=', $date));
+                            ->when($data['from'], fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
+                            ->when($data['until'], fn ($q, $date) => $q->whereDate('created_at', '<=', $date));
                     }),
             ])
             ->actions([
+                // Courier orders go to the store's delivery partner when accepted
+                // (ApproveOrder); admins can hand one to another partner until it leaves.
                 Tables\Actions\Action::make('assignPartner')
-                    ->label('Assign Partner')
+                    ->label(fn (Order $record) => $record->partner_id ? 'Change partner' : 'Assign partner')
                     ->icon('heroicon-o-user')
-                    ->requiresConfirmation()
-                    ->form([
+                    ->form(fn (Order $record) => [
                         Select::make('partner_id')
-                            ->relationship(
-                                'partner',
-                                'name',
-                                fn($query) => $query->whereHas('roles', fn($q) => $q->where('name', 'partner'))
-                            )
+                            ->label('Delivery partner')
+                            ->options(User::whereHas('roles', fn ($q) => $q->where('name', 'partner'))->orderBy('name')->pluck('name', 'id'))
+                            ->default($record->partner_id)
                             ->required(),
                     ])
-                    ->action(function ($record, array $data) {
-                        $record->update(['partner_id' => $data['partner_id']]);
+                    ->action(function (Order $record, array $data) {
+                        $previous = $record->partner_id;
+                        $partnerId = (int) $data['partner_id'];
 
-                        $partner = User::find($data['partner_id']);
-                        $statusText = "Good on ya! Order #{$record->order_number} is now yours to handle.";
+                        if ($previous === $partnerId) {
+                            return;
+                        }
 
-                        // === 1 chat superadmin ↔ partner ===
-                        $chat = ChatService::getOrCreateChat(2, $partner->id);
+                        $record->update([
+                            'partner_id' => $partnerId,
+                            // Handing a confirmed order to a partner moves it to "Courier assigned"; the observer tells everyone.
+                            'delivery_status' => DeliveryStatus::Assigned->value,
+                        ]);
 
-                        ChatService::sendMessage(
-                            $chat->id,
-                            2, // superadmin sebagai pengirim
-                            $statusText,
-                            'system'
-                        );
-                        $chat->touch();
+                        if ($previous) {
+                            self::messagePartner($previous, "Order #{$record->order_number} has been handed to another delivery partner.");
+
+                            // Status didn't change, so tell the new partner here.
+                            NotificationHelper::send($partnerId, 'New delivery', "Order #{$record->order_number} is now yours to deliver.", route('partner.orders.show', $record->id));
+                            Mail::to($record->partner)->queue(new DeliveryAssigned($record));
+                        }
+
+                        self::messagePartner($partnerId, "Order #{$record->order_number} is now yours to deliver.");
 
                         Notification::make()
-                            ->title('Partner assigned successfully')
+                            ->title('Delivery partner '.($previous ? 'changed' : 'assigned'))
                             ->success()
                             ->send();
                     })
-                    ->visible(fn($record) => !$record->partner),
-
-                Tables\Actions\Action::make('removePartner')
-                    ->label('Remove Partner')
-                    ->icon('heroicon-o-user')
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->action(function ($record) {
-                        $partner = $record->partner;
-                        $record->update(['partner_id' => null]);
-
-                        $statusText = "You've been unassigned from Order #{$record->order_number}.";
-
-                        // === 1 chat superadmin ↔ partner ===
-                        $chat = ChatService::getOrCreateChat(2, $partner->id);
-
-                        ChatService::sendMessage(
-                            $chat->id,
-                            2, // superadmin sebagai pengirim
-                            $statusText,
-                            'system'
-                        );
-                        $chat->touch();
-
-                        Notification::make()
-                            ->title('Partner removed successfully')
-                            ->success()
-                            ->send();
-                    })
-                    ->visible(fn($record) => $record->partner),
+                    ->visible(fn (Order $record) => OrderStatusFlow::isCourierOrder($record)
+                        && in_array($record->delivery_status, [DeliveryStatus::Confirmed, DeliveryStatus::Assigned], true)),
 
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
@@ -570,67 +493,9 @@ class OrderResource extends Resource
                     ->icon('heroicon-o-check')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->action(function (Order $record) {
-                        try {
-                            // ✅ 1. Cek stok dulu
-                            foreach ($record->items as $item) {
-                                $product = $item->product;
-                                if ($product->stock < $item->quantity) {
-                                    throw new \Exception("Produk {$product->name} stoknya tinggal {$product->stock}, tidak cukup untuk pesanan.");
-                                }
-                            }
-
-                            // ✅ 2. Kalau stok cukup → baru capture Stripe
-                            \Stripe\Stripe::setApiKey(env('STRIPE_SECRET'));
-                            $paymentIntent = \Stripe\PaymentIntent::retrieve($record->payment->transaction_id);
-                            $paymentIntent->capture();
-
-                            // ✅ 3. Kurangi stok
-                            foreach ($record->items as $item) {
-                                $item->product->decrement('stock', $item->quantity);
-                            }
-
-                            // ✅ 4. Update status
-                            $record->payment->update(['status' => 'paid']);
-                            $record->update(['delivery_status' => 'confirmed']);
-
-                            // === Trigger Chat ===
-                            $businessId = $record->business_id;
-                            $customerId = $record->user_id;
-                            $superadminId = 2;
-
-                            $chat = ChatService::getOrCreateChat($customerId, $superadminId, $businessId);
-                            ChatService::sendMessage(
-                                $chat->id,
-                                $superadminId,
-                                "All good! Your order's locked in and we're getting it sorted now.",
-                                'system'
-                            );
-
-                            \App\Helpers\NotificationHelper::send(
-                                $customerId,
-                                'Payment Sorted',
-                                "All good! Payment for order #{$record->order_number} is locked in and we're getting it processed now.",
-                                route('orders.index', $record->id)
-                            );
-
-                            Notification::make()
-                                ->title('Payment confirmed successfully!')
-                                ->success()
-                                ->send();
-                        } catch (\Exception $e) {
-                            Notification::make()
-                                ->title('Failed to confirm payment')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    })
-                    ->visible(
-                        fn(Order $record) =>
-                        $record->delivery_status === 'waiting' &&
-                            $record->payment?->status === 'pending'
-                    ),
+                    ->modalDescription(fn (Order $record) => self::acceptDescription($record))
+                    ->action(fn (Order $record) => self::accept($record))
+                    ->visible(fn (Order $record) => self::awaitingAcceptance($record)),
 
                 // Cancel Payment
                 Tables\Actions\Action::make('cancelPayment')
@@ -638,39 +503,50 @@ class OrderResource extends Resource
                     ->icon('heroicon-o-x-mark')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->action(function (Order $record) {
+                    ->action(fn (Order $record) => self::reject($record))
+                    ->visible(fn (Order $record) => self::awaitingAcceptance($record)),
+
+                Tables\Actions\Action::make('refund')
+                    ->label('Refund')
+                    ->icon('heroicon-o-receipt-refund')
+                    ->color('warning')
+                    ->modalDescription(fn (Order $record) => 'The customer paid A$'.number_format($record->chargedCents() / 100, 2)
+                        .'; A$'.number_format($record->refundableCents() / 100, 2).' can still be refunded. Refunds come out of the store\'s payout. The customer is emailed.')
+                    ->form(fn (Order $record) => [
+                        TextInput::make('amount')
+                            ->label('Amount')
+                            ->prefix('AUD')
+                            ->numeric()
+                            ->minValue(0.01)
+                            ->maxValue($record->refundableCents() / 100)
+                            ->default(number_format($record->refundableCents() / 100, 2, '.', ''))
+                            ->required(),
+                        TextInput::make('reason')
+                            ->maxLength(255)
+                            ->placeholder('e.g. Item missing from the order'),
+                    ])
+                    ->action(function (Order $record, array $data) {
                         try {
-                            \Stripe\Stripe::setApiKey(env('STRIPE_SECRET'));
-                            $paymentIntent = \Stripe\PaymentIntent::retrieve($record->payment->transaction_id);
-                            $paymentIntent->cancel();
-
-                            $record->payment->update(['status' => 'failed']);
-                            $record->update(['delivery_status' => 'canceled']);
-
-                            \App\Helpers\NotificationHelper::send(
-                                $record->user_id,
-                                'Payment Cancelled',
-                                "Heads up — order #{$record->order_number} has been cancelled. No stress, if you've paid we'll shoot the refund back soon.",
-                                route('orders.index', $record->id)
+                            $refund = app(RefundOrder::class)->handle(
+                                $record,
+                                (int) round((float) $data['amount'] * 100),
+                                $data['reason'] ?: null,
+                                auth()->user(),
                             );
 
                             Notification::make()
-                                ->title('Payment canceled successfully!')
+                                ->title('Refunded A$'.number_format((float) $refund->amount, 2))
                                 ->success()
                                 ->send();
                         } catch (\Exception $e) {
                             Notification::make()
-                                ->title('Failed to cancel payment')
+                                ->title('Refund failed')
                                 ->body($e->getMessage())
                                 ->danger()
                                 ->send();
                         }
                     })
-                    ->visible(
-                        fn(Order $record) =>
-                        $record->delivery_status === 'waiting' &&
-                            $record->payment?->status === 'pending'
-                    ),
+                    ->visible(fn (Order $record) => $record->refundableCents() > 0),
             ])
             ->headerActions([
                 Tables\Actions\Action::make('export')
@@ -684,35 +560,73 @@ class OrderResource extends Resource
                             ->relationship('business', 'name')
                             ->searchable(),
                         Select::make('payment_status')
-                            ->options([
-                                'pending' => 'Pending',
-                                'paid' => 'Paid',
-                                'failed' => 'Failed',
-                                'incomplete' => 'Incomplete',
-                            ]),
+                            ->options(PaymentStatus::options()),
                         Select::make('delivery_status')
-                            ->options([
-                                'waiting' => 'Waiting',
-                                'confirmed' => 'Confirmed',
-                                'assigned' => 'Assigned',
-                                'on_delivery' => 'On Delivery',
-                                'delivered' => 'Delivered',
-                                'canceled' => 'Canceled',
-                            ]),
+                            ->options(DeliveryStatus::options()),
                     ])
                     ->action(function (array $data) {
                         $params = [];
                         foreach (['from', 'until', 'business_id', 'payment_status', 'delivery_status'] as $field) {
-                            if (!empty($data[$field])) {
+                            if (! empty($data[$field])) {
                                 $params[$field] = $data[$field];
                             }
                         }
+
                         return redirect()->route('export.orders', $params);
                     }),
             ])
-            ->bulkActions([
-                Tables\Actions\DeleteBulkAction::make(),
-            ]);
+            // Orders are financial records: cancel them (Cancel Payment / status) instead of deleting.
+            ->bulkActions([]);
+    }
+
+    /**
+     * System message from the support account to a delivery partner.
+     */
+    private static function messagePartner(int $partnerId, string $text): void
+    {
+        $chat = ChatService::withSupport($partnerId);
+
+        if ($chat) {
+            ChatService::sendMessage($chat->id, User::supportAgent()->id, $text, 'system');
+        }
+    }
+
+    /**
+     * A paid-for order the store (or, for an admin-managed store, an admin) still has to accept.
+     */
+    public static function awaitingAcceptance(Order $order): bool
+    {
+        return $order->delivery_status === DeliveryStatus::Waiting
+            && $order->payment?->status === PaymentStatus::Pending;
+    }
+
+    public static function acceptDescription(Order $order): ?string
+    {
+        return $order->delivery_option === 'delivery' && $order->business?->partner
+            ? 'The order goes to '.$order->business->partner->name.' for delivery.'
+            : null;
+    }
+
+    /** Accept (capture the payment); shared by the table and the order page. */
+    public static function accept(Order $order): void
+    {
+        try {
+            app(ApproveOrder::class)->handle($order);
+            Notification::make()->title('Payment confirmed successfully!')->success()->send();
+        } catch (\Exception $e) {
+            Notification::make()->title('Failed to confirm payment')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    /** Reject (release the card hold); shared by the table and the order page. */
+    public static function reject(Order $order): void
+    {
+        try {
+            app(RejectOrder::class)->handle($order);
+            Notification::make()->title('Payment canceled successfully!')->success()->send();
+        } catch (\Exception $e) {
+            Notification::make()->title('Failed to cancel payment')->body($e->getMessage())->danger()->send();
+        }
     }
 
     public static function getPages(): array

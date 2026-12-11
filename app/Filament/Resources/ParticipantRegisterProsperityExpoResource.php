@@ -2,18 +2,18 @@
 
 namespace App\Filament\Resources;
 
+use App\Exports\ParticipantRegisterProsperityExpoExport;
 use App\Filament\Resources\ParticipantRegisterProsperityExpoResource\Pages;
-use App\Models\ParticipantRegisterProsperityExpo;
-use App\Exports\ParticipantRegisterProsperityExpoExport; // Assuming this export class exists
+use App\Models\ParticipantRegisterProsperityExpo; // Assuming this export class exists
 use Filament\Forms; // Import for Filament Form components
 use Filament\Forms\Form; // Import for the Form class
-use Filament\Resources\Resource; // Base class for Filament Resources
-use Filament\Tables; // Import for Filament Table components
-use Filament\Tables\Table; // Import for the Table class
-use Filament\Notifications\Notification; // Import for Filament notifications
-use Filament\Tables\Actions\BulkAction;
+use Filament\Notifications\Notification; // Base class for Filament Resources
+use Filament\Resources\Resource; // Import for Filament Table components
+use Filament\Tables; // Import for the Table class
+use Filament\Tables\Actions\BulkAction; // Import for Filament notifications
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder; // Import for Eloquent query builder
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Facades\Excel; // Import for Excel facade (for export functionality)
@@ -49,7 +49,7 @@ class ParticipantRegisterProsperityExpoResource extends Resource
      * Defines the form schema for creating and editing Participant records.
      * This method builds the input fields that users will interact with.
      *
-     * @param Form $form The Filament Form instance.
+     * @param  Form  $form  The Filament Form instance.
      * @return Form The configured Form instance.
      */
     public static function form(Form $form): Form
@@ -191,7 +191,7 @@ class ParticipantRegisterProsperityExpoResource extends Resource
      * Defines the table schema for listing Participant records.
      * This method builds the columns, filters, and actions for the data table.
      *
-     * @param Table $table The Filament Table instance.
+     * @param  Table  $table  The Filament Table instance.
      * @return Table The configured Table instance.
      */
     public static function table(Table $table): Table
@@ -205,8 +205,7 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                     ->offColor('danger') // warna ketika false
                     ->sortable()
                     ->afterStateUpdated(
-                        fn($state, $record) =>
-                        $record->update(['email_sent' => $state])
+                        fn ($state, $record) => $record->update(['email_sent' => $state])
                     ),
                 Tables\Columns\TextColumn::make('name')
                     ->label('Participant Name')
@@ -232,14 +231,14 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                 Tables\Columns\TextColumn::make('participant_type')
                     ->label('Package')
                     ->badge() // Renders the text as a badge
-                    ->color(fn(string $state): string => match (true) { // Sets badge color based on state
+                    ->color(fn (string $state): string => match (true) { // Sets badge color based on state
                         str_contains($state, 'Sponsor') => 'success',
                         str_contains($state, 'Exhibitor') => 'info',
                         str_contains($state, 'Visitor') => 'gray', // Added for Visitor
                         default => 'gray', // Default fallback
                     })
                     ->formatStateUsing( // Formats the displayed text for the badge
-                        fn(string $state): string => match (true) {
+                        fn (string $state): string => match (true) {
                             str_contains($state, 'Sponsor') => 'Sponsor',
                             str_contains($state, 'Exhibitor') => 'Exhibitor',
                             str_contains($state, 'Visitor') => 'Visitor', // Added for Visitor
@@ -262,9 +261,9 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                     ->colors([ // Defines colors for different status values
                         'success' => 'present',
                         'danger' => 'not_found',
-                        'secondary' => fn($state) => $state === null, // Gray for null status
+                        'secondary' => fn ($state) => $state === null, // Gray for null status
                     ])
-                    ->formatStateUsing(fn(?string $state): string => match ($state) { // Formats display text
+                    ->formatStateUsing(fn (?string $state): string => match ($state) { // Formats display text
                         'present' => 'Present',
                         'not_found' => 'Absent',
                         default => 'Not Checked',
@@ -274,7 +273,7 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                     ->label('Company Profile')
                     ->formatStateUsing(function (?string $state) {
                         return $state
-                            ? '<a href="' . asset('storage/' . $state) . '" target="_blank">View File</a>'
+                            ? '<a href="'.e(asset('storage/'.$state)).'" target="_blank" rel="noopener">View File</a>'
                             : '-';
                     })
                     ->html(),
@@ -293,9 +292,9 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                     ->falseLabel('Not Sent')
                     ->nullable()
                     ->queries(
-                        true: fn($query) => $query->where('email_sent', true),
-                        false: fn($query) => $query->where('email_sent', false),
-                        blank: fn($query) => $query,
+                        true: fn ($query) => $query->where('email_sent', true),
+                        false: fn ($query) => $query->where('email_sent', false),
+                        blank: fn ($query) => $query,
                     ),
                 // Select filter for attendance status
                 Tables\Filters\SelectFilter::make('status')
@@ -326,11 +325,11 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                         return $query
                             ->when(
                                 $data['created_from'],
-                                fn(Builder $query, $date): Builder => $query->whereDate('created_at', '>=', $date),
+                                fn (Builder $query, $date): Builder => $query->whereDate('created_at', '>=', $date),
                             )
                             ->when(
                                 $data['created_until'],
-                                fn(Builder $query, $date): Builder => $query->whereDate('created_at', '<=', $date),
+                                fn (Builder $query, $date): Builder => $query->whereDate('created_at', '<=', $date),
                             );
                     }),
             ])
@@ -352,7 +351,7 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                             // Trigger the Excel download using Maatwebsite\Excel
                             return Excel::download(
                                 new ParticipantRegisterProsperityExpoExport, // Instantiates the export class
-                                'prosperity-expo-participants-' . now()->format('Y-m-d') . '.xlsx' // File name
+                                'prosperity-expo-participants-'.now()->format('Y-m-d').'.xlsx' // File name
                             );
                         } catch (\Exception $e) {
                             // Display an error notification if export fails
@@ -378,7 +377,7 @@ class ParticipantRegisterProsperityExpoResource extends Resource
 
                             return Excel::download(
                                 new ParticipantRegisterProsperityExpoExport,
-                                'prosperity-expo-participants-' . now()->format('Y-m-d') . '.csv',
+                                'prosperity-expo-participants-'.now()->format('Y-m-d').'.csv',
                                 \Maatwebsite\Excel\Excel::CSV // 🔥 Writer type CSV
                             );
                         } catch (\Exception $e) {
@@ -416,8 +415,7 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                             ->send();
                     })
                     ->visible( // This action is only visible if the status is NOT already 'present'
-                        fn(ParticipantRegisterProsperityExpo $record): bool =>
-                        $record->status !== 'present'
+                        fn (ParticipantRegisterProsperityExpo $record): bool => $record->status !== 'present'
                     ),
             ])
             ->bulkActions([
@@ -428,8 +426,7 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                         ->icon('heroicon-o-paper-airplane')
                         ->color('success')
                         ->action(
-                            fn(Collection $records) =>
-                            $records->each(fn($record) => $record->update(['email_sent' => true]))
+                            fn (Collection $records) => $records->each(fn ($record) => $record->update(['email_sent' => true]))
                         )
                         ->requiresConfirmation()
                         ->deselectRecordsAfterCompletion(),
@@ -438,14 +435,14 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                     Tables\Actions\DeleteBulkAction::make(),
 
                     // Custom Bulk Action: Mark multiple selected participants as 'present'
-                    Tables\Actions\BulkAction::make('mark_present_bulk')
+                    BulkAction::make('mark_present_bulk')
                         ->label('Mark Selected as Present')
                         ->icon('heroicon-o-check-circle')
                         ->color('success')
                         ->action(function ($records) {
                             $count = $records->count(); // Get count of selected records
                             // Iterate through selected records and update their status
-                            $records->each(fn($record) => $record->update(['status' => 'present']));
+                            $records->each(fn ($record) => $record->update(['status' => 'present']));
 
                             // Send a success notification
                             Notification::make()
@@ -457,20 +454,21 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                         ->deselectRecordsAfterCompletion(), // Deselects records after the action is done
 
                     // Custom Bulk Action: Export selected participants to Excel
-                    Tables\Actions\BulkAction::make('export_selected')
+                    BulkAction::make('export_selected')
                         ->label('Export Selected')
                         ->icon('heroicon-o-document-arrow-down')
                         ->color('info')
                         ->action(function ($records) {
                             // Get IDs of selected records
                             $ids = $records->pluck('id')->toArray();
+
                             // Trigger Excel download for only the selected IDs
                             return Excel::download(
                                 new ParticipantRegisterProsperityExpoExport($ids), // Passes selected IDs to the export class
-                                'selected-participants-' . now()->format('Y-m-d') . '.xlsx'
+                                'selected-participants-'.now()->format('Y-m-d').'.xlsx'
                             );
                         }),
-                    Tables\Actions\BulkAction::make('export_selected')
+                    BulkAction::make('export_selected')
                         ->label('Export Selected (CSV)')
                         ->icon('heroicon-o-document-arrow-down')
                         ->color('info')
@@ -478,13 +476,13 @@ class ParticipantRegisterProsperityExpoResource extends Resource
                             try {
                                 $ids = $records->pluck('id')->toArray();
 
-                                return \Maatwebsite\Excel\Facades\Excel::download(
+                                return Excel::download(
                                     new ParticipantRegisterProsperityExpoExport($ids),
-                                    'selected-participants-' . now()->format('Y-m-d') . '.csv',
+                                    'selected-participants-'.now()->format('Y-m-d').'.csv',
                                     \Maatwebsite\Excel\Excel::CSV // ✅ Export as CSV
                                 );
                             } catch (\Exception $e) {
-                                \Filament\Notifications\Notification::make()
+                                Notification::make()
                                     ->title('Export Failed')
                                     ->body('Error while generating the CSV file.')
                                     ->danger()
@@ -502,8 +500,6 @@ class ParticipantRegisterProsperityExpoResource extends Resource
     /**
      * Defines any relation managers for this resource.
      * Relation managers allow managing related data (e.g., if a participant had multiple registrations).
-     *
-     * @return array
      */
     public static function getRelations(): array
     {
@@ -515,8 +511,6 @@ class ParticipantRegisterProsperityExpoResource extends Resource
     /**
      * Defines the pages (routes) associated with this resource.
      * This maps URLs to specific Filament pages (list, create, edit, view).
-     *
-     * @return array
      */
     public static function getPages(): array
     {
@@ -530,8 +524,6 @@ class ParticipantRegisterProsperityExpoResource extends Resource
 
     /**
      * Helper method to provide options for the 'participant_type' field (radio buttons and filter).
-     *
-     * @return array
      */
     protected static function getParticipantTypeOptions(): array
     {
@@ -544,8 +536,6 @@ class ParticipantRegisterProsperityExpoResource extends Resource
 
     /**
      * Helper method to provide options for the 'status' field (select dropdown and filter).
-     *
-     * @return array
      */
     protected static function getStatusOptions(): array
     {
@@ -559,8 +549,6 @@ class ParticipantRegisterProsperityExpoResource extends Resource
     /**
      * Get navigation badge (show count of participants)
      * This method displays the total number of participants next to the navigation item in the sidebar.
-     *
-     * @return string|null
      */
     public static function getNavigationBadge(): ?string
     {

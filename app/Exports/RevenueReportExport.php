@@ -5,32 +5,27 @@ namespace App\Exports;
 use App\Models\Order;
 use App\Models\Payout;
 use Illuminate\Support\Collection;
-use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\WithEvents;
-use Maatwebsite\Excel\Concerns\WithColumnFormatting;
 use Maatwebsite\Excel\Events\AfterSheet;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class RevenueReportExport implements
-    FromCollection,
-    WithHeadings,
-    WithMapping,
-    ShouldAutoSize,
-    WithStyles,
-    WithEvents,
-    WithColumnFormatting
+class RevenueReportExport implements FromCollection, ShouldAutoSize, WithColumnFormatting, WithEvents, WithHeadings, WithMapping, WithStyles
 {
     private ?string $from;
+
     private ?string $until;
+
     private ?int $businessId;
+
     private Collection $rows;
 
     public function __construct(?string $from = null, ?string $until = null, ?int $businessId = null)
@@ -68,6 +63,7 @@ class RevenueReportExport implements
         }
 
         $this->rows = $query->get();
+
         return $this->rows;
     }
 
@@ -109,9 +105,10 @@ class RevenueReportExport implements
             'alignment' => ['horizontal' => 'center'],
             'fill' => [
                 'fillType' => Fill::FILL_SOLID,
-                'startColor' => ['rgb' => '4F81BD']
-            ]
+                'startColor' => ['rgb' => '4F81BD'],
+            ],
         ]);
+
         return [];
     }
 
@@ -151,8 +148,8 @@ class RevenueReportExport implements
                     $row = $i + 2;
                     $cell = "F{$row}";
                     $balance = ($record->total_net ?? 0) - (
-                        \App\Models\Payout::where('business_id', $record->business_id)
-                        ->where('status', 'paid')->sum('amount')
+                        Payout::where('business_id', $record->business_id)
+                            ->where('status', 'paid')->sum('amount')
                     );
 
                     if ($balance < 0) {
@@ -163,7 +160,7 @@ class RevenueReportExport implements
 
                     $sheet->getStyle($cell)->getAlignment()->setHorizontal('right');
                 }
-            }
+            },
         ];
     }
 }

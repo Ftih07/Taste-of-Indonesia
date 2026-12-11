@@ -4,32 +4,30 @@ namespace App\Exports;
 
 use App\Models\Order;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\WithEvents;
-use Maatwebsite\Excel\Concerns\WithColumnFormatting;
 use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class OrdersExport implements
-    FromCollection,
-    WithHeadings,
-    WithMapping,
-    ShouldAutoSize,
-    WithStyles,
-    WithEvents,
-    WithColumnFormatting
+class OrdersExport implements FromCollection, ShouldAutoSize, WithColumnFormatting, WithEvents, WithHeadings, WithMapping, WithStyles
 {
     private ?string $from;
+
     private ?string $until;
+
     private ?int $businessId;
+
     private ?string $paymentStatus;
+
     private ?string $deliveryStatus;
+
     private $rows;
 
     public function __construct(?string $from = null, ?string $until = null, ?int $businessId = null, ?string $paymentStatus = null, ?string $deliveryStatus = null)
@@ -55,13 +53,14 @@ class OrdersExport implements
             $query->where('business_id', $this->businessId);
         }
         if ($this->paymentStatus) {
-            $query->whereHas('payment', fn($q) => $q->where('status', $this->paymentStatus));
+            $query->whereHas('payment', fn ($q) => $q->where('status', $this->paymentStatus));
         }
         if ($this->deliveryStatus) {
             $query->where('delivery_status', $this->deliveryStatus);
         }
 
         $this->rows = $query->get();
+
         return $this->rows;
     }
 
@@ -85,8 +84,8 @@ class OrdersExport implements
             $order->order_number,
             $order->business?->name ?? '-',
             $order->user?->name ?? '-',
-            ucfirst($order->payment?->status ?? '-'),
-            ucfirst(str_replace('_', ' ', $order->delivery_status)),
+            $order->payment?->status?->label() ?? '-',
+            $order->delivery_status?->label() ?? '-',
             (float) $order->gross_price,
             (float) ($order->total_price - $order->order_fee),
             $order->created_at?->format('Y-m-d H:i'),
@@ -100,9 +99,10 @@ class OrdersExport implements
             'alignment' => ['horizontal' => 'center'],
             'fill' => [
                 'fillType' => Fill::FILL_SOLID,
-                'startColor' => ['rgb' => '4F81BD']
-            ]
+                'startColor' => ['rgb' => '4F81BD'],
+            ],
         ]);
+
         return [];
     }
 
@@ -142,7 +142,7 @@ class OrdersExport implements
                     $deliveryCell = "E{$row}";
 
                     // Payment status
-                    $status = strtolower($order->payment?->status ?? '');
+                    $status = $order->payment?->status?->value;
                     if ($status === 'pending') {
                         $sheet->getStyle($paymentCell)->getFont()->getColor()->setRGB('e6b800'); // kuning
                     } elseif ($status === 'paid') {
@@ -152,7 +152,7 @@ class OrdersExport implements
                     }
 
                     // Delivery status
-                    $dStatus = strtolower($order->delivery_status ?? '');
+                    $dStatus = $order->delivery_status?->value;
                     if ($dStatus === 'delivered') {
                         $sheet->getStyle($deliveryCell)->getFont()->getColor()->setRGB('008000'); // hijau
                     } elseif ($dStatus === 'canceled') {
@@ -161,7 +161,7 @@ class OrdersExport implements
                         $sheet->getStyle($deliveryCell)->getFont()->getColor()->setRGB('e6b800'); // kuning
                     }
                 }
-            }
+            },
         ];
     }
 }

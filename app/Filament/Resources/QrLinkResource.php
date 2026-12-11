@@ -3,25 +3,22 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\QrLinkResource\Pages;
-use App\Filament\Resources\QrLinkResource\RelationManagers;
+use App\Http\Controllers\QrLinkDownloadController;
 use App\Models\QrLink;
-use Filament\Forms;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class QrLinkResource extends Resource
 {
     protected static ?string $model = QrLink::class;
 
     protected static ?string $navigationGroup = 'Business Operations';
+
     protected static ?int $navigationSort = 2;
 
     public static function getNavigationBadge(): ?string
@@ -63,14 +60,14 @@ class QrLinkResource extends Resource
                     ->icon('heroicon-o-qr-code')
                     ->color('primary')
                     ->action(function ($record) {
-                        app(\App\Http\Controllers\QrLinkDownloadController::class)->generateAndSave($record->id);
+                        app(QrLinkDownloadController::class)->generateAndSave($record->id);
                     })
                     ->requiresConfirmation()
                     ->label('Generate & Save QR'),
                 Tables\Actions\Action::make('Download QR')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->color('success')
-                    ->url(fn($record) => route('qr.download', $record->id))
+                    ->url(fn ($record) => route('qr.download', $record->id))
                     ->openUrlInNewTab(),
             ])
             ->bulkActions([

@@ -3,153 +3,120 @@
 namespace App\Filament\Widgets;
 
 use App\Models\TrafficLog;
-use Carbon\Carbon;
+use Filament\Support\RawJs;
 use Filament\Widgets\ChartWidget;
 
 /**
- * Widget to display a heatmap-like scatter chart showing user activity distribution
- * across hours (x-axis) and days of the week (y-axis).
+ * "Punch card" of visits by weekday and hour over the last four weeks:
+ * bubble size and colour grow with the number of visits.
  */
 class UserActivityChart extends ChartWidget
 {
     protected static ?string $heading = '🔥 User Activity Heatmap';
-    protected static ?string $description = 'User behavior pattern based on hour and day of the week';
+
+    protected static ?string $description = 'Visits by hour and day of the week (last 4 weeks)';
+
     protected static ?int $sort = 6;
+
     protected static ?string $pollingInterval = '300s';
 
+    private const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
     /**
-     * Returns the data for the chart in a heatmap-like format.
+     * @return array<int, array<int, int>> [weekday 0 (Sunday)..6][hour 0..23] => visits
      */
+    public function visitsByWeekdayAndHour(): array
+    {
+        $grid = array_fill(0, 7, array_fill(0, 24, 0));
+
+        TrafficLog::query()
+            ->where('created_at', '>=', now()->subWeeks(4))
+            ->selectRaw('DAYOFWEEK(created_at) - 1 as weekday, HOUR(created_at) as hour, COUNT(*) as visits')
+            ->groupBy('weekday', 'hour')
+            ->toBase()
+            ->get()
+            ->each(function ($row) use (&$grid) {
+                $grid[(int) $row->weekday][(int) $row->hour] = (int) $row->visits;
+            });
+
+        return $grid;
+    }
+
     protected function getData(): array
     {
-        // Define weekdays and hours
-        $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-        $hours = range(0, 23);
-        $heatmapData = [];
+        $grid = $this->visitsByWeekdayAndHour();
+        $max = max(1, max(array_map('max', $grid)));
 
-        // Loop through each day and hour to count traffic
-        foreach ($days as $dayIndex => $dayName) {
-            foreach ($hours as $hour) {
-                $count = TrafficLog::whereRaw('DAYOFWEEK(created_at) = ?', [$dayIndex + 1])
-                    ->whereRaw('HOUR(created_at) = ?', [$hour])
-                    ->where('created_at', '>=', Carbon::now()->subWeeks(4))
-                    ->count();
+        $points = [];
+        $colors = [];
 
-                $heatmapData[] = [
-                    'x' => $hour,        // Hour of the day
-                    'y' => $dayName,     // Day of the week
-                    'v' => $count        // Activity count
-                ];
+        foreach ($grid as $weekday => $hours) {
+            foreach ($hours as $hour => $visits) {
+                $intensity = $visits / $max;
+                $points[] = ['x' => $hour, 'y' => $weekday, 'r' => $visits > 0 ? 3 + round(12 * $intensity, 1) : 0, 'v' => $visits];
+                $colors[] = self::color($intensity);
             }
         }
 
-        // Find the maximum value for scaling color intensity
-        $maxValue = max(array_column($heatmapData, 'v'));
-
         return [
-            'datasets' => [
-                [
-                    'label' => 'Activity Level',
-                    'data' => $heatmapData,
-
-                    // Dynamic background color based on activity intensity
-                    'backgroundColor' => function ($context) use ($maxValue) {
-                        $value = $context['parsed']['v'] ?? 0;
-                        $intensity = $maxValue > 0 ? $value / $maxValue : 0;
-
-                        if ($intensity > 0.8) return 'rgba(239, 68, 68, 0.9)';   // High - Red
-                        if ($intensity > 0.6) return 'rgba(245, 158, 11, 0.8)'; // Medium-high - Orange
-                        if ($intensity > 0.4) return 'rgba(34, 197, 94, 0.7)';  // Medium - Green
-                        if ($intensity > 0.2) return 'rgba(59, 130, 246, 0.6)'; // Low-medium - Blue
-                        if ($intensity > 0) return 'rgba(156, 163, 175, 0.4)';  // Low - Gray
-                        return 'rgba(229, 231, 235, 0.2)';                      // No activity - Light Gray
-                    },
-
-                    // Visual styling for heatmap cells
-                    'borderColor' => 'rgba(255, 255, 255, 0.1)',
-                    'borderWidth' => 1,
-
-                    // Dynamic sizing based on chart area
-                    'width' => "function({ctx}) { return (ctx.chart.chartArea || {}).width / 24; }",
-                    'height' => "function({ctx}) { return (ctx.chart.chartArea || {}).height / 7; }",
-                ]
-            ],
+            'datasets' => [[
+                'label' => 'Visits',
+                'data' => $points,
+                'backgroundColor' => $colors,
+                // Filament sets a chart-wide pointBackgroundColor that wins over backgroundColor.
+                'pointBackgroundColor' => $colors,
+                'borderWidth' => 0,
+            ]],
         ];
     }
 
-    /**
-     * Defines the type of chart. In this case, it's a scatter chart used to simulate a heatmap.
-     */
     protected function getType(): string
     {
-        return 'scatter';
+        return 'bubble';
     }
 
-    /**
-     * Returns chart display options including tooltips, axes, colors, and styles.
-     */
-    protected function getOptions(): array
+    protected function getOptions(): RawJs
     {
-        return [
-            'responsive' => true,
-            'maintainAspectRatio' => false,
-            'plugins' => [
-                // Hide legend since we’re showing raw data points
-                'legend' => [
-                    'display' => false
-                ],
-                // Tooltip configuration
-                'tooltip' => [
-                    'backgroundColor' => 'rgba(0, 0, 0, 0.8)',
-                    'titleColor' => '#ffffff',
-                    'bodyColor' => '#ffffff',
-                    'borderColor' => '#3b82f6',
-                    'borderWidth' => 1,
-                    'cornerRadius' => 8,
-                    'callbacks' => [
-                        'title' => "function() { return 'User Activity'; }",
-                        'label' => "function(context) {
-                            const data = context.raw;
-                            return data.y + ' at ' + data.x + ':00 → ' + data.v + ' visits';
-                        }"
-                    ]
-                ]
-            ],
-            'scales' => [
-                // X-axis (Hour)
-                'x' => [
-                    'type' => 'linear',
-                    'position' => 'bottom',
-                    'title' => [
-                        'display' => true,
-                        'text' => 'Hour (24-hour format)',
-                    ],
-                    'min' => 0,
-                    'max' => 23,
-                    'ticks' => [
-                        'stepSize' => 2,
-                        'callback' => "function(value) {
-                            return value + ':00';
-                        }"
-                    ]
-                ],
-                // Y-axis (Day of Week)
-                'y' => [
-                    'type' => 'category',
-                    'labels' => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-                    'title' => [
-                        'display' => true,
-                        'text' => 'Day of the Week'
-                    ]
-                ]
-            ],
-            // Custom point appearance
-            'elements' => [
-                'point' => [
-                    'radius' => 8,
-                    'hoverRadius' => 10,
-                ]
-            ]
-        ];
+        // Filament prints these options inside a double-quoted HTML attribute, so the
+        // script must not contain double quotes (json_encode would break the widget).
+        $days = "['".implode("', '", self::DAYS)."']";
+
+        return RawJs::make(<<<JS
+            {
+                aspectRatio: 2,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) => {$days}[context.raw.y] + ' ' + String(context.raw.x).padStart(2, '0') + ':00 → ' + context.raw.v + ' visits',
+                        },
+                    },
+                },
+                scales: {
+                    x: {
+                        min: -0.5, max: 23.5,
+                        afterBuildTicks: (axis) => { axis.ticks = [0, 3, 6, 9, 12, 15, 18, 21].map((value) => ({ value })) },
+                        ticks: { callback: (value) => String(value).padStart(2, '0') + ':00' },
+                        title: { display: true, text: 'Hour' },
+                    },
+                    y: {
+                        min: -0.5, max: 6.5, reverse: true,
+                        afterBuildTicks: (axis) => { axis.ticks = [0, 1, 2, 3, 4, 5, 6].map((value) => ({ value })) },
+                        ticks: { callback: (value) => {$days}[value].slice(0, 3) },
+                    },
+                },
+            }
+        JS);
+    }
+
+    private static function color(float $intensity): string
+    {
+        return match (true) {
+            $intensity > 0.8 => 'rgba(239, 68, 68, 0.9)',
+            $intensity > 0.6 => 'rgba(245, 158, 11, 0.8)',
+            $intensity > 0.4 => 'rgba(34, 197, 94, 0.7)',
+            $intensity > 0.2 => 'rgba(59, 130, 246, 0.6)',
+            default => 'rgba(156, 163, 175, 0.4)',
+        };
     }
 }

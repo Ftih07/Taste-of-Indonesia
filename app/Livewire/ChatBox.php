@@ -2,108 +2,119 @@
 
 namespace App\Livewire;
 
+use App\Models\Chat;
+use App\Models\Message;
+use App\Services\ChatService;
+use Illuminate\Support\Collection;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
-use Livewire\Attributes\On; // <— tambahin ini
-use App\Models\Chat;
-use App\Services\ChatService;
 
 class ChatBox extends Component
 {
     use WithFileUploads;
 
+    /**
+     * Locked: public Livewire properties can be changed from the browser, and
+     * every action below works on this chat. Switching goes through
+     * switchChat(), which checks membership.
+     */
+    #[Locked]
     public int $chatId;
+
     public ?string $message = null;
+
     public $image;
 
-    protected $rules = [
-        'message' => 'nullable|string',
-        'image'   => 'nullable|image|max:2048',
+    /** Replies a customer can insert with one tap. */
+    public const QUICK_REPLIES = [
+        'Can you give me an update on my order?',
+        'Is my food ready for pickup/delivery?',
+        'Can I change something in my order?',
+        'Do you have any specials today?',
+        'Thank you for the service!',
     ];
 
-    public function getPartnerProperty()
-{
-    $chat = Chat::with(['userOne:id,name', 'userTwo:id,name'])
-        ->find($this->chatId);
-
-    if (! $chat) {
-        return null;
+    protected function rules(): array
+    {
+        return [
+            'message' => ['nullable', 'string', 'max:2000', 'required_without:image'],
+            'image' => ['nullable', 'image', 'max:2048'],
+        ];
     }
 
-    return $chat->user_one_id === auth()->id()
-        ? $chat->userTwo
-        : $chat->userOne;
-}
-
-
-    public function insertQuickMessage($message)
+    protected function messages(): array
     {
-        $this->message = $message;
-        // Tidak perlu $this->send(); karena hanya memasukkan ke input
+        return ['message.required_without' => 'Type a message or attach a photo.'];
     }
 
-    public function mount(int $chatId)
+    public function mount(int $chatId): void
     {
-        $this->switchChat($chatId); // langsung pake method switchChat biar DRY
+        $this->switchChat($chatId);
     }
 
     #[On('chat:switch')]
-    public function switchChat(int $chatId)
+    public function switchChat(int $chatId): void
     {
-        $this->chatId = $chatId;
-
         $chat = Chat::findOrFail($chatId);
-        abort_unless(in_array(auth()->id(), [$chat->user_one_id, $chat->user_two_id]), 403);
+        abort_unless($chat->hasParticipant((int) auth()->id()), 403);
 
-        // reset input
+        $this->chatId = $chat->id;
         $this->reset(['message', 'image']);
-
-        // tandai pesan dibaca
-        ChatService::markAsRead($chatId, auth()->id());
-
-        // biar scroll otomatis
+        $this->resetValidation();
         $this->dispatch('chat:scroll-bottom');
     }
 
-    public function send()
+    public function insertQuickMessage(int $index): void
     {
+        $this->message = self::QUICK_REPLIES[$index] ?? $this->message;
+    }
+
+    public function send(): void
+    {
+        $chat = $this->chat();
+        $this->message = filled($this->message) ? trim($this->message) : null;
         $this->validate();
 
-        $imagePath = $this->image
-            ? $this->image->store('chat_images', 'public')
-            : null;
+        $imagePath = $this->image?->store('chat_images', 'public');
 
-        ChatService::sendMessage(
-            $this->chatId,
-            auth()->id(),
-            $this->message,
-            $imagePath ? 'image' : ($this->message ? 'text' : 'system'),
-            $imagePath
-        );
+        // Users only send text or images; "system" messages come from NotifyOrderStatusChange.
+        ChatService::sendMessage($chat->id, auth()->id(), $this->message, $imagePath ? 'image' : 'text', $imagePath);
 
         $this->reset(['message', 'image']);
         $this->dispatch('chat:scroll-bottom');
-
-        // 🚀 trigger refresh sidebar
         $this->dispatch('chat:sent');
     }
 
-    public function getMessagesProperty()
+    public function render()
     {
-        $chat = Chat::with('messages.sender')->find($this->chatId);
-        if ($chat) {
-            ChatService::markAsRead($chat->id, auth()->id());
-        }
+        $chat = $this->chat()->load(['userOne:id,name', 'userTwo:id,name', 'business:id,name,user_id,logo,slug']);
+        $userId = (int) auth()->id();
 
-        return $chat?->messages()->with('sender:id,name')->oldest()->get() ?? collect();
+        ChatService::markAsRead($chat->id, $userId);
+
+        return view('livewire.chat-box', [
+            'chat' => $chat,
+            'label' => $chat->labelFor($userId),
+            'messages' => $this->loadMessages($chat),
+            'isCustomer' => $chat->business && (int) $chat->business->user_id !== $userId,
+        ]);
     }
 
-public function render()
-{
-    return view('livewire.chat-box', [
-        'messages' => $this->messages,
-        'partner'  => $this->partner,
-    ]);
-}
+    /**
+     * @return Collection<int, Message>
+     */
+    private function loadMessages(Chat $chat): Collection
+    {
+        return $chat->messages()->with('sender:id,name')->oldest()->get();
+    }
 
+    private function chat(): Chat
+    {
+        $chat = Chat::findOrFail($this->chatId);
+        abort_unless($chat->hasParticipant((int) auth()->id()), 403);
+
+        return $chat;
+    }
 }

@@ -2,19 +2,25 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
+use App\Enums\RoleName;
+use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 
 /**
  * @method bool hasRole(string $roleName)
  */
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     /**
@@ -28,7 +34,7 @@ class User extends Authenticatable implements FilamentUser
         'password',
         'profile_image',
         'address',
-        'contact'
+        'contact',
     ];
 
     /**
@@ -56,19 +62,57 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        if ($panel->getId() === 'admin') {
-            return $this->id === 2;
-        }
-
-        return false; // default deny
+        return $panel->getId() === 'admin' && $this->isAdmin();
     }
 
-    public function business()
+    /**
+     * The account that speaks for the platform in chats (system messages,
+     * admin conversations): the first super admin.
+     */
+    public static function supportAgent(): ?self
+    {
+        return once(fn () => static::query()
+            ->whereHas('roles', fn ($query) => $query->where('name', RoleName::Superadmin->value))
+            ->orderBy('id')
+            ->first());
+    }
+
+    /**
+     * Everyone who can use the admin panel (superadmin and admin roles).
+     *
+     * @return Collection<int, self>
+     */
+    public static function admins(): Collection
+    {
+        return self::query()
+            ->whereHas('roles', fn ($query) => $query->whereIn('name', [RoleName::Superadmin->value, RoleName::Admin->value]))
+            ->get();
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->roles()->whereIn('name', [RoleName::Superadmin->value, RoleName::Admin->value])->exists();
+    }
+
+    /** @return HasOne<Business, $this> */
+    public function business(): HasOne
     {
         return $this->hasOne(Business::class);
     }
 
-    public function roles()
+    /**
+     * Stores this delivery partner delivers for (businesses.partner_id).
+     * Not the stores the user owns: that is business() / businesses.user_id.
+     *
+     * @return HasMany<Business, $this>
+     */
+    public function deliveryStores(): HasMany
+    {
+        return $this->hasMany(Business::class, 'partner_id');
+    }
+
+    /** @return BelongsToMany<Role, $this> */
+    public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class);
     }
@@ -80,8 +124,8 @@ class User extends Authenticatable implements FilamentUser
 
     public function addRole(string $roleName): void
     {
-        $role = \App\Models\Role::where('name', $roleName)->first();
-        if ($role && !$this->hasRole($roleName)) {
+        $role = Role::where('name', $roleName)->first();
+        if ($role && ! $this->hasRole($roleName)) {
             $this->roles()->attach($role->id);
         }
     }
@@ -100,14 +144,19 @@ class User extends Authenticatable implements FilamentUser
         }
     }
 
-    public function businessClaim()
+    /**
+     * The user's most recent claim (older ones may have been rejected).
+     *
+     * @return HasOne<BusinessClaim, $this>
+     */
+    public function businessClaim(): HasOne
     {
-        return $this->hasOne(\App\Models\BusinessClaim::class);
+        return $this->hasOne(BusinessClaim::class)->latestOfMany();
     }
 
     public function notifications()
     {
-        return $this->hasMany(\App\Models\Notification::class);
+        return $this->hasMany(Notification::class);
     }
 
     public function testimonialLikes()
@@ -115,13 +164,14 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(TestimonialLike::class);
     }
 
-    public function orders()
+    /** @return HasMany<Order, $this> */
+    public function orders(): HasMany
     {
-        return $this->hasMany(\App\Models\Order::class, 'user_id');
+        return $this->hasMany(Order::class, 'user_id');
     }
 
     public function cart()
     {
-        return $this->hasOne(\App\Models\Cart::class);
+        return $this->hasOne(Cart::class);
     }
 }

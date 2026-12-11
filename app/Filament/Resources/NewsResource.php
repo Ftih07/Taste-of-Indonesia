@@ -8,11 +8,12 @@ use Carbon\Carbon; // Imports the Carbon library for date/time manipulation
 use Filament\Forms; // Namespace for Filament Form components
 use Filament\Forms\Form; // Class for defining form schemas
 use Filament\Resources\Resource; // Base class for Filament Resources
-use Filament\Tables; // Namespace for Filament Table components
-use Filament\Tables\Table; // Class for defining table schemas
+use Filament\Support\Enums\FontWeight; // Namespace for Filament Table components
+use Filament\Tables; // Class for defining table schemas
 use Filament\Tables\Filters\TrashedFilter; // Imports the filter for soft-deleted records
-use Filament\Support\Enums\FontWeight; // Imports enum for font weight styling in tables
-use Illuminate\Support\HtmlString; // Used for rendering HTML strings (though not directly used in the provided code, good to keep if needed for complex text outputs)
+use Filament\Tables\Table; // Imports enum for font weight styling in tables
+
+// Used for rendering HTML strings (though not directly used in the provided code, good to keep if needed for complex text outputs)
 
 /**
  * Class NewsResource
@@ -212,7 +213,7 @@ class NewsResource extends Resource
                                     ->default(now()) // Default to current time.
                                     ->timezone('Australia/Melbourne') // Sets the timezone for date handling.
                                     // Field is visible only if status is 'published' or 'scheduled'.
-                                    ->visible(fn($get) => in_array($get('status'), ['published', 'scheduled']))
+                                    ->visible(fn ($get) => in_array($get('status'), ['published', 'scheduled']))
                                     ->requiredIf('status', 'published') // Required if status is 'published'.
                                     ->helperText('Set when this article should be published (Melbourne time)') // Helpful tips.
                                     ->native(false) // Uses Filament's custom picker.
@@ -249,6 +250,7 @@ class NewsResource extends Resource
                     // Shows the full title as a tooltip when hovered if it's truncated.
                     ->tooltip(function (Tables\Columns\TextColumn $column): ?string {
                         $state = $column->getState();
+
                         return strlen($state) > 50 ? $state : null;
                     })
                     ->wrap(), // Wraps text if it's too long to fit in one line.
@@ -285,11 +287,12 @@ class NewsResource extends Resource
                     ->label('Published') // Label for the column.
                     // Custom formatting for the publication date based on status.
                     ->formatStateUsing(function ($state, $record) {
-                        if ($record->status === 'draft' || !$state) {
+                        if ($record->status === 'draft' || ! $state) {
                             return 'Not Published'; // If draft or no date, show 'Not Published'.
                         }
                         // Parse and format the date in 'Australia/Melbourne' timezone.
                         $carbon = Carbon::parse($state)->timezone('Australia/Melbourne');
+
                         return $carbon->format('M j, Y g:i A'); // e.g., "Jan 15, 2023 3:00 PM".
                     })
                     ->sortable() // Allows sorting by publication date.
@@ -315,12 +318,12 @@ class NewsResource extends Resource
 
                 Tables\Filters\Filter::make('published_today') // Custom filter for articles published today.
                     ->label('Published Today')
-                    ->query(fn($query) => $query->whereDate('date_published', today())) // Filters by date_published matching today.
+                    ->query(fn ($query) => $query->whereDate('date_published', today())) // Filters by date_published matching today.
                     ->indicator('Published Today'), // Text to display as an active filter indicator.
 
                 Tables\Filters\Filter::make('recent') // Custom filter for recently created articles.
                     ->label('Recent (Last 7 days)')
-                    ->query(fn($query) => $query->where('created_at', '>=', now()->subDays(7))) // Filters by created_at in the last 7 days.
+                    ->query(fn ($query) => $query->where('created_at', '>=', now()->subDays(7))) // Filters by created_at in the last 7 days.
                     ->indicator('Recent'),
             ])
             ->actions([
@@ -342,7 +345,7 @@ class NewsResource extends Resource
                             'date_published' => now(), // Set publication date to now.
                         ]);
                     })
-                    ->visible(fn(News $record): bool => $record->status === 'draft') // Only visible if the article is in 'draft' status.
+                    ->visible(fn (News $record): bool => $record->status === 'draft') // Only visible if the article is in 'draft' status.
                     ->requiresConfirmation(), // Asks for confirmation before publishing.
 
                 Tables\Actions\DeleteAction::make()

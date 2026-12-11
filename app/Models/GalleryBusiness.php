@@ -3,13 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Class GalleryBusiness
  *
  * Represents a gallery item associated with a specific business.
- *
- * @package App\Models
  */
 class GalleryBusiness extends Model
 {
@@ -23,7 +22,7 @@ class GalleryBusiness extends Model
     /**
      * Get the business that owns the gallery item.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * @return BelongsTo
      */
     public function business()
     {

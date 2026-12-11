@@ -2,123 +2,98 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DeliveryStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Activity;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use App\Models\Order;
-use App\Models\ProductOption;
 use App\Models\Testimonial;
 use App\Models\TestimonialImage;
+use App\Support\OrderStatusFlow;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class OrderTrackingController extends Controller
 {
-    // semua order user
+    /**
+     * The customer's orders (only those that reached payment), with filters.
+     */
     public function index(Request $request)
     {
-        $user = Auth::user();
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(DeliveryStatus::values())],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date'],
+            'product' => ['nullable', 'string', 'max:100'],
+            'delivery_option' => ['nullable', Rule::in(['pickup', 'delivery'])],
+            'payment_status' => ['nullable', Rule::in([PaymentStatus::Pending->value, PaymentStatus::Paid->value, PaymentStatus::Failed->value])],
+            'order_number' => ['nullable', 'string', 'max:50'],
+        ]);
 
-        $query = $user->orders()
-            ->whereHas('payment', function ($q) {
-                $q->where('status', '!=', 'incomplete');
-            })
-            ->with(['items.product', 'payment']); // tambahin payment biar gampang filter
+        $placed = fn () => Auth::user()->orders()
+            ->whereHas('payment', fn ($q) => $q->where('status', '!=', PaymentStatus::Incomplete->value));
 
-        // 🔎 Filter Delivery Status
-        if ($request->filled('status')) {
-            $query->where('delivery_status', $request->status);
-        }
+        $orders = $placed()
+            ->with(['items.product', 'business:id,name', 'testimonial:id,order_id'])
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('delivery_status', $status))
+            ->when($filters['date_from'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
+            ->when($filters['date_to'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '<=', $date))
+            ->when($filters['product'] ?? null, fn ($q, $name) => $q->whereHas('items.product', fn ($p) => $p->where('name', 'like', "%{$name}%")))
+            ->when($filters['delivery_option'] ?? null, fn ($q, $option) => $q->where('delivery_option', $option))
+            ->when($filters['payment_status'] ?? null, fn ($q, $status) => $q->whereHas('payment', fn ($p) => $p->where('status', $status)))
+            ->when($filters['order_number'] ?? null, fn ($q, $number) => $q->where('order_number', 'like', "%{$number}%"))
+            ->latest()
+            ->paginate(9)
+            ->withQueryString();
 
-        // 🔎 Filter Date From
-        if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
-        }
+        // Counts cover all of the customer's orders, not just the current page.
+        $counts = $placed()->toBase()
+            ->selectRaw('delivery_status, count(*) as total')
+            ->groupBy('delivery_status')
+            ->pluck('total', 'delivery_status');
 
-        // 🔎 Filter Date To
-        if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
-        }
-
-        // 🔎 Filter Product (nama product)
-        if ($request->filled('product')) {
-            $query->whereHas('items.product', function ($q) use ($request) {
-                $q->where('name', 'like', "%{$request->product}%");
-            });
-        }
-
-        // 🔎 Filter Delivery Option (pickup / delivery)
-        if ($request->filled('delivery_option')) {
-            $query->where('delivery_option', $request->delivery_option);
-        }
-
-        // 🔎 Filter Payment Status (paid / unpaid / refund)
-        if ($request->filled('payment_status')) {
-            $query->whereHas('payment', function ($q) use ($request) {
-                $q->where('status', $request->payment_status);
-            });
-        }
-
-        // 🔎 Filter Order Number (search)
-        if ($request->filled('order_number')) {
-            $query->where('order_number', 'like', "%{$request->order_number}%");
-        }
-
-        // 🔥 Ambil hasil dengan pagination
-        $orders = $query->latest()->paginate(10)->withQueryString();
-
-        return view('orders.index', compact('orders'));
+        return view('orders.index', [
+            'orders' => $orders,
+            'hasOrders' => $counts->isNotEmpty(),
+            'stats' => [
+                'pending' => (int) ($counts['waiting'] ?? 0),
+                'processing' => (int) (($counts['confirmed'] ?? 0) + ($counts['assigned'] ?? 0)),
+                'on_delivery' => (int) ($counts['on_delivery'] ?? 0),
+                'delivered' => (int) ($counts['delivered'] ?? 0),
+            ],
+        ]);
     }
 
-    // tracking spesifik order
     public function tracking(Order $order)
     {
-        if ($order->user_id !== Auth::id()) {
-            abort(403);
-        }
+        abort_unless($order->user_id === Auth::id(), 403);
 
-        // decode options sama kayak sebelumnya...
-        foreach ($order->items as $item) {
-            $options = is_string($item->options)
-                ? json_decode($item->options, true)
-                : ($item->options ?? []);
+        $order->load(['items.product', 'business', 'pickupBusiness', 'partner', 'payment', 'refunds', 'testimonial:id,order_id']);
 
-            $processedOptions = [];
-
-            foreach ($options as $group) {
-                $groupItems = [];
-
-                if (!empty($group['selected']) && is_array($group['selected'])) {
-                    foreach ($group['selected'] as $selected) {
-                        $option = ProductOption::find($selected['id']);
-                        if ($option) {
-                            $groupItems[] = [
-                                'name'  => $option->name,
-                                'price' => $selected['price'] ?? $option->price,
-                            ];
-                        }
-                    }
-                }
-
-                $group['items'] = $groupItems;
-                $processedOptions[] = $group;
-            }
-
-            $item->options_for_view = $processedOptions;
-        }
-
-        return view('orders.tracking', compact('order'));
+        return view('orders.tracking', [
+            'order' => $order,
+            'timeline' => OrderStatusFlow::timeline($order),
+        ]);
     }
 
     public function storeReview(Request $request)
     {
         $request->validate([
-            'order_id' => 'required|exists:orders,id',
-            'business_id' => 'required|exists:businesses,id',
+            'order_id' => 'required|integer',
             'rating' => 'required|integer|min:1|max:5',
-            'description' => 'required|string',
-            'images.*' => 'nullable|image|max:2048',
+            'description' => 'required|string|max:2000',
+            'images' => 'nullable|array|max:5',
+            'images.*' => 'image|max:2048',
         ]);
 
-        $order = Order::with('testimonial')->findOrFail($request->order_id);
+        // Only the customer who placed the order can review it, and only once it was delivered.
+        $order = Order::with('testimonial')
+            ->where('user_id', Auth::id())
+            ->findOrFail($request->integer('order_id'));
+
+        if ($order->delivery_status !== DeliveryStatus::Delivered) {
+            return back()->with('error', 'You can review an order once it has been delivered.');
+        }
 
         // Cegah review ganda
         if ($order->testimonial) {
@@ -127,7 +102,7 @@ class OrderTrackingController extends Controller
 
         $testimonial = Testimonial::create([
             'order_id' => $request->order_id,
-            'business_id' => $request->business_id,
+            'business_id' => $order->business_id,
             'user_id' => auth()->id(),
             'name' => auth()->user()->name,
             'description' => $request->description,
@@ -146,9 +121,9 @@ class OrderTrackingController extends Controller
         }
 
         Activity::create([
-            'business_id' => $request->business_id,
-            'type'        => 'testimonial',
-            'title'       => 'New Verified Review',
+            'business_id' => $order->business_id,
+            'type' => 'testimonial',
+            'title' => 'New Verified Review',
             'description' => "{$request->user()->name} reviewed order #{$order->order_number} with rating {$request->rating}.",
         ]);
 

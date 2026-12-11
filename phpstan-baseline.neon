@@ -1,0 +1,343 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method App\\Exports\\ChatMessagesExport\:\:query\(\) has invalid return type Laravel\\Scout\\Builder\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Exports/ChatMessagesExport.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Exports/OrdersExport.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Exports/PayoutsExport.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Exports/RevenueReportExport.php
+
+		-
+			message: '#^Access to an undefined property App\\Filament\\Pages\\BulkEmailSender\:\:\$form\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Pages/BulkEmailSender.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\BusinessApprovalResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/BusinessApprovalResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\BusinessClaimResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/BusinessClaimResource.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Support\\Collection\:\:load\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Resources/BusinessResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\BusinessResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/BusinessResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Filament/Resources/BusinessResource/RelationManagers/ProductsRelationManager.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\ChatResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/ChatResource.php
+
+		-
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ChatResource/Pages/ViewChat.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\EventsResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/EventsResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\FoodCategoryResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/FoodCategoryResource.php
+
+		-
+			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Filament/Resources/GalleryBusinessResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\GalleryBusinessResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/GalleryBusinessResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\GalleryResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/GalleryResource.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\Gallery\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Filament/Resources/GalleryResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\NewsResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/NewsResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\OrderResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/OrderResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\ProductResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/ProductResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\QnAResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/QnAResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\QrLinkResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/QrLinkResource.php
+
+		-
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/QrLinkResource/Pages/ViewQrLink.php
+
+		-
+			message: '#^Cannot access property \$additional_data on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$address on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$created_at on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$maps_url on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$name on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$phone on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$rating on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$reviews on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$updated_at on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Cannot access property \$website on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/ReviewScrapperResource/Pages/EditReviewScrapper.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\TestimonialResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/TestimonialResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\TypeResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/TypeResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\UserResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/UserResource.php
+
+		-
+			message: '#^Parameter \#2 \$offset of function array_slice expects int, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Filament/Widgets/TrafficChart.php
+
+		-
+			message: '#^Parameter \#3 \$length of function array_slice expects int\|null, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Filament/Widgets/TrafficChart.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Product\:\:\$image_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/CartController.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\Business\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\Business\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^Property ''is_open'' is not a computed property, remove from \$appends\.$#'
+			identifier: rules.modelAppends
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\Events\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Events.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\Events\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Events.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Models/Events.php
+
+		-
+			message: '#^PHPDoc tag @var does not specify variable name\.$#'
+			identifier: varTag.noVariable
+			count: 1
+			path: app/Models/FoodCategory.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\FoodCategory\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/FoodCategory.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\Gallery\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/Gallery.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\GalleryBusiness\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/GalleryBusiness.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\News\:\:\$casts is not covariant with PHPDoc type array\<string, string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$casts\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/News.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\News\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/News.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\ParticipantRegisterProsperityExpo\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/ParticipantRegisterProsperityExpo.php
+
+		-
+			message: '#^PHPDoc type array of property App\\Models\\QnA\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/QnA.php
+
+		-
+			message: '#^PHPDoc tag @var does not specify variable name\.$#'
+			identifier: varTag.noVariable
+			count: 1
+			path: app/Models/TrafficLog.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\TrafficLog\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/TrafficLog.php

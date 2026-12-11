@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Chat;
 use App\Models\Message;
+use App\Services\ChatService;
 use Filament\Widgets\Widget;
 use Livewire\WithFileUploads;
 
@@ -18,27 +19,29 @@ class ChatMessagesWidget extends Widget
     public ?Chat $record = null;
 
     public $message = '';
+
     public $image;
 
     public function send()
     {
         $this->validate([
             'message' => 'nullable|string|max:1000',
-            'image'   => 'nullable|image|max:2048',
+            'image' => 'nullable|image|max:2048',
         ]);
 
         $imagePath = $this->image ? $this->image->store('chat-images', 'public') : null;
 
         Message::create([
-            'chat_id'    => $this->record->id,
-            'sender_id'  => auth()->id(),
-            'message'    => $this->message,
+            'chat_id' => $this->record->id,
+            'sender_id' => auth()->id(),
+            'message' => $this->message,
             'image_path' => $imagePath,
-            'type'       => $imagePath ? 'image' : 'text',
+            'type' => $imagePath ? 'image' : 'text',
         ]);
 
         $this->reset(['message', 'image']);
     }
+
     public function getMessagesProperty()
     {
         $messages = Message::where('chat_id', $this->record->id)
@@ -47,13 +50,7 @@ class ChatMessagesWidget extends Widget
             ->get();
 
         // tandai sebagai read
-        Message::where('chat_id', $this->record->id)
-            ->where('is_read', false)
-            ->where('sender_id', '!=', auth()->id())
-            ->update([
-                'is_read' => true,
-                'read_at' => now(),
-            ]);
+        ChatService::markAsRead($this->record->id, (int) auth()->id());
 
         return $messages;
     }

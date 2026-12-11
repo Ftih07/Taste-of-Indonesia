@@ -16,6 +16,14 @@ return [
     'default' => env('QUEUE_CONNECTION', 'database'),
 
     /*
+    | Shared hosting (cPanel) can't keep `queue:work` running, so the
+    | cron-driven scheduler drains the queue every minute instead. Leave off
+    | where a worker runs (the `queue` container in Docker Compose).
+    */
+
+    'worker_via_scheduler' => (bool) env('QUEUE_WORKER_VIA_SCHEDULER', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Queue Connections
     |--------------------------------------------------------------------------

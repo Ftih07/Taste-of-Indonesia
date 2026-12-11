@@ -3,31 +3,28 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\EventsResource\Pages;
-use App\Filament\Resources\EventsResource\RelationManagers;
 use App\Models\Events;
+use Carbon\Carbon;
 use Filament\Forms;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Group;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Tabs;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Columns\BadgeColumn;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Tabs;
-use Filament\Forms\Components\Group;
-use Filament\Forms\Components\Section;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\ImageColumn;
-use Filament\Tables\Columns\BadgeColumn;
-use Filament\Tables\Filters\Filter;
-use Filament\Tables\Filters\DateFilter;
-use Filament\Tables\Filters\SelectFilter;
-use Carbon\Carbon;
-use Filament\Forms\Components\DatePicker;
-use Filament\Tables\Filters\TrashedFilter;
 
 // This class defines the Filament resource for managing 'Events'.
 // It controls the forms for creating/editing, and the table for listing events.
@@ -47,8 +44,10 @@ class EventsResource extends Resource
 
     // Organizes the resource within the Filament navigation sidebar under the 'Content Management' group.
     protected static ?string $navigationGroup = 'Content Management';
+
     // Sets the sort order of the resource in the navigation group (lower numbers appear higher).
     protected static ?int $navigationSort = 1;
+
     // Specifies the Heroicon icon to be displayed next to the resource in the navigation.
     protected static ?string $navigationIcon = 'heroicon-o-calendar';
 
@@ -75,7 +74,7 @@ class EventsResource extends Resource
                                         Group::make()
                                             ->schema([
                                                 // Event Title input field.
-                                                Forms\Components\TextInput::make('title')
+                                                TextInput::make('title')
                                                     ->label('Event Title') // Label displayed to the user
                                                     ->placeholder('Enter event title') // Placeholder text
                                                     ->required() // Makes the field mandatory
@@ -83,14 +82,14 @@ class EventsResource extends Resource
                                                     ->columnSpan(2), // Spans 2 columns in a 3-column layout
 
                                                 // Event Type input field.
-                                                Forms\Components\TextInput::make('type_events')
+                                                TextInput::make('type_events')
                                                     ->label('Event Type')
                                                     ->placeholder('e.g., Food Festival, Cultural Celebration, Launch Event')
                                                     ->required()
                                                     ->maxLength(100),
 
                                                 // Display Date input field (for display purposes only).
-                                                Forms\Components\TextInput::make('date_events')
+                                                TextInput::make('date_events')
                                                     ->label('Display Date')
                                                     ->placeholder('Custom date format for display')
                                                     ->helperText('This is for display purposes only'), // Small helper text
@@ -104,13 +103,13 @@ class EventsResource extends Resource
                                             ->required()
                                             ->columnSpanFull(), // Spans all available columns
 
-                                        Forms\Components\TextInput::make('meta_keywords')
+                                        TextInput::make('meta_keywords')
                                             ->label('Meta Keywords')
                                             ->placeholder('e.g. festival, food, cultural, Melbourne')
                                             ->helperText('Comma separated keywords for SEO')
                                             ->maxLength(255)
                                             ->columnSpanFull(),
-                                    ])
+                                    ]),
                             ]),
 
                         // Tab 2: Location & Time
@@ -125,14 +124,14 @@ class EventsResource extends Resource
                                         Group::make()
                                             ->schema([
                                                 // Venue Name input field.
-                                                Forms\Components\TextInput::make('place_name')
+                                                TextInput::make('place_name')
                                                     ->label('Venue Name')
                                                     ->placeholder('e.g., Melbourne Convention Centre')
                                                     ->required()
                                                     ->maxLength(255),
 
                                                 // Street Address input field.
-                                                Forms\Components\TextInput::make('street_name')
+                                                TextInput::make('street_name')
                                                     ->label('Street Address')
                                                     ->placeholder('e.g., 1 Convention Centre Pl')
                                                     ->required()
@@ -141,7 +140,7 @@ class EventsResource extends Resource
                                             ->columns(2), // Arranges the fields in 2 columns
 
                                         // Map Embed Link input field.
-                                        Forms\Components\TextInput::make('iframe')
+                                        TextInput::make('iframe')
                                             ->label('Map Embed Link')
                                             ->placeholder('Google Maps iframe or location link')
                                             ->helperText('Optional: Add a map link for better navigation')
@@ -176,7 +175,7 @@ class EventsResource extends Resource
                                                     ->helperText('Must be after start time'),
                                             ])
                                             ->columns(2), // Arranges the fields in 2 columns
-                                    ])
+                                    ]),
                             ]),
 
                         // Tab 3: Media & Contact
@@ -242,7 +241,7 @@ class EventsResource extends Resource
                                             ->collapsible() // Allows collapsing repeater items
                                             ->required() // Requires at least one contact method
                                             ->minItems(1), // Minimum number of items required
-                                    ])
+                                    ]),
                             ]),
                     ])
                     ->columnSpanFull() // Makes the tabs span the full width of the form
@@ -283,7 +282,7 @@ class EventsResource extends Resource
                         'primary' => 'Food Festival',
                         'success' => 'Cultural Celebration',
                         'warning' => 'Launch Event',
-                        'info' => static fn($state): bool => in_array($state, ['Food Festival', 'Launch Event']), // Dynamic color for specific types
+                        'info' => static fn ($state): bool => in_array($state, ['Food Festival', 'Launch Event']), // Dynamic color for specific types
                     ])
                     ->searchable(), // Allows searching by type
 
@@ -297,6 +296,7 @@ class EventsResource extends Resource
                         if (strlen($state) <= 30) {
                             return null;
                         }
+
                         return $state;
                     }),
 
@@ -309,12 +309,12 @@ class EventsResource extends Resource
 
                         if ($start->toDateString() === $end->toDateString()) {
                             // If event is on the same day, display date and time range.
-                            return $start->format('d M Y') . "\n" .
-                                $start->format('h:i A') . ' - ' . $end->format('h:i A');
+                            return $start->format('d M Y')."\n".
+                                $start->format('h:i A').' - '.$end->format('h:i A');
                         } else {
                             // If event spans multiple days, display full start and end dates/times.
-                            return $start->format('d M Y h:i A') . "\n" .
-                                'to ' . $end->format('d M Y h:i A');
+                            return $start->format('d M Y h:i A')."\n".
+                                'to '.$end->format('d M Y h:i A');
                         }
                     })
                     ->html() // Renders the content as HTML (for line breaks)
@@ -353,7 +353,7 @@ class EventsResource extends Resource
                 // Contact Count column.
                 BadgeColumn::make('contacts')
                     ->label('Contacts')
-                    ->getStateUsing(fn($record) => count($record->contact_organizer ?? [])) // Displays the count of contact methods
+                    ->getStateUsing(fn ($record) => count($record->contact_organizer ?? [])) // Displays the count of contact methods
                     ->color('gray')
                     ->suffix(' contact(s)'), // Adds a suffix to the count
 
@@ -372,9 +372,9 @@ class EventsResource extends Resource
                     ->sortable() // Allows users to sort the table by this column (ascending/descending).
                     ->since() // Displays a human-readable "time ago" format (e.g., "2 hours ago", "yesterday").
                     ->tooltip( // Adds a tooltip that appears when hovering over the column content.
-                        fn(Events $record): string => // Defines a function that returns the tooltip text.
+                        fn (Events $record): string => // Defines a function that returns the tooltip text.
                         // Inside the tooltip, it displays the exact update date and time in a detailed format.
-                        'Updated: ' . $record->updated_at->format('F j, Y \a\t g:i A')
+                        'Updated: '.$record->updated_at->format('F j, Y \a\t g:i A')
                     )
                     // Makes this column hidden by default, but users can toggle its visibility
                     // using the "Columns" dropdown in the table header.
@@ -430,22 +430,22 @@ class EventsResource extends Resource
                         return $query
                             ->when(
                                 $data['from_date'],
-                                fn($query) => $query->whereDate('start_time', '>=', $data['from_date']) // Filters events starting on or after 'from_date'
+                                fn ($query) => $query->whereDate('start_time', '>=', $data['from_date']) // Filters events starting on or after 'from_date'
                             )
                             ->when(
                                 $data['to_date'],
-                                fn($query) => $query->whereDate('end_time', '<=', $data['to_date']) // Filters events ending on or before 'to_date'
+                                fn ($query) => $query->whereDate('end_time', '<=', $data['to_date']) // Filters events ending on or before 'to_date'
                             );
                     })
                     ->indicateUsing(function (array $data): array { // Displays indicators for active filters
                         $indicators = [];
 
                         if ($data['from_date'] ?? null) {
-                            $indicators[] = 'From: ' . Carbon::parse($data['from_date'])->format('d M Y');
+                            $indicators[] = 'From: '.Carbon::parse($data['from_date'])->format('d M Y');
                         }
 
                         if ($data['to_date'] ?? null) {
-                            $indicators[] = 'To: ' . Carbon::parse($data['to_date'])->format('d M Y');
+                            $indicators[] = 'To: '.Carbon::parse($data['to_date'])->format('d M Y');
                         }
 
                         return $indicators;

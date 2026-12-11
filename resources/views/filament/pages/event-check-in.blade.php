@@ -358,10 +358,11 @@
             this.showLoading(true); // Show loading overlay
 
             try {
-                // Make an HTTP GET request to your Laravel API endpoint using Axios.
-                // The URL includes the QR code.
-                const response = await axios.get(`/api/check-in/${qrCode}`, {
-                    timeout: 10000 // Set a timeout for the request (10 seconds)
+                // Session-authenticated admin endpoint; POST so the CSRF token is checked.
+                const url = @js(route('event.check-in', ['qrCode' => '__QR__'])).replace('__QR__', encodeURIComponent(qrCode));
+                const response = await axios.post(url, {}, {
+                    timeout: 10000,
+                    headers: { 'X-CSRF-TOKEN': @js(csrf_token()), 'Accept': 'application/json' },
                 });
 
                 const data = response.data.data; // Extract participant data from the API response

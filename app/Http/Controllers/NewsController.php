@@ -3,31 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Models\News;
-use Illuminate\Http\Request;
 
 class NewsController extends Controller
 {
-    //
-    public function show($slug)
-    {
-        // Ambil news berdasarkan slug
-        $currentNews = News::where('slug', $slug)
-            ->where('status', 'published')
-            ->firstOrFail();
-
-        // Ambil 3 berita lain sebagai "another news", kecuali yang sedang dilihat
-        $anotherNews = News::where('status', 'published')
-            ->where('id', '!=', $currentNews->id)
-            ->latest()
-            ->get();
-
-        return view('news.show', compact('currentNews', 'anotherNews'));
-    }
-
     public function index()
     {
-        $allNews = News::where('status', 'published')->get();
+        return view('news.index', [
+            'articles' => News::where('status', 'published')->latest('date_published')->paginate(9),
+        ]);
+    }
 
-        return view('news.index', compact('allNews'));
+    public function show(string $slug)
+    {
+        $article = News::where('slug', $slug)->where('status', 'published')->firstOrFail();
+
+        return view('news.show', [
+            'article' => $article,
+            'more' => News::where('status', 'published')->whereKeyNot($article->id)->latest('date_published')->take(3)->get(),
+        ]);
     }
 }

@@ -2,11 +2,14 @@
 
 namespace App\Filament\Pages; // Defines the namespace for this custom Filament page.
 
-use Filament\Pages\Page; // Imports the base class for creating custom Filament pages.
-use Livewire\WithFileUploads; // Imports Livewire trait to handle file uploads.
-use App\Models\Testimonial; // Imports the Testimonial Eloquent model.
-use App\Models\Business; // Imports the Business Eloquent model.
-use Illuminate\Support\Facades\Storage; // Imports the Storage facade for file system operations.
+use App\Models\Business; // Imports the base class for creating custom Filament pages.
+use App\Models\Testimonial; // Imports Livewire trait to handle file uploads.
+use Filament\Pages\Page; // Imports the Testimonial Eloquent model.
+use Illuminate\Support\Facades\Storage; // Imports the Business Eloquent model.
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+
+// Imports the Storage facade for file system operations.
 
 /**
  * Class ImportTestimonialSeeder
@@ -21,16 +24,12 @@ class ImportTestimonialSeeder extends Page
     /**
      * The navigation group for this page in the Filament sidebar.
      * Pages within the same group will be displayed together under that group heading.
-     *
-     * @var string|null
      */
     protected static ?string $navigationGroup = 'Data Import Tools';
 
     /**
      * The sort order for this page within its navigation group.
      * Pages with a lower number will appear higher in the sidebar.
-     *
-     * @var int|null
      */
     protected static ?int $navigationSort = 1;
 
@@ -40,8 +39,6 @@ class ImportTestimonialSeeder extends Page
     /**
      * The Heroicons icon to display next to the page link in the Filament admin panel navigation.
      * 'heroicon-o-document-arrow-down' visually suggests an import or download action.
-     *
-     * @var string|null
      */
     protected static ?string $navigationIcon = 'heroicon-o-document-arrow-down';
 
@@ -49,22 +46,16 @@ class ImportTestimonialSeeder extends Page
      * Defines the Blade view file that this Filament page will render.
      * This view (`resources/views/filament/pages/import-testimonial-seeder.blade.php`)
      * contains the HTML structure for the file upload and business selection form.
-     *
-     * @var string
      */
     protected static string $view = 'filament.pages.import-testimonial-seeder';
 
     /**
      * Readable label displayed for this page in the Filament sidebar navigation.
-     *
-     * @var string|null
      */
     protected static ?string $navigationLabel = 'Import Testimonials Seeder';
 
     /**
      * The main title that appears at the top of the page when it's accessed in the admin panel.
-     *
-     * @var string|null
      */
     protected static ?string $title = 'Import Testimonial Data Scraper';
 
@@ -72,7 +63,7 @@ class ImportTestimonialSeeder extends Page
      * Public Livewire property to hold the uploaded JSON file.
      * Livewire automatically binds the uploaded file object to this property.
      *
-     * @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile|null
+     * @var TemporaryUploadedFile|null
      */
     public $json_file;
 
@@ -90,16 +81,15 @@ class ImportTestimonialSeeder extends Page
      * This method is triggered when the import action is performed on the page.
      * It includes validation for the uploaded file and selected business,
      * reads and decodes the JSON data, and then creates new Testimonial records.
-     *
-     * @return void
      */
     public function importData(): void
     {
         // --- Input Validation ---
         // Checks if both a JSON file has been uploaded AND a business ID has been selected.
         // If either is missing, a flash message is displayed, and the function returns early.
-        if (!$this->json_file || !$this->business_id) {
+        if (! $this->json_file || ! $this->business_id) {
             session()->flash('message', 'Please select a business and upload a JSON file first.');
+
             return;
         }
 
@@ -110,8 +100,9 @@ class ImportTestimonialSeeder extends Page
 
         // Verifies that the file was successfully stored and exists in the storage.
         // If storage failed (e.g., due to permissions), an error message is flashed.
-        if (!$filePath || !Storage::exists($filePath)) {
+        if (! $filePath || ! Storage::exists($filePath)) {
             session()->flash('message', 'Failed to save file. Please check storage permissions.');
+
             return;
         }
 
@@ -125,8 +116,9 @@ class ImportTestimonialSeeder extends Page
         // Validates if the decoded data is indeed an array.
         // If the JSON structure is not an array of objects (which is expected for multiple testimonials),
         // an error message is flashed.
-        if (!is_array($data)) {
+        if (! is_array($data)) {
             session()->flash('message', 'Invalid JSON format. Expected an array of testimonial objects.');
+
             return;
         }
 

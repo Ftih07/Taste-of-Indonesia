@@ -2,37 +2,82 @@
 
 namespace App\Observers;
 
-use App\Models\Business;
-use App\Models\Role;
+use App\Enums\OrdersActivation;
+use App\Enums\RoleName;
 use App\Helpers\NotificationHelper;
+use App\Models\Business;
+use App\Models\User;
 
 class BusinessObserver
 {
+    /**
+     * Admin-managed stores are approved by definition: turning the flag on
+     * verifies the store (creating/updating below then let it sell).
+     */
+    public function saving(Business $business): void
+    {
+        if ($business->managed_by_admin && $business->isDirty('managed_by_admin')) {
+            $business->is_verified = true;
+        }
+    }
+
+    /**
+     * A business an admin creates already verified (Filament) sells straight away.
+     */
+    public function creating(Business $business): void
+    {
+        if ($business->is_verified && $business->orders_status !== OrdersActivation::Rejected) {
+            $business->orders_status = OrdersActivation::Approved;
+        }
+    }
+
+    public function created(Business $business): void
+    {
+        if ($business->is_verified) {
+            $business->user?->addRole(RoleName::Seller->value);
+        }
+    }
+
     public function updating(Business $business): void
     {
-        // Case: bisnis baru diverifikasi
-        if (!$business->getOriginal('is_verified') && $business->is_verified) {
-            $user = $business->user;
+        // One approval: a verified business can sell straight away (unless an
+        // admin has suspended selling, i.e. orders_status = rejected).
+        if (! $business->getOriginal('is_verified') && $business->is_verified) {
+            $business->user?->addRole(RoleName::Seller->value);
 
-            if ($user && !$user->roles()->where('name', 'seller')->exists()) {
-                $role = Role::where('name', 'seller')->first();
-                if ($role) {
-                    $user->roles()->attach($role->id);
-                }
+            if ($business->orders_status !== OrdersActivation::Rejected) {
+                $business->orders_status = OrdersActivation::Approved;
             }
         }
 
-        // Case: cabut kepemilikan
+        // A verified business handed to a new owner: the new owner can sell, the old one can't.
         $originalUserId = $business->getOriginal('user_id');
+        if ($business->is_verified && $business->user_id && $business->isDirty('user_id')) {
+            User::find($business->user_id)?->addRole(RoleName::Seller->value);
+            User::find($originalUserId)?->removeRole(RoleName::Seller->value);
+        }
+
+        // Case: cabut kepemilikan
         if ($originalUserId && is_null($business->user_id)) {
-            $user = \App\Models\User::find($originalUserId);
+            $user = User::find($originalUserId);
 
             if ($user && $user->hasRole('seller')) {
                 $user->removeRole('seller');
             }
 
-            // Optional: ubah is_verified jadi false
-            $business->is_verified = false;
+            // An unowned business can't sell until someone claims it again,
+            // unless the admins run it.
+            if (! $business->managed_by_admin) {
+                $business->is_verified = false;
+                $business->orders_status = OrdersActivation::NotRequested;
+            }
+        }
+    }
+
+    public function restored(Business $business): void
+    {
+        if ($business->user && $business->is_verified) {
+            $business->user->addRole('seller');
         }
     }
 
@@ -48,7 +93,7 @@ class BusinessObserver
             NotificationHelper::send(
                 $business->user_id,
                 'Your business has been deleted',
-                'The business "' . $business->name . '" has been deleted by an admin.',
+                'The business "'.$business->name.'" has been deleted by an admin.',
                 route('dashboard') // direct to seller dashboard
             );
         }

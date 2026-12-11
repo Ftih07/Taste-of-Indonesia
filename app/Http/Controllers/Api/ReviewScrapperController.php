@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ReviewScrapper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Str;
 
 class ReviewScrapperController extends Controller
 {
@@ -28,14 +29,14 @@ class ReviewScrapperController extends Controller
             'updated_at' => $reviewScrapper->updated_at,
         ];
 
-        $filename = \Illuminate\Support\Str::slug($reviewScrapper->name) . '-' . date('Y-m-d') . '.json';
+        $filename = Str::slug($reviewScrapper->name).'-'.date('Y-m-d').'.json';
 
         return Response::make(
             json_encode($data, JSON_PRETTY_PRINT),
             200,
             [
                 'Content-Type' => 'application/json',
-                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Content-Disposition' => 'attachment; filename="'.$filename.'"',
             ]
         );
     }
@@ -47,7 +48,7 @@ class ReviewScrapperController extends Controller
     {
         $request->validate([
             'ids' => 'required|array',
-            'ids.*' => 'exists:review_scrappers,id'
+            'ids.*' => 'exists:review_scrappers,id',
         ]);
 
         $records = ReviewScrapper::whereIn('id', $request->ids)->get();
@@ -69,14 +70,14 @@ class ReviewScrapperController extends Controller
             ];
         }
 
-        $filename = 'review-scrapper-export-' . date('Y-m-d') . '.json';
+        $filename = 'review-scrapper-export-'.date('Y-m-d').'.json';
 
         return Response::make(
             json_encode($data, JSON_PRETTY_PRINT),
             200,
             [
                 'Content-Type' => 'application/json',
-                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Content-Disposition' => 'attachment; filename="'.$filename.'"',
             ]
         );
     }

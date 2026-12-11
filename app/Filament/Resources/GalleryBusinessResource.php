@@ -4,29 +4,31 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\GalleryBusinessResource\Pages;
 use App\Filament\Resources\GalleryBusinessResource\RelationManagers;
-use App\Models\GalleryBusiness; // The Eloquent model for individual gallery items
-use App\Models\Business; // Assuming you have a Business model for linking images
+use App\Models\Business; // The Eloquent model for individual gallery items
+use App\Models\GalleryBusiness; // Assuming you have a Business model for linking images
+use Carbon\Carbon;
 use Filament\Forms;
+use Filament\Forms\Components\Group;
+use Filament\Forms\Components\Section;
 use Filament\Forms\Form;
-use Filament\Resources\Resource;
-use Filament\Tables;
-use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope; // Used if your model supports soft deletes
-use Filament\Forms\Components\Section; // For organizing form fields into visual sections
-use Filament\Forms\Components\Group; // For grouping form fields horizontally
-use Filament\Tables\Columns\TextColumn; // For displaying text in table columns
-use Filament\Tables\Columns\ImageColumn; // For displaying images in table columns
-use Filament\Tables\Columns\BadgeColumn; // For displaying data as a badge
+use Filament\Notifications\Notification;
+// Used if your model supports soft deletes
+use Filament\Resources\Resource; // For organizing form fields into visual sections
+use Filament\Tables; // For grouping form fields horizontally
+use Filament\Tables\Columns\ImageColumn; // For displaying text in table columns
+use Filament\Tables\Columns\TextColumn; // For displaying images in table columns
+// For displaying data as a badge
 use Filament\Tables\Filters\SelectFilter; // For filtering based on a selection
 use Filament\Tables\Filters\TrashedFilter; // For filtering soft-deleted records
-use Carbon\Carbon; // Laravel's date and time library for formatting
-use Illuminate\Database\Eloquent\Model; // Base Eloquent Model class
-
+use Filament\Tables\Table; // Laravel's date and time library for formatting
+use Illuminate\Database\Eloquent\Builder; // Base Eloquent Model class
 // Import classes needed for ZIP file creation and streaming
-use ZipArchive; // PHP's built-in class for creating and extracting ZIP archives
+use Illuminate\Database\Eloquent\Model; // PHP's built-in class for creating and extracting ZIP archives
 use Illuminate\Support\Facades\Storage; // Laravel's file storage facade
-use Symfony\Component\HttpFoundation\StreamedResponse; // For efficient downloading of large files
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use ZipArchive;
+
+// For efficient downloading of large files
 
 // This class defines the Filament resource for managing 'GalleryBusiness' records.
 // It controls the forms for creating/editing, and the table for listing business gallery images.
@@ -46,15 +48,20 @@ class GalleryBusinessResource extends Resource
 
     // Organizes the resource within the Filament navigation sidebar under the 'Business Operations' group.
     protected static ?string $navigationGroup = 'Business Operations';
+
     // Sets the sort order of the resource in the navigation group (lower numbers appear higher).
     // This resource will appear after 'EventsResource' (if sort 1) or 'FoodCategoryResource' (if sort 2 is also used there).
     protected static ?int $navigationSort = 2;
+
     // Specifies the Heroicon icon to be displayed next to the resource in the navigation.
     protected static ?string $navigationIcon = 'heroicon-o-photo';
+
     // Sets the label displayed in the Filament sidebar navigation for this resource.
     protected static ?string $navigationLabel = 'Business Gallery';
+
     // Sets the singular label used throughout the Filament panel for a single record.
     protected static ?string $modelLabel = 'Gallery Item';
+
     // Sets the plural label used throughout the Filament panel for multiple records.
     protected static ?string $pluralModelLabel = 'Business Gallery';
 
@@ -142,7 +149,7 @@ class GalleryBusinessResource extends Resource
                             ->removeUploadedFileButtonPosition('top-right') // Position of the remove button for uploaded files.
                             ->uploadButtonPosition('center') // Position of the upload button.
                             ->uploadProgressIndicatorPosition('center'), // Position of the upload progress bar.
-                    ])
+                    ]),
             ]);
     }
 
@@ -170,9 +177,9 @@ class GalleryBusinessResource extends Resource
                     ->weight('bold') // Makes the text bold.
                     ->icon('heroicon-m-photo') // Displays a photo icon next to the title.
                     ->description( // Adds a smaller, secondary line of text below the title.
-                        fn(GalleryBusiness $record): ?string =>
+                        fn (GalleryBusiness $record): ?string =>
                         // Displays the creation date in the description.
-                        'Added: ' . ($record->created_at ? $record->created_at->format('M d, Y') : 'N/A')
+                        'Added: '.($record->created_at ? $record->created_at->format('M d, Y') : 'N/A')
                     ),
 
                 // Column for displaying the linked business's name.
@@ -185,8 +192,7 @@ class GalleryBusinessResource extends Resource
                     ->icon('heroicon-m-building-office') // Displays a building icon.
                     // Generates a URL to edit the associated business record, allowing direct navigation.
                     ->url(
-                        fn(GalleryBusiness $record): ?string =>
-                        $record->business ? route('filament.admin.resources.businesses.edit', $record->business) : null
+                        fn (GalleryBusiness $record): ?string => $record->business ? route('filament.admin.resources.businesses.edit', $record->business) : null
                     )
                     ->openUrlInNewTab() // Opens the business edit page in a new browser tab.
                     ->tooltip('Click to view business details'), // Tooltip on hover.
@@ -196,9 +202,11 @@ class GalleryBusinessResource extends Resource
                     ->label('File Size')
                     // Custom state retrieval: calculates file size in human-readable format (KB, MB).
                     ->getStateUsing(function ($record): ?string {
-                        if (!$record->image) return null; // If no image, return null.
+                        if (! $record->image) {
+                            return null;
+                        } // If no image, return null.
 
-                        $path = storage_path('app/public/' . $record->image); // Get full path to the image.
+                        $path = storage_path('app/public/'.$record->image); // Get full path to the image.
                         if (file_exists($path)) { // Check if the file actually exists.
                             $bytes = filesize($path); // Get file size in bytes.
                             $units = ['B', 'KB', 'MB', 'GB']; // Units for conversion.
@@ -206,8 +214,10 @@ class GalleryBusinessResource extends Resource
                             for ($i = 0; $bytes > 1024 && $i < count($units) - 1; $i++) {
                                 $bytes /= 1024;
                             }
-                            return round($bytes, 2) . ' ' . $units[$i]; // Return formatted size.
+
+                            return round($bytes, 2).' '.$units[$i]; // Return formatted size.
                         }
+
                         return null; // Return null if file not found.
                     })
                     ->badge() // Displays the size as a badge.
@@ -221,8 +231,7 @@ class GalleryBusinessResource extends Resource
                     ->sortable() // Allows sorting.
                     ->since() // Displays time elapsed since creation (e.g., '2 days ago').
                     ->tooltip( // Shows a detailed timestamp on hover.
-                        fn(GalleryBusiness $record): string =>
-                        'Created: ' . $record->created_at->format('F j, Y \a\t g:i A')
+                        fn (GalleryBusiness $record): string => 'Created: '.$record->created_at->format('F j, Y \a\t g:i A')
                     )
                     ->toggleable(), // Can be toggled visible/hidden by user.
 
@@ -233,8 +242,7 @@ class GalleryBusinessResource extends Resource
                     ->sortable()
                     ->since() // Displays time elapsed since last update.
                     ->tooltip( // Shows a detailed timestamp on hover.
-                        fn(GalleryBusiness $record): string =>
-                        'Updated: ' . $record->updated_at->format('F j, Y \a\t g:i A')
+                        fn (GalleryBusiness $record): string => 'Updated: '.$record->updated_at->format('F j, Y \a\t g:i A')
                     )
                     ->toggleable(isToggledHiddenByDefault: true), // Hidden by default.
             ])
@@ -250,7 +258,7 @@ class GalleryBusinessResource extends Resource
                 // Toggle filter for items that have an image uploaded.
                 Tables\Filters\Filter::make('has_image')
                     ->label('Has Image')
-                    ->query(fn(Builder $query): Builder => $query->whereNotNull('image')) // Filters for records where 'image' column is not null.
+                    ->query(fn (Builder $query): Builder => $query->whereNotNull('image')) // Filters for records where 'image' column is not null.
                     ->toggle(), // Displays as a toggle switch.
 
                 // Filter for 'Created Date' range.
@@ -268,22 +276,22 @@ class GalleryBusinessResource extends Resource
                         return $query
                             ->when(
                                 $data['created_from'], // If 'created_from' date is provided.
-                                fn(Builder $query, $date): Builder => $query->whereDate('created_at', '>=', $date), // Filter records created on or after that date.
+                                fn (Builder $query, $date): Builder => $query->whereDate('created_at', '>=', $date), // Filter records created on or after that date.
                             )
                             ->when(
                                 $data['created_until'], // If 'created_until' date is provided.
-                                fn(Builder $query, $date): Builder => $query->whereDate('created_at', '<=', $date), // Filter records created on or before that date.
+                                fn (Builder $query, $date): Builder => $query->whereDate('created_at', '<=', $date), // Filter records created on or before that date.
                             );
                     })
                     ->indicateUsing(function (array $data): array { // Displays active filter indicators above the table.
                         $indicators = [];
 
                         if ($data['created_from'] ?? null) {
-                            $indicators[] = 'Created from ' . Carbon::parse($data['created_from'])->toFormattedDateString();
+                            $indicators[] = 'Created from '.Carbon::parse($data['created_from'])->toFormattedDateString();
                         }
 
                         if ($data['created_until'] ?? null) {
-                            $indicators[] = 'Created until ' . Carbon::parse($data['created_until'])->toFormattedDateString();
+                            $indicators[] = 'Created until '.Carbon::parse($data['created_until'])->toFormattedDateString();
                         }
 
                         return $indicators;
@@ -311,11 +319,11 @@ class GalleryBusinessResource extends Resource
                         ->action(function ($record) {
                             // This action redirects to the image URL, effectively opening it.
                             if ($record->image) {
-                                return redirect()->to(asset('storage/' . $record->image));
+                                return redirect()->to(asset('storage/'.$record->image));
                             }
                         })
                         ->openUrlInNewTab() // Ensures the link opens in a new browser tab.
-                        ->url(fn($record) => $record->image ? asset('storage/' . $record->image) : null), // Dynamically sets the URL.
+                        ->url(fn ($record) => $record->image ? asset('storage/'.$record->image) : null), // Dynamically sets the URL.
 
                     Tables\Actions\DeleteAction::make()
                         ->color('danger'),
@@ -341,23 +349,24 @@ class GalleryBusinessResource extends Resource
 
                             // If no images are selected or available, send a notification and exit.
                             if ($images->isEmpty()) {
-                                \Filament\Notifications\Notification::make()
+                                Notification::make()
                                     ->title('No images to download')
                                     ->warning()
                                     ->send();
+
                                 return;
                             }
 
                             // Generate a unique ZIP file name based on current timestamp.
-                            $zipFileName = 'gallery_images_' . now()->format('Ymd_His') . '.zip';
+                            $zipFileName = 'gallery_images_'.now()->format('Ymd_His').'.zip';
                             // Define a temporary path to store the ZIP file.
-                            $tempZipPath = storage_path('app/public/' . $zipFileName);
+                            $tempZipPath = storage_path('app/public/'.$zipFileName);
 
                             // Initialize ZipArchive object.
                             $zip = new ZipArchive;
 
                             // Attempt to open (or create) the ZIP file for writing.
-                            if ($zip->open($tempZipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) === TRUE) {
+                            if ($zip->open($tempZipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
                                 // Loop through each image record to add its file to the ZIP archive.
                                 foreach ($images as $image) {
                                     // Get the full file path from storage.
@@ -369,7 +378,7 @@ class GalleryBusinessResource extends Resource
                                         $zip->addFile($filePath, $fileName); // Add the file to the ZIP.
                                     } else {
                                         // Optional: Send a warning notification if an image file is missing.
-                                        \Filament\Notifications\Notification::make()
+                                        Notification::make()
                                             ->title('Warning: Image not found')
                                             ->body("Image '{$fileName}' could not be found and was skipped from the download.")
                                             ->warning()
@@ -380,9 +389,9 @@ class GalleryBusinessResource extends Resource
                                 $zip->close(); // Close the ZIP archive, saving changes.
 
                                 // Send a success notification to the user.
-                                \Filament\Notifications\Notification::make()
+                                Notification::make()
                                     ->title('Download started')
-                                    ->body($images->count() . ' images are being prepared for download.')
+                                    ->body($images->count().' images are being prepared for download.')
                                     ->success()
                                     ->send();
 
@@ -394,7 +403,7 @@ class GalleryBusinessResource extends Resource
                                     unlink($tempZipPath);
                                 }, $zipFileName, [
                                     'Content-Type' => 'application/zip', // Set MIME type for ZIP.
-                                    'Content-Disposition' => 'attachment; filename="' . $zipFileName . '"', // Forces download with the specified filename.
+                                    'Content-Disposition' => 'attachment; filename="'.$zipFileName.'"', // Forces download with the specified filename.
                                 ]);
 
                                 // Alternative for smaller files (less memory efficient for large files):
@@ -402,7 +411,7 @@ class GalleryBusinessResource extends Resource
 
                             } else {
                                 // If ZIP archive creation failed, send an error notification.
-                                \Filament\Notifications\Notification::make()
+                                Notification::make()
                                     ->title('Error creating ZIP file')
                                     ->body('Could not create the ZIP archive. Please check permissions.')
                                     ->danger()

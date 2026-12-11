@@ -1,385 +1,120 @@
-{{-- resources/views/livewire/chat-box.blade.php --}}
-<div class="chat-box-container" wire:poll.2s.keep-alive>
-    {{-- Chat Header (Fixed) --}}
-    <div class="px-4 py-3 border-bottom bg-gradient-to-r from-orange-100 to-amber-100 flex-shrink-0">
-        <div class="d-flex align-items-center">
-            {{-- Mobile Back Button --}}
-            <button class="btn btn-sm text-orange-600 me-2 p-0 d-md-none" onclick="showSidebar()" style="width: 32px; height: 32px;">
-                <i class="fas fa-arrow-left"></i>
-            </button>
-
-            <div class="position-relative me-3">
-                <div class="bg-gradient-to-br from-orange-400 to-amber-500 rounded-circle d-flex align-items-center justify-content-center" style="width: 45px; height: 45px;">
-                    <i class="fas fa-user text-white"></i>
-                </div>
-                <div class="position-absolute bottom-0 end-0 bg-success rounded-circle border border-2 border-white" style="width: 12px; height: 12px;"></div>
-            </div>
-            <div class="flex-grow-1">
-                <h6 class="mb-0 fw-bold text-gray-800">{{ $partner->name ?? 'Unknown User' }}</h6>
-            </div>
+<div class="flex h-full min-h-0 flex-col" wire:poll.4s.visible
+     x-data="{
+         stick: true,
+         toBottom() { this.$refs.scroller.scrollTop = this.$refs.scroller.scrollHeight },
+     }"
+     x-init="
+         toBottom();
+         $wire.on('chat:scroll-bottom', () => $nextTick(() => toBottom()));
+         new MutationObserver(() => stick && toBottom()).observe($refs.scroller, { childList: true, subtree: true });
+     ">
+    <header class="flex items-center gap-3 border-b border-ink/5 px-4 py-3 sm:px-5">
+        <button type="button" class="btn-ghost -ml-2 !px-3 md:hidden" x-on:click="$dispatch('chat-list')" aria-label="Back to conversations">
+            <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-100 font-display font-bold text-brand-600">
+            {{ mb_strtoupper(mb_substr($label['title'], 0, 1)) }}
+        </span>
+        <div class="min-w-0">
+            <p class="truncate font-semibold">{{ $label['title'] }}</p>
+            @if ($label['subtitle'])
+                <p class="truncate text-xs text-ink-muted">{{ $label['subtitle'] }}</p>
+            @endif
         </div>
-    </div>
-    {{-- Messages Container (Scrollable) --}}
-    <div id="chat-messages" class="chat-messages-area p-4">
-        @php $lastDate = null; @endphp @foreach($messages as $msg) @php
-        $dateLabel = $msg->created_at->isToday() ? 'Today' :
-        ($msg->created_at->isYesterday() ? 'Yesterday' :
-        $msg->created_at->format('d M Y')); @endphp {{-- Date Separator --}}
-        @if($lastDate !== $dateLabel)
-        <div class="d-flex justify-content-center my-4">
-            <div
-                class="badge bg-gradient bg-[#f97316] text-white px-3 py-2 rounded-pill shadow-sm">
-                <i class="fas fa-calendar-alt me-1"></i>
-                {{ $dateLabel }}
-            </div>
-        </div>
-        @php $lastDate = $dateLabel; @endphp @endif {{-- Message Bubble --}}
-        <div
-            class="mb-3 {{ $msg->sender_id === auth()->id() ? 'd-flex justify-content-end' : 'd-flex justify-content-start' }}">
-            <div
-                class="d-flex align-items-end {{ $msg->sender_id === auth()->id() ? 'flex-row-reverse' : '' }}"
-                style="max-width: 75%">
-                {{-- Avatar --}} @if($msg->type !== 'system')
-                <div class="flex-shrink-0 mx-2">
-                    <div
-                        class="{{ $msg->sender_id === auth()->id() ? 'bg-[#f97316]' : 'bg-secondary' }} bg-gradient rounded-circle d-flex align-items-center justify-content-center shadow-sm"
-                        style="width: 32px; height: 32px">
-                        <span
-                            class="text-white fw-bold"
-                            style="font-size: 0.75rem">
-                            {{ $msg->sender_id === auth()->id() ?
-                            strtoupper(substr(auth()->user()->name ?? 'Y', 0,
-                            1)) : strtoupper(substr($msg->sender->name ?? 'U',
-                            0, 1)) }}
-                        </span>
-                    </div>
+        @if ($isCustomer && $chat->business?->slug)
+            <a href="{{ route('business.show', $chat->business->slug) }}" class="btn-secondary ml-auto shrink-0 !px-4 !py-1.5 text-xs">
+                <i class="fa-solid fa-store"></i><span class="hidden sm:inline">View store</span>
+            </a>
+        @endif
+    </header>
+
+    <div x-ref="scroller" x-on:scroll="stick = $el.scrollHeight - $el.scrollTop - $el.clientHeight < 80"
+         class="flex-1 space-y-3 overflow-y-auto bg-sand/60 px-4 py-6 sm:px-6" aria-live="polite">
+        @php $lastDate = null; @endphp
+        @forelse ($messages as $msg)
+            @php
+                $date = $msg->created_at->isToday() ? 'Today' : ($msg->created_at->isYesterday() ? 'Yesterday' : $msg->created_at->format('d M Y'));
+                $mine = (int) $msg->sender_id === (int) auth()->id();
+            @endphp
+            @if ($date !== $lastDate)
+                <p class="py-2 text-center" wire:key="date-{{ $msg->id }}"><span class="badge bg-white text-ink-muted shadow-sm">{{ $date }}</span></p>
+                @php $lastDate = $date; @endphp
+            @endif
+
+            @if ($msg->type === 'system')
+                <div class="mx-auto max-w-md rounded-xl bg-saffron/15 px-4 py-2 text-center text-sm text-ink-soft" wire:key="msg-{{ $msg->id }}">
+                    <i class="fa-solid fa-circle-info mr-1 text-saffron"></i><span class="whitespace-pre-line">{{ $msg->message }}</span>
+                    <time class="mt-1 block text-xs text-ink-muted">{{ $msg->created_at->format('H:i') }}</time>
                 </div>
-                @endif {{-- Message Content --}}
-                <div class="message-bubble position-relative">
-                    <div
-                        class="shadow-sm rounded-3 p-3 {{ 
-                        $msg->type === 'system' 
-                        ? 'bg-warning bg-gradient text-dark fst-italic' 
-                        : ($msg->sender_id === auth()->id() 
-                            ? 'bg-[#f97316] bg-gradient text-white' 
-                            : 'bg-light border') 
-                    }}"
-                        style="{{ $msg->sender_id === auth()->id() && $msg->type !== 'system' ? 'border-bottom-end-radius: 0.375rem !important;' : ($msg->sender_id !== auth()->id() && $msg->type !== 'system' ? 'border-bottom-start-radius: 0.375rem !important;' : '') }}">
-                        {{-- Image Message --}} @if($msg->type === 'image' &&
-                        $msg->image_path)
-                        <div class="mb-2">
-                            <img
-                                src="{{ asset('storage/'.$msg->image_path) }}"
-                                class="img-fluid rounded-2 shadow-sm cursor-pointer"
-                                style="max-width: 280px; cursor: pointer"
-                                onclick="window.open(this.src, '_blank')"
-                                data-bs-toggle="tooltip"
-                                title="Click to view full image" />
-                        </div>
-                        @endif {{-- Text Message --}} @if($msg->message)
-                        <p
-                            class="mb-0 lh-base"
-                            style="white-space: pre-line; word-wrap: break-word">
-                            {!! \Illuminate\Support\Str::of(e($msg->message))
-                            ->replace(':)', '😊')->replace(':(',
-                            '☹️')->replace('<3','❤️') !!}
-                                </p>
-                                @endif
-                    </div>
-
-                    {{-- Message Meta Info --}}
-                    <div
-                        class="d-flex align-items-center gap-2 mt-1 {{ $msg->sender_id === auth()->id() ? 'justify-content-end' : 'justify-content-start' }}">
-                        <small
-                            class="{{ $msg->type === 'system' ? 'text-warning' : 'text-muted' }}"
-                            style="font-size: 0.75rem">
-                            {{ $msg->created_at->format('H:i') }}
-                        </small>
-
-                        {{-- Read Receipt for sent messages --}}
-                        @if($msg->sender_id === auth()->id() && $msg->type !==
-                        'system')
-                        <div class="d-flex align-items-center">
-                            @if($msg->is_read)
-                            <div
-                                class="d-flex text-success"
-                                style="margin-left: -2px">
-                                <i
-                                    class="fas fa-check"
-                                    style="font-size: 0.7rem"></i>
-                                <i
-                                    class="fas fa-check"
-                                    style="font-size: 0.7rem; margin-left: -4px"></i>
-                            </div>
-                            @else
-                            <i
-                                class="fas fa-check text-muted"
-                                style="font-size: 0.7rem"></i>
-                            @endif
-                        </div>
+            @else
+                <div @class(['flex', 'justify-end' => $mine]) wire:key="msg-{{ $msg->id }}">
+                    <div @class([
+                        'max-w-[80%] rounded-2xl px-4 py-2.5 shadow-sm sm:max-w-[70%]',
+                        'rounded-br-md bg-brand-500 text-white' => $mine,
+                        'rounded-bl-md bg-white text-ink' => ! $mine,
+                    ])>
+                        @if ($msg->image_path)
+                            <a href="{{ asset('storage/'.$msg->image_path) }}" target="_blank" rel="noopener" class="block">
+                                <img src="{{ asset('storage/'.$msg->image_path) }}" alt="Photo from {{ $mine ? 'you' : ($msg->sender->name ?? 'the other person') }}"
+                                     class="max-h-60 rounded-xl" loading="lazy" onerror="this.replaceWith('Photo unavailable')">
+                            </a>
                         @endif
+                        @if ($msg->message)
+                            <p @class(['whitespace-pre-line break-words', 'mt-2' => $msg->image_path])>{{ $msg->message }}</p>
+                        @endif
+                        <p @class(['mt-1 flex items-center justify-end gap-1 text-[0.7rem]', 'text-white/75' => $mine, 'text-ink-muted' => ! $mine])>
+                            <time>{{ $msg->created_at->format('H:i') }}</time>
+                            @if ($mine)
+                                <i class="fa-solid {{ $msg->is_read ? 'fa-check-double' : 'fa-check' }}" aria-label="{{ $msg->is_read ? 'Read' : 'Sent' }}"></i>
+                            @endif
+                        </p>
                     </div>
                 </div>
+            @endif
+        @empty
+            <p class="py-16 text-center text-sm text-ink-muted">No messages yet. Say hello!</p>
+        @endforelse
+    </div>
+
+    <form wire:submit="send" class="space-y-3 border-t border-ink/5 bg-white p-3 sm:p-4">
+        @if ($isCustomer)
+            <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Quick replies">
+                @foreach (\App\Livewire\ChatBox::QUICK_REPLIES as $index => $reply)
+                    <button type="button" wire:click="insertQuickMessage({{ $index }})" class="shrink-0 rounded-full border border-ink/10 px-3 py-1 text-xs text-ink-soft transition hover:border-brand-300 hover:bg-brand-50">
+                        {{ $reply }}
+                    </button>
+                @endforeach
             </div>
+        @endif
+
+        @if ($image)
+            <div class="relative inline-block">
+                <img src="{{ $image->temporaryUrl() }}" alt="Photo to send" class="h-20 rounded-xl object-cover">
+                <button type="button" wire:click="$set('image', null)" class="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-ink text-xs text-white" aria-label="Remove photo">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <p class="text-sm text-red-600" role="alert">{{ $errors->first('message') ?: $errors->first('image') }}</p>
+        @endif
+
+        <div class="flex items-end gap-2">
+            <label class="btn-ghost shrink-0 cursor-pointer !px-3" title="Attach a photo">
+                <i class="fa-regular fa-image text-lg"></i><span class="sr-only">Attach a photo</span>
+                <input type="file" wire:model="image" accept="image/*" class="sr-only">
+            </label>
+            <label class="flex-1">
+                <span class="sr-only">Message</span>
+                <textarea wire:model="message" rows="1" placeholder="Type a message…" maxlength="2000"
+                          class="input max-h-32 resize-none rounded-2xl"
+                          x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); $wire.send() }"></textarea>
+            </label>
+            <button type="submit" class="btn-primary shrink-0 !px-4" wire:loading.attr="disabled" wire:target="send,image" aria-label="Send">
+                <i class="fa-solid fa-paper-plane" wire:loading.remove wire:target="send"></i>
+                <i class="fa-solid fa-spinner fa-spin" wire:loading wire:target="send"></i>
+            </button>
         </div>
-        @endforeach
-    </div>
-
-    {{-- Input Area (Fixed at bottom) --}}
-    <div class="chat-input-area border-top bg-light">
-        <form wire:submit.prevent="send" class="p-3">
-            {{-- Image Preview --}} @if ($image)
-            <div class="mb-3">
-                <div
-                    class="position-relative d-inline-block bg-light border border-2 border-dashed border-orange rounded-3 p-2">
-                    <img
-                        src="{{ $image->temporaryUrl() }}"
-                        class="rounded-2 shadow-sm"
-                        style="max-height: 120px" />
-                    <button
-                        type="button"
-                        wire:click="$set('image', null)"
-                        class="btn btn-danger btn-sm position-absolute top-0 end-0 rounded-circle p-1 shadow"
-                        style="
-                            transform: translate(25%, -25%);
-                            width: 24px;
-                            height: 24px;
-                        ">
-                        <i class="fas fa-times" style="font-size: 0.7rem"></i>
-                    </button>
-                </div>
-            </div>
-            @endif {{-- Input Row --}}
-            <div class="row g-2 align-items-center">
-                {{-- Emoji Toggle --}}
-                <div class="col-auto">
-                    <button
-                        type="button"
-                        id="emoji-toggle"
-                        class="btn btn-outline-secondary rounded-circle d-flex align-items-center justify-content-center hover-scale"
-                        style="width: 40px; height: 40px">
-                        <span style="font-size: 1.2rem">😊</span>
-                    </button>
-                </div>
-
-                {{-- Message Input --}}
-                <div class="col">
-                    <div class="position-relative">
-                        <input
-                            type="text"
-                            wire:model.defer="message"
-                            placeholder="Type a message..."
-                            class="form-control rounded-pill pe-5 border-2 shadow-sm"
-                            style="padding: 12px 20px; border-color: #f97316" />
-
-                        {{-- File Upload Button --}}
-                        <input
-                            type="file"
-                            wire:model="image"
-                            class="d-none"
-                            id="chat-image"
-                            accept="image/*" />
-                        <label
-                            for="chat-image"
-                            class="position-absolute top-50 end-0 translate-middle-y me-3 btn btn-sm btn-outline-secondary rounded-circle p-1 hover-scale"
-                            style="width: 30px; height: 30px">
-                            <i
-                                class="fas fa-paperclip"
-                                style="font-size: 0.8rem"></i>
-                        </label>
-                    </div>
-                </div>
-
-                {{-- Send Button --}}
-                <div class="col-auto">
-                    <button
-                        type="submit"
-                        class="btn btn-orange bg-gradient rounded-circle d-flex align-items-center justify-content-center shadow hover-scale"
-                        style="width: 46px; height: 46px">
-                        <i class="fas fa-paper-plane text-white"></i>
-                    </button>
-                </div>
-            </div>
-
-            {{-- Emoji Picker Container --}}
-            <div id="emoji-container" class="d-none mt-3">
-                <div
-                    class="border rounded-3 shadow-sm bg-white overflow-hidden">
-                    <emoji-picker class="w-100"></emoji-picker>
-                </div>
-            </div>
-
-            {{-- Quick Message Buttons --}}
-            <div class="mt-2">
-                <div class="d-flex flex-nowrap gap-2 overflow-auto px-1">
-                    <button type="button"
-                        wire:click="insertQuickMessage('Hi, I would like to place an order')"
-                        class="btn btn-sm btn-outline-orange rounded-pill px-3 py-2">
-                        🍽️ Order Now
-                    </button>
-                    <button type="button"
-                        wire:click="insertQuickMessage('Can you give me an update on my order?')"
-                        class="btn btn-sm btn-outline-orange rounded-pill px-3 py-2">
-                        ⏰ Order Status
-                    </button>
-                    <button type="button"
-                        wire:click="insertQuickMessage('I’d like to cancel my order, please')"
-                        class="btn btn-sm btn-outline-orange rounded-pill px-3 py-2">
-                        ❌ Cancel Order
-                    </button>
-                    <button type="button"
-                        wire:click="insertQuickMessage('Is my food ready for pickup/delivery?')"
-                        class="btn btn-sm btn-outline-orange rounded-pill px-3 py-2">
-                        ✅ Ready?
-                    </button>
-                    <button type="button"
-                        wire:click="insertQuickMessage('Thank you for the service!')"
-                        class="btn btn-sm btn-outline-orange rounded-pill px-3 py-2">
-                        ❤️ Thank You
-                    </button>
-                    <button type="button"
-                        wire:click="insertQuickMessage('Can I change something in my order?')"
-                        class="btn btn-sm btn-outline-orange rounded-pill px-3 py-2">
-                        ✏️ Modify Order
-                    </button>
-                    <button type="button"
-                        wire:click="insertQuickMessage('Do you have any specials today?')"
-                        class="btn btn-sm btn-outline-orange rounded-pill px-3 py-2">
-                        🌟 Specials
-                    </button>
-                    <button type="button"
-                        wire:click="insertQuickMessage('Can I add extra items to my order?')"
-                        class="btn btn-sm btn-outline-orange rounded-pill px-3 py-2">
-                        ➕ Add Items
-                    </button>
-                    <button type="button"
-                        wire:click="insertQuickMessage('What’s the estimated delivery time?')"
-                        class="btn btn-sm btn-outline-orange rounded-pill px-3 py-2">
-                        ⏱️ ETA
-                    </button>
-                    <button type="button"
-                        wire:click="insertQuickMessage('Can you make it spicy/mild?')"
-                        class="btn btn-sm btn-outline-orange rounded-pill px-3 py-2">
-                        🌶️ Spice Level
-                    </button>
-                </div>
-            </div>
-
-
-        </form>
-    </div>
-
-    {{-- Scripts --}}
-    <script
-        type="module"
-        src="https://cdn.jsdelivr.net/npm/emoji-picker-element"></script>
-    <script>
-        // Scroll helper
-        function scrollBottom() {
-            const el = document.getElementById("chat-messages");
-            if (el) {
-                el.scrollTop = el.scrollHeight;
-            }
-        }
-
-        window.addEventListener("chat:scroll-bottom", scrollBottom);
-        document.addEventListener("livewire:load", scrollBottom);
-
-        // Auto scroll when new messages arrive
-        document.addEventListener("livewire:load", () => {
-            bindEmojiPicker();
-            setTimeout(scrollBottom, 100);
-        });
-
-        Livewire.hook("message.processed", () => {
-            bindEmojiPicker();
-            setTimeout(scrollBottom, 100);
-        });
-
-        function bindEmojiPicker() {
-            const picker = document.querySelector(
-                "#emoji-container emoji-picker"
-            );
-            const input = document.querySelector(
-                'input[wire\\:model\\.defer="message"]'
-            );
-            const toggle = document.getElementById("emoji-toggle");
-            const wrap = document.getElementById("emoji-container");
-
-            if (toggle && wrap && !toggle.dataset.bound) {
-                toggle.addEventListener("click", () => {
-                    wrap.classList.toggle("d-none");
-                });
-                toggle.dataset.bound = "true";
-            }
-
-            if (picker && input && !picker.dataset.bound) {
-                picker.addEventListener("emoji-click", (e) => {
-                    input.value += e.detail.unicode;
-                    input.dispatchEvent(new Event("input")); // trigger Livewire
-                    scrollBottom();
-                });
-                picker.dataset.bound = "true";
-            }
-        }
-    </script>
-
-    {{-- Additional Styles --}}
-    <style>
-        .btn-orange {
-            background-color: #f97316;
-            border-color: #f97316;
-        }
-
-        .btn-orange:hover {
-            background-color: #ea580c;
-            border-color: #ea580c;
-        }
-
-        .hover-scale:hover {
-            transform: scale(1.05);
-            transition: transform 0.2s ease;
-        }
-
-        .message-bubble {
-            animation: fadeInUp 0.3s ease-out;
-        }
-
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* Custom scrollbar untuk area pesan */
-        .chat-messages-area::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        .chat-messages-area::-webkit-scrollbar-track {
-            background: #f8f9fa;
-            border-radius: 4px;
-        }
-
-        .chat-messages-area::-webkit-scrollbar-thumb {
-            background: #f97316;
-            border-radius: 4px;
-        }
-
-        .chat-messages-area::-webkit-scrollbar-thumb:hover {
-            background: #ea580c;
-        }
-
-        /* Input focus styling */
-        .form-control:focus {
-            border-color: #f97316 !important;
-            box-shadow: 0 0 0 0.2rem rgba(249, 115, 22, 0.25) !important;
-        }
-    </style>
+    </form>
 </div>

@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('name')->default('Unnamed Business');  // Tambahkan default value
             $table->string('address')->nullable();
             $table->string('phone')->nullable();
-            $table->string( 'website')->nullable();
+            $table->string('website')->nullable();
             $table->string('rating')->nullable();
             $table->text('reviews')->nullable();
             $table->string('maps_url');

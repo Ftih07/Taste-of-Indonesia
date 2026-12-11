@@ -2,129 +2,76 @@
 
 namespace App\Http\Controllers\Partner;
 
+use App\Enums\DeliveryStatus;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Order;
-use App\Models\ProductOption;
+use App\Support\OrderStatusFlow;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $partner = auth()->user();
+        $tab = in_array($request->query('tab'), ['active', 'delivered', 'all'], true) ? $request->query('tab') : 'active';
+        $active = [DeliveryStatus::Assigned->value, DeliveryStatus::OnDelivery->value];
 
-        // Base query
-        $ordersQuery = Order::with('items.product')
-            ->where('partner_id', $partner->id)
-            ->latest();
+        $base = Order::where('partner_id', Auth::id());
 
-        // Apply filters
-        if ($status = request('status')) {
-            $ordersQuery->where('delivery_status', $status);
-        }
-
-        if ($dateFrom = request('date_from')) {
-            $ordersQuery->whereDate('created_at', '>=', $dateFrom);
-        }
-
-        if ($dateTo = request('date_to')) {
-            $ordersQuery->whereDate('created_at', '<=', $dateTo);
-        }
-
-        if ($orderNumber = request('order_number')) {
-            $ordersQuery->where('order_number', $orderNumber);
-        }
-
-        if ($deliveryOption = request('delivery_option')) {
-            $ordersQuery->where('delivery_option', $deliveryOption);
-        }
-
-        if ($productName = request('product')) {
-            $ordersQuery->whereHas('items.product', function ($q) use ($productName) {
-                $q->where('name', 'like', '%' . $productName . '%');
-            });
-        }
-
-        $perPage = request('per_page', 10);
-
-        $orders = $ordersQuery
-            ->paginate($perPage)
+        $orders = (clone $base)
+            ->with(['business:id,name,address', 'pickupBusiness:id,name,address', 'user:id,name', 'items:id,order_id,quantity'])
+            ->when($tab === 'active', fn ($q) => $q->whereIn('delivery_status', $active))
+            ->when($tab === 'delivered', fn ($q) => $q->where('delivery_status', DeliveryStatus::Delivered->value))
+            // Active deliveries: the one on the road first, then oldest first.
+            ->when($tab === 'active', fn ($q) => $q->orderByRaw('delivery_status = ? desc', [DeliveryStatus::OnDelivery->value])->oldest(), fn ($q) => $q->latest())
+            ->paginate(15)
             ->withQueryString();
 
-        // Proses options sama seperti sebelumnya
-        foreach ($orders as $order) {
-            foreach ($order->items as $item) {
-                $options = is_string($item->options) ? json_decode($item->options, true) : ($item->options ?? []);
-                $processedOptions = [];
-
-                foreach ($options as $group) {
-                    $groupItems = [];
-
-                    if (!empty($group['selected']) && is_array($group['selected'])) {
-                        foreach ($group['selected'] as $selected) {
-                            $option = ProductOption::find($selected['id']);
-                            if ($option) {
-                                $groupItems[] = [
-                                    'name'  => $option->name,
-                                    'price' => $selected['price'] ?? $option->price,
-                                ];
-                            }
-                        }
-                    }
-
-                    $group['items'] = $groupItems;
-                    $processedOptions[] = $group;
-                }
-
-                $item->options_for_view = $processedOptions;
-            }
-        }
-
-        return view('partner.orders.index', compact('orders'));
+        return view('partner.orders.index', [
+            'orders' => $orders,
+            'tab' => $tab,
+            'counts' => [
+                'active' => (clone $base)->whereIn('delivery_status', $active)->count(),
+                'delivered' => (clone $base)->where('delivery_status', DeliveryStatus::Delivered->value)->count(),
+                'all' => (clone $base)->count(),
+            ],
+        ]);
     }
 
     public function show($id)
     {
-        $partner = Auth::user();
-
         $order = Order::with([
-            'user',
-            'items.product',
-        ])->where('partner_id', $partner->id)
+            'business:id,name,address,contact,latitude,longitude',
+            'pickupBusiness:id,name,address,contact,latitude,longitude',
+            'user:id,name,contact',
+            'payment:id,status',
+            'items.product' => fn ($q) => $q->withTrashed()->select('id', 'name'),
+        ])->where('partner_id', Auth::id())
             ->findOrFail($id);
 
-        foreach ($order->items as $item) {
-            if (is_string($item->options)) {
-                $options = json_decode($item->options, true);
-            } else {
-                $options = $item->options ?? [];
-            }
+        return view('partner.orders.show', [
+            'order' => $order,
+            'nextStatuses' => OrderStatusFlow::forPartner($order),
+            'timeline' => OrderStatusFlow::timeline($order),
+        ]);
+    }
 
-            $processedOptions = [];
+    /**
+     * The assigned courier moves the order along: assigned → on_delivery → delivered.
+     */
+    public function updateStatus(Request $request, Order $order)
+    {
+        abort_unless($order->partner_id === Auth::id(), 403);
 
-            foreach ($options as $group) {
-                $groupItems = [];
+        $request->validate([
+            // Rule::in (not Rule::enum()->only): an empty list must reject everything.
+            'delivery_status' => ['required', Rule::in(OrderStatusFlow::values(OrderStatusFlow::forPartner($order)))],
+        ]);
 
-                if (!empty($group['selected']) && is_array($group['selected'])) {
-                    foreach ($group['selected'] as $selected) {
-                        $option = ProductOption::find($selected['id']);
-                        if ($option) {
-                            $groupItems[] = [
-                                'name'  => $option->name,
-                                'price' => $selected['price'] ?? $option->price,
-                            ];
-                        }
-                    }
-                }
+        // NotifyOrderStatusChange tells the customer.
+        $order->update(['delivery_status' => $request->string('delivery_status')->value()]);
 
-                $group['items'] = $groupItems;
-                $processedOptions[] = $group;
-            }
-
-            $item->options_for_view = $processedOptions;
-        }
-
-        return view('partner.orders.show', compact('order'));
+        return back()->with('success', 'Delivery status updated.');
     }
 }

@@ -2,22 +2,27 @@
 
 namespace App\Filament\Resources;
 
-use App\Models\Order;
+use App\Filament\Resources\RevenueReportResource\Pages\ListRevenueReports;
 use App\Models\Business;
+use App\Models\Order;
+use App\Models\Payout;
 use Filament\Forms;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
+use Illuminate\Support\Carbon;
 
 class RevenueReportResource extends Resource
 {
     protected static ?string $model = Order::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-chart-bar';
+
     protected static ?string $navigationGroup = 'Reports & Finance';
+
     protected static ?string $pluralLabel = 'Order Business Revenue';
 
     public static function form(Forms\Form $form): Forms\Form
@@ -29,7 +34,7 @@ class RevenueReportResource extends Resource
     {
         return $table
             ->query(function () {
-                return \App\Models\Order::query()
+                return Order::query()
                     ->whereHas('payment', function ($q) {
                         $q->whereNotIn('status', ['incomplete', 'failed']);
                     })
@@ -44,7 +49,9 @@ class RevenueReportResource extends Resource
                     ->with('business')
                     ->groupBy('business_id');
             })
-
+            // Grouped by business: Filament's default sort by orders.id breaks ONLY_FULL_GROUP_BY.
+            ->defaultSort('total_net', 'desc')
+            ->defaultKeySort(false)
 
             ->columns([
                 Tables\Columns\TextColumn::make('business.name')
@@ -68,11 +75,10 @@ class RevenueReportResource extends Resource
                     ->label('Total Payouts')
                     ->money('AUD')
                     ->getStateUsing(function ($record) {
-                        return \App\Models\Payout::where('business_id', $record->business_id)
+                        return Payout::where('business_id', $record->business_id)
                             ->where('status', 'paid')
                             ->sum('amount');
-                    })
-                    ->sortable(),
+                    }),
 
                 Tables\Columns\TextColumn::make('balance')
                     ->label('Balance')
@@ -80,13 +86,12 @@ class RevenueReportResource extends Resource
                     ->getStateUsing(function ($record) {
                         $totalNet = $record->total_net ?? 0;
 
-                        $paidOut = \App\Models\Payout::where('business_id', $record->business_id)
+                        $paidOut = Payout::where('business_id', $record->business_id)
                             ->where('status', 'paid')
                             ->sum('amount');
 
                         return $totalNet - $paidOut;
-                    })
-                    ->sortable(),
+                    }),
             ])
             ->filters([
                 Tables\Filters\Filter::make('date_range')
@@ -100,9 +105,9 @@ class RevenueReportResource extends Resource
                     ])
                     ->query(function (Builder $query, array $data) {
                         return $query
-                            ->when($data['from'], fn($q, $date) => $q->whereDate('order_date', '>=', $date))
-                            ->when($data['until'], fn($q, $date) => $q->whereDate('order_date', '<=', $date))
-                            ->when($data['business_id'], fn($q, $biz) => $q->where('business_id', $biz));
+                            ->when($data['from'], fn ($q, $date) => $q->whereDate('order_date', '>=', $date))
+                            ->when($data['until'], fn ($q, $date) => $q->whereDate('order_date', '<=', $date))
+                            ->when($data['business_id'], fn ($q, $biz) => $q->where('business_id', $biz));
                     }),
             ])
             ->headerActions([
@@ -119,13 +124,13 @@ class RevenueReportResource extends Resource
                     ])
                     ->action(function (array $data) {
                         $params = [];
-                        if (!empty($data['from'])) {
-                            $params['from'] = \Illuminate\Support\Carbon::parse($data['from'])->format('Y-m-d');
+                        if (! empty($data['from'])) {
+                            $params['from'] = Carbon::parse($data['from'])->format('Y-m-d');
                         }
-                        if (!empty($data['until'])) {
-                            $params['until'] = \Illuminate\Support\Carbon::parse($data['until'])->format('Y-m-d');
+                        if (! empty($data['until'])) {
+                            $params['until'] = Carbon::parse($data['until'])->format('Y-m-d');
                         }
-                        if (!empty($data['business_id'])) {
+                        if (! empty($data['business_id'])) {
                             $params['business_id'] = $data['business_id'];
                         }
 
@@ -135,7 +140,7 @@ class RevenueReportResource extends Resource
             ->actions([
                 Tables\Actions\Action::make('view_orders')
                     ->label('View Orders')
-                    ->url(fn($record) => route('filament.admin.resources.orders.index', [
+                    ->url(fn ($record) => route('filament.admin.resources.orders.index', [
                         'tableFilters[business_id][value]' => $record->business_id,
                     ]))
                     ->openUrlInNewTab(),
@@ -145,7 +150,7 @@ class RevenueReportResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => \App\Filament\Resources\RevenueReportResource\Pages\ListRevenueReports::route('/'),
+            'index' => ListRevenueReports::route('/'),
         ];
     }
 }

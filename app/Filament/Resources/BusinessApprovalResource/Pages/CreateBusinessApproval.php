@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\BusinessApprovalResource\Pages;
 
 use App\Filament\Resources\BusinessApprovalResource;
-use Filament\Actions;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateBusinessApproval extends CreateRecord

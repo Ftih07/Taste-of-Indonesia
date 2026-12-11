@@ -4,17 +4,19 @@ namespace App\Exports;
 
 use App\Models\ParticipantRegisterProsperityExpo;
 use Maatwebsite\Excel\Concerns\FromCollection;
-use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class ParticipantRegisterProsperityExpoExport implements FromCollection, WithHeadings, ShouldAutoSize, WithStyles
+class ParticipantRegisterProsperityExpoExport implements FromCollection, ShouldAutoSize, WithHeadings, WithStyles
 {
     protected ?array $ids;
 
     // ✅ Tambahkan constructor untuk menerima selected IDs
-    public function __construct(array $ids = null)
+    public function __construct(?array $ids = null)
     {
         $this->ids = $ids;
     }
@@ -38,7 +40,7 @@ class ParticipantRegisterProsperityExpoExport implements FromCollection, WithHea
             ]);
 
         // ✅ Jika ada IDs yang dipilih, filter berdasarkan IDs
-        if (!empty($this->ids)) {
+        if (! empty($this->ids)) {
             $query->whereIn('id', $this->ids);
         }
 
@@ -69,11 +71,11 @@ class ParticipantRegisterProsperityExpoExport implements FromCollection, WithHea
             1 => [
                 'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
                 'fill' => [
-                    'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                    'fillType' => Fill::FILL_SOLID,
                     'startColor' => ['rgb' => '007ACC'],
                 ],
                 'alignment' => [
-                    'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
                 ],
             ],
         ];

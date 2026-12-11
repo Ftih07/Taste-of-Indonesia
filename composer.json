@@ -11,21 +11,21 @@
     "require": {
         "php": "^8.2",
         "barryvdh/laravel-dompdf": "^3.1",
-        "barryvdh/laravel-snappy": "^1.0",
         "filament/filament": "^3.2.0",
         "intervention/image": "^3.11",
-        "laravel/framework": "^11.31",
-        "laravel/sanctum": "^4.0",
+        "laravel/framework": "^12.0",
         "laravel/socialite": "^5.21",
         "laravel/tinker": "^2.10",
         "maatwebsite/excel": "^3.1",
         "phpoffice/phpword": "^1.4",
         "simplesoftwareio/simple-qrcode": "^4.2",
         "spatie/image": "^3.8",
-        "stripe/stripe-php": "^17.5"
+        "stripe/stripe-php": "^17.5",
+        "symfony/html-sanitizer": "^7.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.0",
         "laravel/pail": "^1.1",
         "laravel/pint": "^1.13",
         "laravel/sail": "^1.26",
@@ -38,10 +38,7 @@
             "App\\": "app/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
-        },
-        "files": [
-            "app/Helpers/NotificationHelper.php"
-        ]
+        }
     },
     "autoload-dev": {
         "psr-4": {

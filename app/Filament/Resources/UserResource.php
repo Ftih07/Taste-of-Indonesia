@@ -3,20 +3,23 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\UserResource\Pages;
+use App\Filament\Support\DeletionGuard;
+use App\Models\Business;
 use App\Models\User;
-use Filament\Forms;
-use Filament\Tables;
-use Filament\Resources\Resource;
-use Filament\Tables\Table;
-use Filament\Tables\Actions\Action;
 use App\Services\ChatService;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Actions\Action;
+use Filament\Tables\Table;
 
 class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-user-group';
+
     protected static ?string $navigationGroup = 'User Management';
+
     protected static ?string $navigationLabel = 'Users';
 
     public static function getNavigationBadge(): ?string
@@ -51,7 +54,11 @@ class UserResource extends Resource
                         'purple' => 'courier',
                     ]),
             ])
-            ->filters([])
+            ->filters([
+                Tables\Filters\SelectFilter::make('role')
+                    ->relationship('roles', 'name')
+                    ->label('Role'),
+            ])
             ->actions([
                 Action::make('setPartner')
                     ->label('Assign Partner')
@@ -59,8 +66,7 @@ class UserResource extends Resource
                     ->color('success')
                     ->requiresConfirmation()
                     ->visible(
-                        fn(User $record) =>
-                        $record->hasRole('customer') &&
+                        fn (User $record) => $record->hasRole('customer') &&
                             ! $record->hasRole('seller') &&
                             ! $record->hasRole('partner')
                     )
@@ -68,16 +74,16 @@ class UserResource extends Resource
                         $record->removeRole('customer');
                         $record->addRole('partner');
 
-                        $superadminId = 2; // ganti sesuai ID superadmin
+                        $chat = ChatService::withSupport($record->id);
 
-                        // Buat chat partner ↔ superadmin
-                        $chat = ChatService::getOrCreateChat($record->id, $superadminId);
-                        ChatService::sendMessage(
-                            $chat->id,
-                            $superadminId,
-                            "Selamat! Kamu sudah di-assign sebagai partner. Silakan cek dashboard kamu.",
-                            'system'
-                        );
+                        if ($chat) {
+                            ChatService::sendMessage(
+                                $chat->id,
+                                User::supportAgent()->id,
+                                'Selamat! Kamu sudah di-assign sebagai partner. Silakan cek dashboard kamu.',
+                                'system'
+                            );
+                        }
                     }),
 
                 Action::make('removePartner')
@@ -85,20 +91,34 @@ class UserResource extends Resource
                     ->icon('heroicon-o-user-minus')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->visible(fn(User $record) => $record->hasRole('partner'))
+                    ->visible(fn (User $record) => $record->hasRole('partner'))
                     ->action(function (User $record) {
                         $record->removeRole('partner');
                         $record->addRole('customer'); // opsional
                     }),
 
                 Tables\Actions\DeleteAction::make()
+                    ->before(DeletionGuard::single(fn (User $user) => static::deletionBlocker($user)))
                     ->requiresConfirmation()
                     ->color('danger')
                     ->icon('heroicon-o-trash'),
             ])
             ->bulkActions([
-                Tables\Actions\DeleteBulkAction::make(),
+                Tables\Actions\DeleteBulkAction::make()
+                    ->before(DeletionGuard::bulk(fn (User $user) => static::deletionBlocker($user))),
             ]);
+    }
+
+    /**
+     * Why this record cannot be deleted, or null when it can.
+     */
+    public static function deletionBlocker(User $user): ?string
+    {
+        return match (true) {
+            $user->orders()->exists() => "{$user->name} has orders, which must be kept.",
+            Business::withTrashed()->where('user_id', $user->id)->exists() => "{$user->name} owns a business. Revoke the ownership first.",
+            default => null,
+        };
     }
 
     public static function getPages(): array

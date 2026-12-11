@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\ParticipantRegisterProsperityExpoResource\Pages;
 
-use Filament\Resources\Pages\ViewRecord; // Imports the base class for viewing a single record in Filament
-use App\Filament\Resources\ParticipantRegisterProsperityExpoResource; // Imports the main Filament Resource for participants
+use App\Filament\Resources\ParticipantRegisterProsperityExpoResource; // Imports the base class for viewing a single record in Filament
+use Filament\Resources\Pages\ViewRecord; // Imports the main Filament Resource for participants
 
 // This class defines the "View" page for a single Participant Register record
 // within the Filament admin panel.

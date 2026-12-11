@@ -6,37 +6,32 @@ use App\Models\Payout;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use Maatwebsite\Excel\Concerns\WithEvents;
-use Maatwebsite\Excel\Concerns\WithColumnFormatting;
 use Maatwebsite\Excel\Events\AfterSheet;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
-use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class PayoutsExport implements
-    FromCollection,
-    WithHeadings,
-    WithMapping,
-    WithStyles,
-    ShouldAutoSize,
-    WithEvents,
-    WithColumnFormatting
+class PayoutsExport implements FromCollection, ShouldAutoSize, WithColumnFormatting, WithEvents, WithHeadings, WithMapping, WithStyles
 {
     private ?string $from;
+
     private ?string $to;
-    /** @var \Illuminate\Support\Collection<int,\App\Models\Payout> */
+
+    /** @var Collection<int,Payout> */
     private Collection $rows;
 
     public function __construct(?string $from = null, ?string $to = null)
     {
         $this->from = $from;
-        $this->to   = $to;
+        $this->to = $to;
         $this->rows = collect();
     }
 
@@ -73,7 +68,7 @@ class PayoutsExport implements
             $payout->business?->name ?? '-',
             // biarkan numeric agar bisa diformat Excel
             (float) $payout->amount,
-            ucfirst((string) $payout->status),
+            $payout->status->label(),
             $this->toExcelDate($payout->payout_date),
             $this->toExcelDate($payout->created_at),
         ];
@@ -83,9 +78,9 @@ class PayoutsExport implements
     {
         // Header style (row 1)
         $sheet->getStyle('A1:E1')->applyFromArray([
-            'font'      => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
             'alignment' => ['horizontal' => 'center', 'vertical' => 'center'],
-            'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4F81BD']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4F81BD']],
         ]);
 
         return [];
@@ -116,7 +111,7 @@ class PayoutsExport implements
                     'borders' => [
                         'allBorders' => [
                             'borderStyle' => Border::BORDER_THIN,
-                            'color'       => ['argb' => 'FFDDDDDD'],
+                            'color' => ['argb' => 'FFDDDDDD'],
                         ],
                     ],
                 ]);
@@ -125,7 +120,7 @@ class PayoutsExport implements
                 // Row data mulai dari 2
                 foreach ($this->rows as $index => $payout) {
                     $row = $index + 2;
-                    $status = strtolower((string) $payout->status);
+                    $status = $payout->status->value;
                     $cell = "C{$row}";
 
                     if ($status === 'pending') {

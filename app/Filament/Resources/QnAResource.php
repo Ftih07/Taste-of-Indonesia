@@ -8,8 +8,8 @@ use Filament\Forms; // Namespace for Filament Form components.
 use Filament\Forms\Form; // Class for defining a Filament Form.
 use Filament\Resources\Resource; // Base class for Filament Resources.
 use Filament\Tables; // Namespace for Filament Table components.
-use Filament\Tables\Table; // Class for defining a Filament Table.
-use Filament\Tables\Filters\TrashedFilter; // Table filter to show soft-deleted records.
+use Filament\Tables\Filters\TrashedFilter; // Class for defining a Filament Table.
+use Filament\Tables\Table; // Table filter to show soft-deleted records.
 
 /**
  * Class QnAResource
@@ -58,8 +58,7 @@ class QnAResource extends Resource
      * This method configures all the input fields that users will interact with
      * when adding a new QnA item or modifying an existing one in the Filament admin panel.
      *
-     * @param Form $form The Filament Form instance to define the schema on.
-     * @return Form
+     * @param  Form  $form  The Filament Form instance to define the schema on.
      */
     public static function form(Form $form): Form
     {
@@ -87,8 +86,7 @@ class QnAResource extends Resource
      * This method configures the columns that will be displayed in the table,
      * as well as filters, actions for individual rows, and bulk actions for multiple rows.
      *
-     * @param Table $table The Filament Table instance to define the schema on.
-     * @return Table
+     * @param  Table  $table  The Filament Table instance to define the schema on.
      */
     public static function table(Table $table): Table
     {
@@ -143,8 +141,6 @@ class QnAResource extends Resource
      *
      * Relation managers allow managing related models directly from a resource's view/edit pages.
      * For example, if a QnA could have 'tags', a TagRelationManager would be listed here.
-     *
-     * @return array
      */
     public static function getRelations(): array
     {
@@ -158,8 +154,6 @@ class QnAResource extends Resource
      *
      * Pages define the routes and components for different views of the resource
      * within the Filament admin panel (e.g., listing all records, creating a new one, editing one).
-     *
-     * @return array
      */
     public static function getPages(): array
     {

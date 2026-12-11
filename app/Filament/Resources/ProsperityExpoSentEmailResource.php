@@ -3,21 +3,16 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProsperityExpoSentEmailResource\Pages;
-use App\Filament\Resources\ProsperityExpoSentEmailResource\RelationManagers;
+use App\Jobs\SendProsperityExpoInvitation;
 use App\Models\ProsperityExpoSentEmail;
-use Filament\Forms;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-use App\Mail\ProsperityExpoMail;
 use Filament\Tables\Filters\TernaryFilter;
-use Illuminate\Support\Facades\Mail;
+use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 
 class ProsperityExpoSentEmailResource extends Resource
@@ -25,6 +20,7 @@ class ProsperityExpoSentEmailResource extends Resource
     protected static ?string $model = ProsperityExpoSentEmail::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
     protected static ?string $navigationGroup = 'Prosperity Expo';
 
     public static function form(Form $form): Form
@@ -52,9 +48,9 @@ class ProsperityExpoSentEmailResource extends Resource
                     ->label('Send Email')
                     ->color('success')
                     ->action(function ($record) {
-                        Mail::to($record->email)->send(new ProsperityExpoMail($record));
+                        SendProsperityExpoInvitation::dispatch($record);
 
-                        $record->update(['sent_at' => now()]);
+                        Notification::make()->success()->title('Invitation queued')->send();
                     }),
             ])
             ->filters([
@@ -64,9 +60,9 @@ class ProsperityExpoSentEmailResource extends Resource
                     ->falseLabel('Not Sent')
                     ->nullable()
                     ->queries(
-                        true: fn($query) => $query->whereNotNull('sent_at'),
-                        false: fn($query) => $query->whereNull('sent_at'),
-                        blank: fn($query) => $query,
+                        true: fn ($query) => $query->whereNotNull('sent_at'),
+                        false: fn ($query) => $query->whereNull('sent_at'),
+                        blank: fn ($query) => $query,
                     ),
             ])
             ->bulkActions([
@@ -76,11 +72,11 @@ class ProsperityExpoSentEmailResource extends Resource
                     ->color('success')
                     ->requiresConfirmation()
                     ->action(function (Collection $records) {
-                        foreach ($records as $record) {
-                            Mail::to($record->email)->send(new \App\Mail\ProsperityExpoMail($record));
+                        $records->each(fn ($record) => SendProsperityExpoInvitation::dispatch($record));
 
-                            $record->update(['sent_at' => now()]);
-                        }
+                        Notification::make()->success()->title("{$records->count()} invitations queued")
+                            ->body('They are sent in the background; the Sent column fills in as each one goes out.')
+                            ->send();
                     })
                     ->deselectRecordsAfterCompletion(),
             ]);
@@ -105,8 +101,6 @@ class ProsperityExpoSentEmailResource extends Resource
     /**
      * Get navigation badge (show count of participants)
      * This method displays the total number of participants next to the navigation item in the sidebar.
-     *
-     * @return string|null
      */
     public static function getNavigationBadge(): ?string
     {

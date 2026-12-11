@@ -3,20 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Events;
-use Carbon\Carbon;
-
-use Illuminate\Http\Request;
 
 class EventsController extends Controller
 {
-    //
-
-    public function show($slug)
+    public function show(string $slug)
     {
         $event = Events::where('slug', $slug)->firstOrFail();
-        $events = Events::latest()->get();
-    
-        return view('events.show', compact('event', 'events'));
+
+        return view('events.show', [
+            'event' => $event,
+            'upcoming' => Events::where('end_time', '>', now())->whereKeyNot($event->id)->orderBy('start_time')->take(3)->get(),
+        ]);
     }
 }
- 

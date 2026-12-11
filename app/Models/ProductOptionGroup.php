@@ -2,10 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ProductOptionGroup extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'business_id',
         'name',
@@ -13,18 +19,20 @@ class ProductOptionGroup extends Model
         'max_selection',
     ];
 
-    public function options()
+    /** @return HasMany<ProductOption, $this> */
+    public function options(): HasMany
     {
         return $this->hasMany(ProductOption::class, 'product_option_groups_id');
     }
 
-    public function products()
+    /** @return BelongsToMany<Product, $this> */
+    public function products(): BelongsToMany
     {
-        return $this->belongsToMany(Product::class, 'product_option_group_product')
-            ->withPivot(['is_required', 'max_selection']);
+        return $this->belongsToMany(Product::class, 'product_option_group_product', 'product_option_groups_id', 'product_id');
     }
 
-    public function business()
+    /** @return BelongsTo<Business, $this> */
+    public function business(): BelongsTo
     {
         return $this->belongsTo(Business::class);
     }

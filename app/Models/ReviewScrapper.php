@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ReviewScrapper extends Model
 {
     use HasFactory;
-    
+
     protected $fillable = [
         'name',
         'address',
@@ -19,7 +19,7 @@ class ReviewScrapper extends Model
         'maps_url',
         'additional_data',
     ];
-    
+
     protected $casts = [
         'additional_data' => 'array',
     ];

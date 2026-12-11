@@ -2,28 +2,33 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Resources\BusinessApprovalResource\Pages\EditBusinessApproval;
+use App\Filament\Resources\BusinessApprovalResource\Pages\ListBusinessApprovals;
+use App\Helpers\NotificationHelper;
 use App\Models\Business;
-use Filament\Resources\Resource;
-use Filament\Resources\Table;
-use Filament\Resources\Forms;
-use Filament\Tables;
-use Filament\Forms\Form;
-use Filament\Tables\Table as TablesTable;
-use Filament\Tables\Actions\EditAction;
-use Filament\Tables\Actions\Action;
-use Filament\Notifications\Notification;
-use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Form;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Actions\Action;
+use Filament\Tables\Actions\EditAction;
+use Filament\Tables\Table as TablesTable;
 
 class BusinessApprovalResource extends Resource
 {
     protected static ?string $model = Business::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-check-circle';
+
     protected static ?string $navigationGroup = 'Business Management';
+
     protected static ?string $navigationLabel = 'Business Approvals';
+
     protected static ?int $navigationSort = 100;
+
     protected static ?string $slug = 'business-approvals';
 
     public static function getNavigationBadge(): ?string
@@ -106,16 +111,16 @@ class BusinessApprovalResource extends Resource
                         $record->update(['is_verified' => true]);
 
                         // Tambahkan role seller kalau belum
-                        if ($record->user && !$record->user->hasRole('seller')) {
+                        if ($record->user && ! $record->user->hasRole('seller')) {
                             $record->user->assignRole('seller');
                         }
 
                         // Kirim notifikasi ke user
                         if ($record->user_id) {
-                            \App\Helpers\NotificationHelper::send(
+                            NotificationHelper::send(
                                 $record->user_id,
                                 'Bisnis kamu telah disetujui',
-                                'Selamat! Bisnis "' . $record->name . '" telah disetujui dan akan ditampilkan ke publik.',
+                                'Selamat! Bisnis "'.$record->name.'" telah disetujui dan akan ditampilkan ke publik.',
                                 route('dashboard')
                             );
                         }
@@ -129,7 +134,7 @@ class BusinessApprovalResource extends Resource
                     ->requiresConfirmation()
                     ->color('success')
                     ->icon('heroicon-o-check')
-                    ->visible(fn(Business $record) => !$record->is_verified),
+                    ->visible(fn (Business $record) => ! $record->is_verified),
                 Action::make('Reject')
                     ->form([
                         Textarea::make('reason')
@@ -143,10 +148,10 @@ class BusinessApprovalResource extends Resource
                         $record->delete();
 
                         if ($userId) {
-                            \App\Helpers\NotificationHelper::send(
+                            NotificationHelper::send(
                                 $userId,
                                 'Bisnis kamu ditolak',
-                                'Bisnis "' . $businessName . '" ditolak. Alasan: ' . $data['reason'],
+                                'Bisnis "'.$businessName.'" ditolak. Alasan: '.$data['reason'],
                                 route('dashboard')
                             );
                         }
@@ -159,7 +164,7 @@ class BusinessApprovalResource extends Resource
                     ->requiresConfirmation()
                     ->color('danger')
                     ->icon('heroicon-o-x-circle')
-                    ->visible(fn(Business $record) => !$record->is_verified),
+                    ->visible(fn (Business $record) => ! $record->is_verified),
 
             ]);
     }
@@ -167,8 +172,8 @@ class BusinessApprovalResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => \App\Filament\Resources\BusinessApprovalResource\Pages\ListBusinessApprovals::route('/'),
-            'edit' => \App\Filament\Resources\BusinessApprovalResource\Pages\EditBusinessApproval::route('/{record}/edit'),
+            'index' => ListBusinessApprovals::route('/'),
+            'edit' => EditBusinessApproval::route('/{record}/edit'),
         ];
     }
 }

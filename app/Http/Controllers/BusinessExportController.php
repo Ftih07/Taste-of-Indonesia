@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Business;
-use PhpOffice\PhpWord\PhpWord;
+use Barryvdh\DomPDF\Facade\Pdf;
 use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\PhpWord;
 
 class BusinessExportController extends Controller
 {
@@ -41,32 +40,32 @@ class BusinessExportController extends Controller
     public function exportWordZip()
     {
         // ambil semua business
-        $businesses = \App\Models\Business::with('type')->get();
+        $businesses = Business::with('type')->get();
 
         // folder sementara di storage/app/exports
         $exportPath = storage_path('app/exports');
-        if (!file_exists($exportPath)) {
+        if (! file_exists($exportPath)) {
             mkdir($exportPath, 0777, true);
         }
 
-        $zipFileName = 'businesses_export_' . now()->format('Y-m-d_H-i-s') . '.zip';
-        $zipPath = $exportPath . '/' . $zipFileName;
+        $zipFileName = 'businesses_export_'.now()->format('Y-m-d_H-i-s').'.zip';
+        $zipPath = $exportPath.'/'.$zipFileName;
 
-        $zip = new \ZipArchive();
+        $zip = new \ZipArchive;
         if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
             abort(500, 'Could not create ZIP file');
         }
 
         foreach ($businesses as $business) {
-            $phpWord = new PhpWord();
+            $phpWord = new PhpWord;
             $section = $phpWord->addSection();
 
-            $section->addText("Business Export Report", ['bold' => true, 'size' => 16]);
+            $section->addText('Business Export Report', ['bold' => true, 'size' => 16]);
             $section->addTextBreak(1);
 
             $section->addText("ID: {$business->id}", ['bold' => true]);
             $section->addText("Name: {$business->name}");
-            $section->addText("Type: " . ($business->type->title ?? '-'));
+            $section->addText('Type: '.($business->type->title ?? '-'));
             $section->addText("Country: {$business->country}");
             $section->addText("City: {$business->city}");
             $section->addText("Address: {$business->address}");
@@ -77,8 +76,8 @@ class BusinessExportController extends Controller
             $section->addText("Updated At: {$business->updated_at}");
 
             // simpan sementara file docx
-            $docxName = 'business_' . $business->id . '.docx';
-            $tempDocxPath = $exportPath . '/' . $docxName;
+            $docxName = 'business_'.$business->id.'.docx';
+            $tempDocxPath = $exportPath.'/'.$docxName;
 
             $writer = IOFactory::createWriter($phpWord, 'Word2007');
             $writer->save($tempDocxPath);
@@ -95,12 +94,12 @@ class BusinessExportController extends Controller
 
     public function exportPdf()
     {
-        $businesses = \App\Models\Business::with('type')->get();
+        $businesses = Business::with('type')->get();
 
         $pdf = Pdf::loadView('exports.businesses-pdfword', compact('businesses'))
             ->setPaper('a4', 'portrait');
 
-        $fileName = 'businesses_export_' . now()->format('Y-m-d_H-i-s') . '.pdf';
+        $fileName = 'businesses_export_'.now()->format('Y-m-d_H-i-s').'.pdf';
 
         return $pdf->download($fileName);
     }

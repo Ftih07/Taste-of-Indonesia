@@ -15,7 +15,7 @@ class EventCheckInController extends Controller
      * Handles the participant check-in process via an API call.
      * This method is typically accessed by a QR code scanner or another external system.
      *
-     * @param string $qrCode The unique QR code string provided in the API request URL.
+     * @param  string  $qrCode  The unique QR code string provided in the API request URL.
      * @return JsonResponse Returns a JSON response indicating the check-in status.
      */
     public function check(string $qrCode): JsonResponse

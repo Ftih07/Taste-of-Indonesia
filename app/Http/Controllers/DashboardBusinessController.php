@@ -2,94 +2,94 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Business;
-use App\Models\Type;
+use App\Http\Requests\UpdateBusinessRequest;
 use App\Models\FoodCategory;
-use App\Models\QrLink;
+use App\Models\Type;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class DashboardBusinessController extends Controller
 {
-    //
     public function index()
     {
-        $user = auth()->user();
-        $business = $user->business;
+        $business = auth()->user()->business;
 
-        if (!$business) {
+        if (! $business) {
             return redirect()->route('home')->with('error', 'You don\'t have a business yet.');
         }
 
-        $qrLinks = QrLink::all();
-        $types = Type::all();
-        $foodCategories = FoodCategory::all();
-        $selectedCategories = $business->food_categories ? $business->food_categories->pluck('id')->toArray() : [];
+        $business->load('galleries', 'food_categories:id', 'qrLink');
 
-        return view('dashboard.business.index', compact(
-            'business',
-            'types',
-            'foodCategories',
-            'selectedCategories',
-            'qrLinks'
-        ));
+        return view('dashboard.business.index', [
+            'business' => $business,
+            'types' => Type::orderBy('title')->get(['id', 'title']),
+            'foodCategories' => FoodCategory::orderBy('title')->get(['id', 'title']),
+            // After a failed save, show the hours that were submitted.
+            'hours' => self::hoursForForm(old('open_hours_keys')
+                ? array_combine(old('open_hours_keys'), array_pad(old('open_hours_values', []), count(old('open_hours_keys')), ''))
+                : $business->open_hours),
+        ]);
     }
 
-    public function update(Request $request)
+    /**
+     * Each weekday as {day, open, from, to, saved} for the opening-hours form.
+     * Days missing from the schedule, or marked closed, are closed; entries the
+     * form cannot read are shown as typed so the seller can re-enter them.
+     *
+     * @return list<array{day: string, open: bool, from: string, to: string, saved: string}>
+     */
+    private static function hoursForForm(mixed $openHours): array
+    {
+        $hours = is_array($openHours) ? $openHours : [];
+
+        return array_map(function (string $day) use ($hours) {
+            $saved = trim((string) ($hours[$day] ?? ''));
+
+            if ($saved !== '' && ! preg_match('/closed|tutup/i', $saved) && preg_match('/(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})/', $saved, $m)) {
+                return ['day' => $day, 'open' => true, 'from' => sprintf('%02d:%02d', $m[1], $m[2]), 'to' => sprintf('%02d:%02d', $m[3], $m[4]), 'saved' => ''];
+            }
+
+            $unreadable = $saved !== '' && ! preg_match('/closed|tutup/i', $saved);
+
+            return ['day' => $day, 'open' => $unreadable || $hours === [], 'from' => '', 'to' => '', 'saved' => $unreadable ? $saved : ''];
+        }, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
+    }
+
+    /**
+     * List the store on the public site or hide it (it keeps its data; hidden stores take no orders).
+     */
+    public function visibility(Request $request)
+    {
+        $business = $request->user()->business;
+        abort_if($business === null, 404);
+
+        $published = $request->validate(['is_published' => 'required|boolean'])['is_published'];
+        $business->update(['is_published' => (bool) $published]);
+
+        return back()->with('success', $published ? 'Your store is listed again.' : 'Your store is hidden from the public.');
+    }
+
+    public function update(UpdateBusinessRequest $request)
     {
         $user = auth()->user();
         $business = $user->business;
 
-        if (!$business) {
+        if (! $business) {
             return redirect()->back()->with('error', 'Business not found.');
         }
 
         // Tangani open_hours manual dari dua array: open_hours_keys dan open_hours_values
-        $open_hours = [];
-        $keys = $request->input('open_hours_keys', []);
-        $values = $request->input('open_hours_values', []);
-
-        foreach ($keys as $i => $key) {
-            if (!empty($key)) {
-                $rawTime = $values[$i] ?? '';
-
-                if ($rawTime) {
-                    try {
-                        // Pisahkan open & close time
-                        [$open, $close] = array_map('trim', explode('-', $rawTime));
-
-                        // Normalisasi titik ke colon
-                        $open  = str_replace('.', ':', $open);
-                        $close = str_replace('.', ':', $close);
-
-                        // Parse pakai Carbon
-                        $openTime  = \Carbon\Carbon::parse($open)->format('H:i');
-                        $closeTime = \Carbon\Carbon::parse($close)->format('H:i');
-
-                        // Gabung lagi ke format standar
-                        $time = $openTime . ' - ' . $closeTime;
-                    } catch (\Exception $e) {
-                        $time = $rawTime; // fallback kalau parsing gagal
-                    }
-                } else {
-                    $time = '';
-                }
-
-                $open_hours[$key] = $time;
-            }
-        }
-
         $existingGalleryIds = $business->galleries()->pluck('id')->toArray();
         $submittedGalleryIds = [];
 
         foreach ($request->input('gallery_data', []) as $index => $data) {
             $galleryImage = $request->file("gallery_data.$index.image");
 
-            if (!empty($data['id'])) {
+            if (! empty($data['id'])) {
                 // Update
                 $gallery = $business->galleries()->where('id', $data['id'])->first();
                 if ($gallery) {
-                    $gallery->title = $data['title'];
+                    $gallery->title = $data['title'] ?? '';
 
                     if ($galleryImage) {
                         Storage::disk('public')->delete($gallery->image);
@@ -104,7 +104,7 @@ class DashboardBusinessController extends Controller
                 if ($galleryImage) {
                     $path = $galleryImage->store('gallery-images', 'public');
                     $newGallery = $business->galleries()->create([
-                        'title' => $data['title'],
+                        'title' => $data['title'] ?? '',
                         'image' => $path,
                     ]);
                     $submittedGalleryIds[] = $newGallery->id;
@@ -120,55 +120,7 @@ class DashboardBusinessController extends Controller
         });
 
         // Validasi input
-        $validated = $request->validate([
-            'type_id' => 'required|exists:types,id',
-            'name' => 'required|string|max:255',
-            'status_mode' => 'required|in:auto,manual_open,manual_closed',
-            'description' => 'nullable|string',
-            'meta_keywords' => 'nullable|string|max:500',
-            'food_categories' => 'nullable|array',
-            'food_categories.*' => 'exists:food_categories,id',
-            'logo' => 'nullable|image|max:5120',
-
-            'country' => 'nullable|string|max:255',
-            'city' => 'nullable|string|max:255',
-            'address' => 'required|string',
-            'location' => 'required|url',
-            'iframe_url' => 'nullable|string|max:2048',
-            'latitude' => 'nullable|string|max:255',
-            'longitude' => 'nullable|string|max:255',
-
-            // Validasi repeater contact
-            'contact' => 'nullable|array',
-            'contact.*.type' => 'required|string|in:email,wa,telp,telegram',
-            'contact.*.details' => 'required|string|max:255',
-
-            'services' => 'nullable|array',
-            'services.*' => 'string',
-
-            'menu' => 'nullable|file|max:10240|mimes:pdf,jpeg,png,jpg,webp',
-
-            'open_hours_keys' => 'nullable|array',
-            'open_hours_keys.*' => 'nullable|string|max:100',
-            'open_hours_values' => 'nullable|array',
-            'open_hours_values.*' => 'nullable|string|max:100',
-
-            'order' => 'nullable|array',
-            'order.*.platform' => 'required|string',
-            'order.*.link' => 'nullable|url',
-            'order.*.name' => 'nullable|string',
-
-            'reserve' => 'nullable|array',
-            'reserve.*.platform' => 'required|string',
-            'reserve.*.link' => 'nullable|url',
-            'reserve.*.name' => 'nullable|string',
-
-            'media_social' => 'nullable|array',
-            'media_social.*.platform' => 'required|string',
-            'media_social.*.link' => 'required|url',
-
-
-        ]);
+        $validated = $request->validated();
 
         // Update kolom biasa
         $business->update([
@@ -186,7 +138,7 @@ class DashboardBusinessController extends Controller
             'longitude' => $validated['longitude'] ?? null,
             'contact' => $validated['contact'] ?? [], // simpan contact JSON array
 
-            'open_hours' => $open_hours,
+            'open_hours' => $request->openHours(),
             'services' => $request->input('services', []),
 
             'order' => $validated['order'] ?? [],
