@@ -12,6 +12,7 @@ use App\View\Composers\DashboardComposer;
 use App\View\Composers\NavbarComposer;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -37,6 +38,16 @@ class AppServiceProvider extends ServiceProvider
     {
         Business::observe(BusinessObserver::class);
         Order::observe(OrderObserver::class);
+
+        // Behind an HTTPS proxy or tunnel (cPanel, Tailscale Funnel) the request
+        // reaches PHP as plain http; keep generated URLs on https. Only for
+        // requests to the APP_URL host, so http://localhost keeps working.
+        $appUrl = (string) config('app.url');
+        if (! $this->app->runningInConsole()
+            && str_starts_with($appUrl, 'https://')
+            && request()->getHost() === parse_url($appUrl, PHP_URL_HOST)) {
+            URL::forceScheme('https');
+        }
 
         View::composer('components.site.navbar', NavbarComposer::class);
         View::composer('components.layouts.dashboard', DashboardComposer::class);
