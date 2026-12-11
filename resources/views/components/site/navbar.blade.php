@@ -34,7 +34,14 @@
                           class="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-white"></span>
                 </button>
 
-                @php $alerts = $nav['notifications'] + $nav['messages']; @endphp
+                <button type="button" @click="$store.notifications.show()" class="btn-ghost relative !px-3" aria-label="Open notifications"
+                        x-init="$store.notifications.unread = {{ (int) $nav['notifications'] }}">
+                    <i class="fa-regular fa-bell text-lg"></i>
+                    <span x-cloak x-show="$store.notifications.unread > 0" x-text="$store.notifications.unread"
+                          class="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-white"></span>
+                </button>
+
+                @php $alerts = $nav['messages']; @endphp
                 <div x-data="{ open: false }" class="relative" @keydown.escape.window="open = false">
                     <button type="button" @click="open = !open" class="btn-ghost relative !px-2 !py-1.5" :aria-expanded="open" aria-haspopup="menu">
                         <span class="grid h-8 w-8 place-items-center rounded-full bg-ink text-sm font-semibold text-white">
@@ -54,7 +61,6 @@
                             $menu = [
                                 ['My orders', route('orders.index'), 'fa-receipt', $nav['activeOrders']],
                                 ['Messages', route($nav['chatRoute']), 'fa-comments', $nav['messages']],
-                                ['Notifications', route('notifications.index'), 'fa-bell', $nav['notifications']],
                                 ['Profile', route('profile.edit'), 'fa-user', 0],
                             ];
                         @endphp

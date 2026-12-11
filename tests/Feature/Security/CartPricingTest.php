@@ -122,6 +122,34 @@ class CartPricingTest extends TestCase
         $this->assertEquals(46.50, $item->fresh()->total_price); // (12.50 + 3.00) x 3
     }
 
+    public function test_editing_a_line_changes_its_options_and_note_and_can_clear_the_note(): void
+    {
+        $this->addToCart([['id' => $this->extraEgg->id]], ['note' => 'Less spicy']);
+        $item = CartItem::sole();
+
+        // What the cart drawer's Edit dialog loads.
+        $this->getJson("/cart/item/{$item->id}")
+            ->assertOk()
+            ->assertJsonPath('cart_item.note', 'Less spicy')
+            ->assertJsonPath('cart_item.options.0.selected.0.id', $this->extraEgg->id)
+            ->assertJsonPath('all_option_groups.0.options.1.name', 'Rice');
+        $this->getJson('/cart')->assertJsonPath('cart.0.note', 'Less spicy');
+
+        $this->postJson("/cart/update/{$item->id}", [
+            'quantity' => 2,
+            'note' => 'No peanuts',
+            'options' => json_encode([['group_id' => $this->group->id, 'selected' => [['id' => $this->extraRice->id]]]]),
+        ])->assertOk();
+
+        $item->refresh();
+        $this->assertSame('No peanuts', $item->note);
+        $this->assertSame([$this->extraRice->id], array_column($item->options[0]['selected'], 'id'));
+        $this->assertEquals(31.00, $item->total_price); // (12.50 + 3.00) x 2
+
+        $this->postJson("/cart/update/{$item->id}", ['note' => ''])->assertOk();
+        $this->assertNull($item->fresh()->note);
+    }
+
     public function test_checkout_reprices_a_tampered_cart_from_the_database(): void
     {
         $cart = Cart::factory()->create(['user_id' => $this->customer->id, 'business_id' => $this->business->id]);

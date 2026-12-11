@@ -98,7 +98,63 @@
         </div>
     </section>
 
-    {{-- Near me --}}
+    {{-- Near me: a clustered map of every place when a Maps key is set, otherwise a nearest-places list --}}
+    @if (config('services.google_maps.key'))
+        <section class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8" aria-labelledby="near-title"
+                 x-data="businessMap({ key: @js(config('services.google_maps.key')), dataUrl: @js(route('api.map-businesses')) })">
+            <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                <div class="max-w-xl">
+                    <p class="eyebrow">Near you</p>
+                    <h2 id="near-title" class="mt-2 text-3xl font-bold">What's close by?</h2>
+                    <p class="mt-3 text-ink-soft">Every Indonesian place on Taste of Indonesia. Zoom in on a circle to see the places in it, or share your location to see what's near you. It's only used for this search.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="button" class="btn-primary" @click="locate()" :disabled="status !== 'ready' || locating">
+                        <i class="fa-solid fa-location-crosshairs"></i><span x-text="locating ? 'Locating…' : (located ? 'Update my location' : 'Use my location')"></span>
+                    </button>
+                    <label class="flex items-center gap-2 text-sm text-ink-soft">within
+                        <select x-model.number="radius" @change="applyRadius()" class="input w-auto rounded-full py-1.5">
+                            <option value="5">5 km</option><option value="10">10 km</option><option value="25">25 km</option><option value="50">50 km</option>
+                        </select>
+                    </label>
+                    <button type="button" x-cloak x-show="located" class="btn-ghost text-sm" @click="showAll()">Show all places</button>
+                </div>
+            </div>
+            <p x-cloak x-show="error" x-text="error" class="mt-4 text-sm text-red-700"></p>
+
+            <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <div class="relative h-[26rem] overflow-hidden rounded-3xl bg-sand shadow-card lg:col-span-2 lg:h-[34rem]">
+                    <div x-ref="map" class="h-full w-full" role="region" aria-label="Map of Indonesian places"></div>
+                    <div x-show="status !== 'ready'" class="absolute inset-0 grid place-items-center text-center text-sm text-ink-muted">
+                        <span x-show="status !== 'error'"><i class="fa-solid fa-map-location-dot mb-3 block text-4xl text-ink/15"></i>Loading the map…</span>
+                        <span x-cloak x-show="status === 'error'">The map couldn't load. <a href="{{ route('tokorestoran') }}" class="font-medium text-brand-600">Browse all places</a> instead.</span>
+                    </div>
+                </div>
+
+                <div class="card flex max-h-[26rem] flex-col overflow-hidden lg:max-h-[34rem]" aria-live="polite">
+                    <div class="border-b border-ink/5 px-5 py-4">
+                        <p class="font-semibold" x-text="status === 'ready' ? visible.length + (visible.length === 1 ? ' place' : ' places') + ' in this area' : 'Places in this area'"></p>
+                        <p class="text-xs text-ink-muted" x-text="located ? 'Nearest first' : 'Move or zoom the map to explore'"></p>
+                    </div>
+                    <ul class="flex-1 divide-y divide-ink/5 overflow-y-auto">
+                        <template x-for="place in visible" :key="place.id">
+                            <li>
+                                <button type="button" class="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-sand" @click="open(place.id)">
+                                    <img x-show="place.image" :src="place.image" alt="" class="h-11 w-11 shrink-0 rounded-xl bg-sand object-cover" loading="lazy" x-on:error="$el.style.visibility = 'hidden'">
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate font-medium" x-text="place.name"></span>
+                                        <span class="block truncate text-xs text-ink-muted" x-text="[place.km !== undefined ? place.km.toFixed(1) + ' km' : null, place.type, place.city].filter(Boolean).join(' · ')"></span>
+                                    </span>
+                                    <span x-show="place.rating" class="shrink-0 text-xs"><i class="fa-solid fa-star text-saffron"></i> <span x-text="place.rating"></span></span>
+                                </button>
+                            </li>
+                        </template>
+                    </ul>
+                    <p x-cloak x-show="status === 'ready' && visible.length === 0" class="px-5 py-8 text-center text-sm text-ink-muted">No places in this part of the map. Zoom out to see more.</p>
+                </div>
+            </div>
+        </section>
+    @else
     <section class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8" x-data="nearMe" aria-labelledby="near-title">
         <div class="card grid gap-8 p-8 lg:grid-cols-5 lg:p-10">
             <div class="lg:col-span-2">
@@ -144,6 +200,8 @@
             </div>
         </div>
     </section>
+
+    @endif
 
     {{-- About --}}
     <section id="about" class="bg-white">

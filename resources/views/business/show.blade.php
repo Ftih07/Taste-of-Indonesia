@@ -40,8 +40,10 @@
 
     @include('business.partials.hero')
 
-    <div x-data="{ tab: ['menu', 'info', 'reviews'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'menu' }"
-         @hashchange.window="if (['menu', 'info', 'reviews'].includes(location.hash.slice(1))) tab = location.hash.slice(1)">
+    <div id="store-sections" class="scroll-mt-16"
+         x-data="{ tab: ['menu', 'info', 'reviews'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'menu' }"
+         @hashchange.window="if (['menu', 'info', 'reviews'].includes(location.hash.slice(1))) tab = location.hash.slice(1)"
+         @show-store-tab.window="tab = $event.detail; history.replaceState(null, '', '#' + $event.detail); $el.scrollIntoView({ behavior: 'smooth' })">
         <div class="sticky top-16 z-30 border-b border-ink/5 bg-sand/95 backdrop-blur">
             <div class="mx-auto flex max-w-7xl gap-2 px-4 sm:px-6 lg:px-8" role="tablist" aria-label="Store sections">
                 @foreach ($tabs as $key => [$label, $count])

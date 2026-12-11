@@ -26,6 +26,29 @@ class HomePageTest extends TestCase
             ->assertSee('"@type":"WebSite"', false);
     }
 
+    public function test_the_map_lists_every_place_with_coordinates_and_escapes_nothing_itself(): void
+    {
+        $shown = Business::factory()->create(['name' => '<b>Warung</b>', 'latitude' => -37.81, 'longitude' => 144.96]);
+        Business::factory()->create(['latitude' => null, 'longitude' => null]);
+
+        $this->getJson(route('api.map-businesses'))
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.id', $shown->id)
+            // Raw text: the map's JavaScript escapes it when it builds the info card.
+            ->assertJsonPath('0.name', '<b>Warung</b>')
+            ->assertJsonPath('0.lat', -37.81)
+            ->assertJsonPath('0.url', route('business.show', $shown->slug));
+    }
+
+    public function test_home_shows_the_map_only_with_a_maps_key(): void
+    {
+        $this->get(route('home'))->assertOk()->assertDontSee('businessMap(', false)->assertSee('x-data="nearMe"', false);
+
+        config(['services.google_maps.key' => 'test-key']);
+        $this->get(route('home'))->assertOk()->assertSee('businessMap(', false)->assertDontSee('x-data="nearMe"', false);
+    }
+
     public function test_nearby_returns_closest_first_within_the_radius(): void
     {
         Business::factory()->create(['name' => 'CBD', 'latitude' => -37.8136, 'longitude' => 144.9631]);

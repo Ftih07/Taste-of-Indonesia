@@ -53,7 +53,7 @@
             @endif
 
             <div class="mt-6 flex flex-wrap gap-3">
-                <a href="#menu" class="btn-primary"><i class="fa-solid fa-utensils"></i>{{ $ordering['available'] ? 'Order from the menu' : 'See the menu' }}</a>
+                <a href="#menu" class="btn-primary" x-data @click.prevent="$dispatch('show-store-tab', 'menu')"><i class="fa-solid fa-utensils"></i>{{ $ordering['available'] ? 'Order from the menu' : 'See the menu' }}</a>
                 @if ($directions)
                     <a href="{{ $directions }}" target="_blank" rel="noopener" class="btn-secondary"><i class="fa-solid fa-diamond-turn-right"></i>Directions</a>
                 @endif

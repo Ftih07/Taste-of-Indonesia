@@ -62,6 +62,7 @@
 
     @auth
         <x-cart.drawer />
+        <x-notifications.drawer />
     @endauth
 
     {{-- Page scripts register Alpine components on 'alpine:init', so they load before Livewire starts Alpine. --}}

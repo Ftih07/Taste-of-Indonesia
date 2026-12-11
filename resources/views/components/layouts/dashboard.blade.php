@@ -8,7 +8,6 @@
         ? [
             ['Deliveries', route('partner.orders.index'), 'fa-motorcycle', request()->routeIs('partner.orders.*'), $panel['activeDeliveries'] ?? 0],
             ['Messages', route('chat.partner'), 'fa-comments', request()->routeIs('chat.partner'), $panel['messages'] ?? 0],
-            ['Notifications', route('notifications.index'), 'fa-bell', false, $panel['notifications'] ?? 0],
         ]
         : [
             ['Overview', route('dashboard'), 'fa-chart-line', request()->routeIs('dashboard'), 0],
@@ -51,9 +50,14 @@
         <a href="{{ $area === 'partner' ? route('partner.orders.index') : route('dashboard') }}" class="truncate font-display text-lg font-bold">
             <span class="text-brand-500">Taste</span> of Indonesia
         </a>
+        <button type="button" class="btn-ghost relative ml-auto !px-3" x-on:click="$store.notifications.show()" aria-label="Open notifications">
+            <i class="fa-regular fa-bell text-lg"></i>
+            <span x-cloak x-show="$store.notifications.unread > 0" x-text="$store.notifications.unread"
+                  class="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-white"></span>
+        </button>
         @php $alerts = collect($items)->sum(fn ($item) => $item[4]); @endphp
         @if ($alerts > 0)
-            <span class="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-brand-500 px-1.5 text-xs font-bold text-white">{{ $alerts }}</span>
+            <span class="grid h-6 min-w-6 place-items-center rounded-full bg-ink px-1.5 text-xs font-bold text-white" title="New orders and messages">{{ $alerts }}</span>
         @endif
     </header>
 
@@ -113,13 +117,13 @@
                     <i class="fa-solid fa-arrow-up-right-from-square w-5 text-center"></i>View my store
                 </a>
             @endif
+            <button type="button" class="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-white/65 hover:bg-white/5 hover:text-white"
+                    x-init="$store.notifications.unread = {{ (int) ($panel['notifications'] ?? 0) }}" x-on:click="menu = false; $store.notifications.show()">
+                <i class="fa-solid fa-bell w-5 text-center"></i><span class="flex-1 text-left">Notifications</span>
+                <span x-cloak x-show="$store.notifications.unread > 0" x-text="$store.notifications.unread"
+                      class="grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1.5 text-[11px] font-bold text-white"></span>
+            </button>
             @if ($area === 'seller')
-                <a href="{{ route('notifications.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2 text-white/65 hover:bg-white/5 hover:text-white">
-                    <i class="fa-solid fa-bell w-5 text-center"></i><span class="flex-1">Notifications</span>
-                    @if (($panel['notifications'] ?? 0) > 0)
-                        <span class="grid h-5 min-w-5 place-items-center rounded-full bg-white/15 px-1.5 text-[11px] font-bold">{{ $panel['notifications'] }}</span>
-                    @endif
-                </a>
                 <a href="{{ route('home') }}" class="flex items-center gap-3 rounded-xl px-3 py-2 text-white/65 hover:bg-white/5 hover:text-white">
                     <i class="fa-solid fa-house w-5 text-center"></i>Back to the site
                 </a>
@@ -139,6 +143,8 @@
             {{ $slot }}
         </main>
     </div>
+
+    <x-notifications.drawer />
 
     @stack('scripts')
     @livewireScripts

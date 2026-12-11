@@ -132,3 +132,12 @@
 @media (prefers-reduced-motion: reduce) {
     .success-check, .success-check i { animation: none; }
 }
+
+/* Home page map (resources/js/business-map.js): store names under the pins, shown only when zoomed in. */
+.map-pin-label {
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: 0 1px 4px rgb(13 13 37 / 0.2);
+    white-space: nowrap;
+}

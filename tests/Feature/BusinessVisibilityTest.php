@@ -24,6 +24,7 @@ class BusinessVisibilityTest extends TestCase
         $hidden = Business::factory()->create(['name' => 'Warung Tersembunyi', 'is_published' => false, 'latitude' => -37.82, 'longitude' => 144.97]);
 
         $this->get(route('tokorestoran'))->assertSee($listed->name)->assertDontSee($hidden->name);
+        $this->getJson(route('api.map-businesses'))->assertJsonFragment(['name' => $listed->name])->assertJsonMissing(['name' => $hidden->name]);
         $this->get(route('sitemap'))->assertSee($listed->slug)->assertDontSee($hidden->slug);
         $this->get(route('business.show', $hidden->slug))->assertNotFound();
     }

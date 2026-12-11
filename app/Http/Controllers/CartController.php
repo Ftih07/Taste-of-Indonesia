@@ -27,6 +27,7 @@ class CartController extends Controller
         $items = $query->get()->map(fn (CartItem $item) => [
             'id' => $item->id,
             'quantity' => $item->quantity,
+            'note' => $item->note,
             'unit_price' => $item->unit_price,
             'total_price' => $item->total_price,
             'options' => collect($item->options ?? [])
@@ -174,11 +175,12 @@ class CartController extends Controller
             'options' => $line->options,
         ]);
 
-        if (isset($validated['note'])) {
+        // array_key_exists: an emptied note arrives as null and must clear it.
+        if (array_key_exists('note', $validated)) {
             $item->note = $validated['note'];
         }
 
-        if (isset($validated['preference_if_unavailable'])) {
+        if (array_key_exists('preference_if_unavailable', $validated)) {
             $item->preference_if_unavailable = $validated['preference_if_unavailable'];
         }
 

@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\Events;
 use App\Models\FoodCategory;
 use App\Models\Gallery;
+use App\Models\GalleryBusiness;
 use App\Models\News;
 use App\Models\QnA;
 use App\Models\Type;
@@ -45,6 +46,39 @@ class HomeController extends Controller
     /**
      * Businesses within a radius of a point, nearest first (JSON for the home page).
      */
+    /**
+     * Every business with coordinates, for the home page map (clustered on
+     * the client). One query: the cover photo comes from a subquery.
+     */
+    public function mapBusinesses()
+    {
+        $businesses = Business::published()
+            ->with('type:id,title')
+            ->withAvg('testimonials', 'rating')
+            ->withCount('testimonials')
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->addSelect(['cover' => GalleryBusiness::select('image')
+                ->whereColumn('business_id', 'businesses.id')
+                ->orderBy('id')
+                ->limit(1)])
+            ->get();
+
+        return response()->json($businesses->map(fn (Business $business) => [
+            'id' => $business->id,
+            'name' => $business->name,
+            'url' => route('business.show', $business->slug),
+            'lat' => (float) $business->latitude,
+            'lng' => (float) $business->longitude,
+            'type' => $business->type?->title,
+            'city' => $business->city,
+            'image' => ($image = $business->getAttribute('cover') ?: $business->logo) ? asset('storage/'.$image) : null,
+            'rating' => $business->getAttribute('testimonials_avg_rating') ? round((float) $business->getAttribute('testimonials_avg_rating'), 1) : null,
+            'reviews' => (int) $business->getAttribute('testimonials_count'),
+            'takes_online_orders' => $business->takes_online_orders,
+        ]))->header('Cache-Control', 'public, max-age=300');
+    }
+
     public function getNearbyBusinesses(Request $request)
     {
         $validated = $request->validate([
