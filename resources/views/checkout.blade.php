@@ -34,6 +34,7 @@
             <input type="hidden" name="delivery_option" :value="option">
             <input type="hidden" name="shipping_lat" :value="option === 'delivery' ? lat : ''">
             <input type="hidden" name="shipping_lng" :value="option === 'delivery' ? lng : ''">
+            <input type="hidden" name="voucher_code" :value="voucher ? voucher.code : ''">
 
             <div class="space-y-6">
                 @if ($errors->any())
@@ -168,10 +169,38 @@
                     @endforeach
                 </ul>
 
+                {{-- Voucher: checked on the server, the totals below include it. --}}
+                <div class="border-t border-ink/5 py-4">
+                    <template x-if="!voucher">
+                        <div>
+                            <label for="voucher-code" class="text-sm font-semibold">Voucher code</label>
+                            <div class="mt-1.5 flex gap-2">
+                                <input id="voucher-code" type="text" x-model="voucherInput" x-on:input="voucherError = null" x-on:keydown.enter.prevent="applyVoucher()"
+                                       placeholder="e.g. SELAMATDATANG" maxlength="50" autocomplete="off" class="input uppercase">
+                                <button type="button" class="btn-secondary shrink-0 !px-4" x-on:click="applyVoucher()" :disabled="!voucherInput.trim() || voucherLoading">
+                                    <span x-text="voucherLoading ? '…' : 'Apply'"></span>
+                                </button>
+                            </div>
+                            <p x-show="voucherError" x-text="voucherError" class="mt-2 text-sm text-red-600" role="alert"></p>
+                        </div>
+                    </template>
+                    <template x-if="voucher">
+                        <div class="flex items-start gap-3 rounded-2xl bg-brand-50 px-4 py-3 text-sm">
+                            <i class="fa-solid fa-ticket mt-0.5 text-brand-500"></i>
+                            <div class="min-w-0 flex-1">
+                                <p class="font-semibold"><span x-text="voucher.code"></span> · <span x-text="voucher.summary"></span></p>
+                                <p class="text-ink-muted" x-text="voucher.name"></p>
+                            </div>
+                            <button type="button" class="text-ink-muted hover:text-ink" x-on:click="removeVoucher()" aria-label="Remove voucher"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </template>
+                </div>
+
                 <dl class="space-y-2 border-t border-ink/5 pt-4 text-sm">
                     <template x-for="[label, key] in breakdown" :key="key">
-                        <div class="flex justify-between">
-                            <dt class="text-ink-muted" x-text="label"></dt>
+                        <div class="flex justify-between" x-show="key !== 'discount' || (totals ?? pickupTotals).discount > 0"
+                             :class="key === 'discount' && 'text-brand-700'">
+                            <dt :class="key !== 'discount' && 'text-ink-muted'" x-text="key === 'discount' ? 'Voucher ' + (voucher?.code ?? '') : label"></dt>
                             <dd x-text="row(key)"></dd>
                         </div>
                     </template>
@@ -210,9 +239,16 @@
                     eta: null,
                     mapsReady: false,
                     submitting: false,
-                    breakdown: [['Subtotal', 'subtotal'], ['Delivery fee', 'delivery_fee'], ['Shipping (by weight)', 'shipping_cost'], ['Service fee', 'service_fee'], ['Card processing fee', 'card_fee']],
+                    voucher: null,
+                    voucherInput: @js(old('voucher_code', '')),
+                    voucherError: null,
+                    voucherLoading: false,
+                    basePickupTotals: null,
+                    breakdown: [['Subtotal', 'subtotal'], ['Voucher', 'discount'], ['Delivery fee', 'delivery_fee'], ['Shipping (by weight)', 'shipping_cost'], ['Service fee', 'service_fee'], ['Card processing fee', 'card_fee']],
 
                     init() {
+                        this.basePickupTotals = this.pickupTotals;
+                        if (this.voucherInput) this.applyVoucher(); // after a failed submit
                         if (!this.mapsKey) return; // suburb picker instead of the map
                         this.$watch('option', (value) => value === 'delivery' && this.loadMap());
                         if (this.option === 'delivery') this.loadMap();
@@ -252,10 +288,35 @@
                         return value === undefined || value === null ? '' : 'A$' + Number(value).toFixed(2);
                     },
 
-                    // Subtotal and service fee don't depend on the address, so show them before a quote exists.
+                    // Subtotal, voucher and service fee don't depend on the address, so show them before a quote exists.
                     row(key) {
-                        if (this.totals) return this.money(this.totals[key]);
-                        return ['subtotal', 'service_fee'].includes(key) ? this.money(this.pickupTotals[key]) : '—';
+                        const totals = this.totals ?? (['subtotal', 'discount', 'service_fee'].includes(key) ? this.pickupTotals : null);
+                        if (!totals) return '—';
+                        return key === 'discount' ? '−' + this.money(totals.discount) : this.money(totals[key]);
+                    },
+
+                    async applyVoucher() {
+                        const code = this.voucherInput.trim();
+                        if (!code) return;
+                        this.voucherLoading = true;
+                        this.voucherError = null;
+                        try {
+                            const { data } = await window.axios.post(@js(route('checkout.voucher')), { business_id: this.businessId, voucher_code: code });
+                            this.voucher = data.voucher;
+                            this.pickupTotals = data.pickup_totals;
+                            if (this.lat !== null) this.fetchQuote();
+                        } catch (e) {
+                            this.voucherError = e.response?.data?.error ?? e.response?.data?.message ?? 'That voucher could not be applied.';
+                        } finally {
+                            this.voucherLoading = false;
+                        }
+                    },
+
+                    removeVoucher() {
+                        this.voucher = null;
+                        this.voucherInput = '';
+                        this.pickupTotals = this.basePickupTotals;
+                        if (this.lat !== null) this.fetchQuote();
                     },
 
                     loadMap() {
@@ -308,6 +369,7 @@
                         try {
                             const { data } = await window.axios.post(@js(route('shipping.calculate')), {
                                 business_id: this.businessId, shipping_lat: this.lat, shipping_lng: this.lng, delivery_option: 'delivery',
+                                voucher_code: this.voucher?.code ?? null,
                             });
                             const tooFar = Object.values(this.maxDistances).filter((product) => product.max_distance && data.distance_km > product.max_distance);
                             this.quote = data;

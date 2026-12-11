@@ -177,6 +177,7 @@ Route::middleware(['auth', 'verified', 'check.role:customer,seller,superadmin'])
     Route::get('/checkout/{business}', [CheckoutController::class, 'showCheckout'])->name('checkout.show');
     Route::post('/checkout/process', [CheckoutController::class, 'checkout'])->name('checkout.process');
     Route::post('/shipping/calculate', [CheckoutController::class, 'calculateShipping'])->name('shipping.calculate');
+    Route::post('/checkout/voucher', [CheckoutController::class, 'voucher'])->middleware('throttle:20,1')->name('checkout.voucher');
 });
 
 /*

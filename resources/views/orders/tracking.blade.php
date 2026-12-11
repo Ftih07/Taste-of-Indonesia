@@ -25,13 +25,7 @@
         : $order->items->sum(fn ($item) => ($item->product->weight ?? 0) * $item->quantity);
     $volume = $order->total_volume ?? $order->items->sum(fn ($item) => ($item->product->volume ?? 0) * $item->quantity);
 
-    $rows = [
-        'Subtotal' => $order->subtotal,
-        'Delivery fee' => $order->delivery_fee,
-        'Shipping (by weight)' => $order->shipping_cost,
-        'Service fee' => $order->order_fee,
-        'Card processing fee' => $order->gross_price - $order->total_price,
-    ];
+    $rows = $order->priceRows();
     $callStore = $order->business?->phoneLink();
     $pickup = $order->pickupBusiness ?? $order->business;
 @endphp
@@ -167,7 +161,7 @@
                     <h2 class="text-xl font-bold">Payment</h2>
                     <dl class="mt-4 space-y-2 text-sm">
                         @foreach ($rows as $label => $amount)
-                            <div class="flex justify-between"><dt class="text-ink-muted">{{ $label }}</dt><dd>A${{ number_format($amount, 2) }}</dd></div>
+                            <div class="flex justify-between"><dt class="text-ink-muted">{{ $label }}</dt><dd @class(['text-brand-700' => $amount < 0])>{{ $amount < 0 ? '−' : '' }}A${{ number_format(abs($amount), 2) }}</dd></div>
                         @endforeach
                     </dl>
                     <div class="mt-4 flex items-baseline justify-between border-t border-ink/5 pt-4">

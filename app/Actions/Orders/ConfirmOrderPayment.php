@@ -8,6 +8,7 @@ use App\Models\Activity;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\Checkout\Vouchers;
 use App\Services\Payments\PaymentGateway;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +25,7 @@ class ConfirmOrderPayment
         private readonly PaymentGateway $gateway,
         private readonly MarkOrderPaymentCanceled $markCanceled,
         private readonly StoreInvoice $storeInvoice,
+        private readonly Vouchers $vouchers,
     ) {}
 
     /**
@@ -60,6 +62,12 @@ class ConfirmOrderPayment
                 return false;
             }
 
+            // Two checkouts with the same voucher can race; the one confirmed
+            // second loses if that used up the voucher (the voucher row is locked).
+            if ($order->voucher_id && $this->vouchers->exhaustedFor($order)) {
+                return 'voucher_used_up';
+            }
+
             $payment->update(['status' => PaymentStatus::Pending->value]);
 
             Activity::create([
@@ -81,7 +89,14 @@ class ConfirmOrderPayment
             return true;
         });
 
-        if ($confirmedNow) {
+        if ($confirmedNow === 'voucher_used_up') {
+            $this->gateway->cancel((string) $payment->transaction_id);
+            $this->markCanceled->handle($order);
+
+            return false;
+        }
+
+        if ($confirmedNow === true) {
             $order = $order->fresh(['items.product', 'business', 'user', 'payment']);
             $this->storeInvoice->handle($order);
             OrderPlaced::dispatch($order);

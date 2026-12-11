@@ -211,12 +211,13 @@
                 <dl class="mt-4 space-y-2 text-sm">
                     @foreach (array_filter([
                         'Items' => $order->subtotal,
+                        'Voucher '.$order->voucher_code.' (from your payout)' => $order->discount > 0 ? -$order->discount : null,
                         'Delivery fee' => $order->delivery_fee > 0 ? $order->delivery_fee : null,
                         'Shipping by weight' => $order->shipping_cost > 0 ? $order->shipping_cost : null,
                         'Tax' => $order->tax > 0 ? $order->tax : null,
                         'Service fee (Taste of Indonesia)' => $order->order_fee > 0 ? $order->order_fee : null,
                     ], fn ($value) => $value !== null) as $label => $value)
-                        <div class="flex justify-between gap-4"><dt class="text-ink-muted">{{ $label }}</dt><dd>A${{ number_format($value, 2) }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-ink-muted">{{ $label }}</dt><dd>{{ $value < 0 ? '−' : '' }}A${{ number_format(abs($value), 2) }}</dd></div>
                     @endforeach
                     <div class="flex justify-between gap-4 border-t border-ink/5 pt-2"><dt class="text-ink-muted">Order total</dt><dd>A${{ number_format($order->total_price, 2) }}</dd></div>
                     @foreach ($order->refunds as $refund)

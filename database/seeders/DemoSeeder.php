@@ -25,6 +25,7 @@ use App\Models\QnA;
 use App\Models\Testimonial;
 use App\Models\Type;
 use App\Models\User;
+use App\Models\Voucher;
 use App\Services\Checkout\OrderPricing;
 use Carbon\CarbonInterface;
 use Database\Seeders\Demo\PlaceholderImage;
@@ -195,6 +196,16 @@ class DemoSeeder extends Seeder
             $this->history($store, $count, $reviews[$store->id] ?? []);
         }
         $this->liveOrders($minang, $toko, $customer);
+
+        // Vouchers (the stores bear the discount): one to try at checkout, one that has run out.
+        Voucher::create([
+            'code' => 'SELAMATDATANG', 'name' => 'Welcome offer: 15% off your first order', 'discount_type' => 'percent',
+            'discount_value' => 15, 'max_discount' => 10, 'min_subtotal' => 20, 'per_customer_limit' => 1,
+        ])->businesses()->attach([$minang->id, $jawa->id, $toko->id, $kopi->id]);
+        Voucher::create([
+            'code' => 'MERDEKA17', 'name' => 'Independence Day: A$5 off', 'discount_type' => 'fixed', 'discount_value' => 5,
+            'starts_at' => now()->subMonths(4), 'ends_at' => now()->subMonths(4)->addDays(3),
+        ])->businesses()->attach([$minang->id, $bali->id, $sate->id]);
         $this->order($jawa, $this->customers[4], [['Soto Ayam Lamongan', 2], ['Tempe Mendoan (5)', 1]], 'delivery', DeliveryStatus::Waiting, PaymentStatus::Pending, now()->subMinutes(40));
         $this->order($mie, $this->customers[5], [['Mie Ayam Bakso', 1], ['Pangsit Goreng (6)', 1]], 'pickup', DeliveryStatus::Waiting, PaymentStatus::Pending, now()->subMinutes(15));
         $this->order($geprek, $customer, [['Ayam Geprek Sambal Bawang', 2]], 'delivery', DeliveryStatus::Confirmed, PaymentStatus::Paid, now()->subMinutes(55), FulfilledBy::Seller);

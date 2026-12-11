@@ -15,6 +15,9 @@
 | | |
 |:--|--:|
 | Items | A${{ number_format($order->subtotal, 2) }} |
+@if ((float) $order->discount > 0)
+| Voucher {{ $order->voucher_code }} | −A${{ number_format($order->discount, 2) }} |
+@endif
 @if ($delivery > 0)
 | Delivery | A${{ number_format($delivery, 2) }} |
 @endif

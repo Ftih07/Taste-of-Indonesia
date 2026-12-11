@@ -31,6 +31,9 @@ class Order extends Model
         'order_number',
         'invoice_path', // ✅ tambahin
         'subtotal',
+        'voucher_id',
+        'voucher_code',
+        'discount',
         'tax',
         'total_weight_actual',
         'total_volume',
@@ -57,6 +60,30 @@ class Order extends Model
         'delivery_status' => DeliveryStatus::class,
         'fulfilled_by' => FulfilledBy::class,
     ];
+
+    /** @return BelongsTo<Voucher, $this> */
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class);
+    }
+
+    /**
+     * The price lines customers see (order page, payment, success), in AUD;
+     * a voucher shows as a negative line. The total is gross_price.
+     *
+     * @return array<string, float>
+     */
+    public function priceRows(): array
+    {
+        return array_filter([
+            'Subtotal' => (float) $this->subtotal,
+            'Voucher '.$this->voucher_code => (float) $this->discount > 0 ? -(float) $this->discount : null,
+            'Delivery fee' => (float) $this->delivery_fee,
+            'Shipping (by weight)' => (float) $this->shipping_cost,
+            'Service fee' => (float) $this->order_fee,
+            'Card processing fee' => (float) $this->gross_price - (float) $this->total_price,
+        ], fn ($amount) => $amount !== null);
+    }
 
     /** @return BelongsTo<Cart, $this> */
     public function cart(): BelongsTo

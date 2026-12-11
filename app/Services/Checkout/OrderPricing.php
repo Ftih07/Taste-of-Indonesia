@@ -40,16 +40,25 @@ class OrderPricing
         return (int) round((float) $business->price_per_kg * 100 * $weight->chargeableKg());
     }
 
-    public function totals(Cart $cart, int $deliveryFeeCents): OrderTotals
+    public function subtotal(Cart $cart): int
     {
-        $subtotal = (int) $cart->items->sum(fn ($item) => (int) round((float) $item->total_price * 100));
+        return (int) $cart->items->sum(fn ($item) => (int) round((float) $item->total_price * 100));
+    }
+
+    /**
+     * @param  int  $discountCents  voucher discount off the items subtotal (borne by the store)
+     */
+    public function totals(Cart $cart, int $deliveryFeeCents, int $discountCents = 0): OrderTotals
+    {
+        $subtotal = $this->subtotal($cart);
+        $discount = min($discountCents, $subtotal);
         $shippingCost = $this->shippingCost($cart->business, $this->weight($cart));
         $orderFee = (int) round((float) config('marketplace.order_fee') * 100);
         $tax = 0;
 
-        $total = $subtotal + $tax + $deliveryFeeCents + $shippingCost + $orderFee;
+        $total = $subtotal - $discount + $tax + $deliveryFeeCents + $shippingCost + $orderFee;
 
-        return new OrderTotals($subtotal, $tax, $deliveryFeeCents, $shippingCost, $orderFee, $total, $this->grossUp($total));
+        return new OrderTotals($subtotal, $tax, $deliveryFeeCents, $shippingCost, $orderFee, $total, $this->grossUp($total), $discount);
     }
 
     public function grossUp(int $netCents): int

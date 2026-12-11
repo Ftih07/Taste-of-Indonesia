@@ -5,7 +5,7 @@ namespace App\Services\Checkout;
 /**
  * Amounts for one order, in cents.
  *
- * total = subtotal + tax + delivery fee + shipping cost + order fee
+ * total = subtotal − discount + tax + delivery fee + shipping cost + order fee
  * gross = what the card is charged so that, after the card fee, the
  *         platform receives `total`
  */
@@ -19,6 +19,7 @@ final readonly class OrderTotals
         public int $orderFee,
         public int $total,
         public int $gross,
+        public int $discount = 0,
     ) {}
 
     /**
@@ -32,12 +33,13 @@ final readonly class OrderTotals
     /**
      * Breakdown for the checkout page, in AUD.
      *
-     * @return array{subtotal: float, delivery_fee: float, shipping_cost: float, service_fee: float, card_fee: float, total: float}
+     * @return array{subtotal: float, discount: float, delivery_fee: float, shipping_cost: float, service_fee: float, card_fee: float, total: float}
      */
     public function toArray(): array
     {
         return [
             'subtotal' => self::decimal($this->subtotal),
+            'discount' => self::decimal($this->discount),
             'delivery_fee' => self::decimal($this->deliveryFee),
             'shipping_cost' => self::decimal($this->shippingCost),
             'service_fee' => self::decimal($this->orderFee),

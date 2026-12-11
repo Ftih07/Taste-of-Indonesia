@@ -19,6 +19,7 @@ class CheckoutRequest extends FormRequest
             'shipping_lng' => ['required_if:delivery_option,delivery', 'nullable', 'numeric', 'between:-180,180'],
             'pickup_business_id' => ['nullable', 'integer'],
             'delivery_note' => ['nullable', 'string', 'max:1000'],
+            'voucher_code' => ['nullable', 'string', 'max:50'],
         ];
     }
 

@@ -100,6 +100,12 @@ class OrderResource extends Resource
                         ->disabled()
                         ->prefix('AUD'),
 
+                    TextInput::make('discount')
+                        ->label(fn (?Order $record) => 'Voucher discount'.($record?->voucher_code ? ' ('.$record->voucher_code.')' : '').', borne by the store')
+                        ->disabled()
+                        ->prefix('AUD')
+                        ->visible(fn (?Order $record) => (float) $record?->discount > 0),
+
                     TextInput::make('tax')
                         ->disabled()
                         ->prefix('AUD'),

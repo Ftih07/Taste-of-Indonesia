@@ -488,6 +488,12 @@
                     <td class="label">Subtotal:</td>
                     <td class="value">${{ number_format($order->subtotal, 2) }}</td>
                 </tr>
+                @if ((float) $order->discount > 0)
+                    <tr>
+                        <td class="label">Voucher {{ $order->voucher_code }}:</td>
+                        <td class="value">-${{ number_format($order->discount, 2) }}</td>
+                    </tr>
+                @endif
                 <tr>
                     <td class="label">Delivery Fee:</td>
                     <td class="value">${{ number_format($order->delivery_fee, 2) }}</td>

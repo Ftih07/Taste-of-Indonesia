@@ -9,11 +9,13 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Services\Cart\CartPricingService;
+use App\Services\Checkout\AppliedVoucher;
 use App\Services\Checkout\OrderPricing;
 use App\Services\Checkout\OrderTotals;
 use App\Services\Checkout\ParcelWeight;
 use App\Services\Checkout\ShippingCalculator;
 use App\Services\Checkout\ShippingQuote;
+use App\Services\Checkout\Vouchers;
 use App\Services\Payments\PaymentAuthorization;
 use App\Services\Payments\PaymentGateway;
 use Illuminate\Support\Facades\DB;
@@ -22,8 +24,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Turns a customer's cart into an order awaiting payment: re-price the
- * cart, quote delivery, check stock/distance/opening hours, authorise the
- * card for the grossed-up total and store the order with its lines.
+ * cart, quote delivery, check stock/distance/opening hours, apply a voucher
+ * code, authorise the card for the grossed-up total and store the order
+ * with its lines.
  *
  * The order starts as payment "incomplete"; ConfirmOrderPayment moves it on
  * once the card is authorised.
@@ -35,6 +38,7 @@ class PlaceOrder
         private readonly ShippingCalculator $shipping,
         private readonly OrderPricing $pricing,
         private readonly PaymentGateway $gateway,
+        private readonly Vouchers $vouchers,
     ) {}
 
     /**
@@ -50,6 +54,7 @@ class PlaceOrder
         ?string $address = null,
         ?int $pickupBusinessId = null,
         ?string $note = null,
+        ?string $voucherCode = null,
     ): array {
         $cart->loadMissing('items.product', 'business');
         $this->cartPricing->reprice($cart);
@@ -59,8 +64,12 @@ class PlaceOrder
 
         $this->ensureCanBeOrdered($cart, $quote->distanceKm);
 
+        $voucher = filled($voucherCode)
+            ? $this->vouchers->apply((string) $voucherCode, $business, (int) $cart->user_id, $this->pricing->subtotal($cart))
+            : null;
+
         $weight = $this->pricing->weight($cart);
-        $totals = $this->pricing->totals($cart, $quote->deliveryFeeCents);
+        $totals = $this->pricing->totals($cart, $quote->deliveryFeeCents, $voucher->discountCents ?? 0);
 
         // Authorise the card now; the seller captures it when accepting the order.
         $authorization = $this->gateway->authorize(
@@ -70,19 +79,20 @@ class PlaceOrder
                 'user_id' => $cart->user_id,
                 'business_id' => $business->id,
                 'delivery_option' => $quote->option,
+                'voucher' => $voucher?->voucher->code,
             ],
         );
 
-        $order = $this->store($cart, $authorization, $quote, $totals, $weight, $note);
+        $order = $this->store($cart, $authorization, $quote, $totals, $weight, $note, $voucher);
 
         return [$order, $authorization];
     }
 
-    private function store(Cart $cart, PaymentAuthorization $authorization, ShippingQuote $quote, OrderTotals $totals, ParcelWeight $weight, ?string $note): Order
+    private function store(Cart $cart, PaymentAuthorization $authorization, ShippingQuote $quote, OrderTotals $totals, ParcelWeight $weight, ?string $note, ?AppliedVoucher $voucher): Order
     {
         $business = $cart->business;
 
-        return DB::transaction(function () use ($authorization, $business, $cart, $note, $quote, $totals, $weight) {
+        return DB::transaction(function () use ($authorization, $business, $cart, $note, $quote, $totals, $weight, $voucher) {
             $payment = Payment::create([
                 'payment_method' => 'stripe',
                 'status' => PaymentStatus::Incomplete->value,
@@ -96,6 +106,9 @@ class PlaceOrder
                 'pickup_business_id' => $quote->pickupBusinessId,
                 'order_number' => 'TOI-'.strtoupper(Str::random(8)),
                 'subtotal' => OrderTotals::decimal($totals->subtotal),
+                'voucher_id' => $voucher?->voucher->id,
+                'voucher_code' => $voucher?->voucher->code,
+                'discount' => OrderTotals::decimal($totals->discount),
                 'tax' => OrderTotals::decimal($totals->tax),
                 'delivery_fee' => OrderTotals::decimal($totals->deliveryFee),
                 'shipping_cost' => OrderTotals::decimal($totals->shippingCost),
