@@ -24,7 +24,7 @@ Marketplace + direktori bisnis kuliner Indonesia di Australia:
 | Email & queue | Mailable markdown (queue `database`, `afterCommit`), Mailpit di lokal, SMTP cPanel di production |
 | Lain-lain | simple-qrcode, intervention/image, spatie/image, Puppeteer (Node) untuk scraper |
 | Frontend | Blade + komponen, Tailwind 3 via Vite (design system di `tailwind.config.js` + `resources/css/app.css`), Alpine (dari Livewire), Font Awesome dari npm. Dua layout: `<x-layouts.public>` dan `<x-layouts.dashboard>` (seller + kurir). Bootstrap/jQuery/Tailwind CDN sudah dihapus (Fase 4) |
-| Dev env | Laravel Sail (Docker): web `:8080`, MySQL `:3307`, Vite `:5174`, Mailpit `:8026`, container `queue` + `scheduler` |
+| Dev env | Laravel Sail (Docker): web `:8081`, MySQL `:3308`, Vite `:5174`, Mailpit `:8026`, container `queue` + `scheduler` |
 | Production | Shared hosting cPanel: satu cron `schedule:run` yang juga mengosongkan queue (`QUEUE_WORKER_VIA_SCHEDULER`), lihat [DEPLOY-CPANEL.md](DEPLOY-CPANEL.md) |
 
 ## 3. Peta direktori (yang penting saja)

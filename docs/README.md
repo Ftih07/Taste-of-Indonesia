@@ -15,7 +15,7 @@ Panduan untuk Claude Code ada di [../CLAUDE.md](../CLAUDE.md).
 ## Quick start (lokal)
 
 ```bash
-./vendor/bin/sail up -d          # http://localhost:8080 · admin: /admin · MySQL: localhost:3307
+./vendor/bin/sail up -d          # http://localhost:8081 · admin: /admin · MySQL: localhost:3308
 ./vendor/bin/sail artisan test
 ./vendor/bin/sail npm run build
 ```

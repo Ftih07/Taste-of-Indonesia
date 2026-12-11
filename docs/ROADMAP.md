@@ -87,6 +87,15 @@ Keputusan alur dari pemilik project (lihat KNOWN-ISSUES §6, Fase 4):
 - [ ] Saat production dibuat: domain + HTTPS, email account + SPF/DKIM, Stripe live + webhook, Google Maps key, error monitoring (Sentry/Flare free tier).
 - [ ] Setelah deploy: `php artisan invoices:make-private` sekali, dan cek order lama `waiting` + `pending` sebelum scheduler menyala (lihat KNOWN-ISSUES §6).
 
+## Fitur lanjutan (10 Des 2026)
+
+- [x] Partner pengiriman per toko (otomatis setelah accept), toko *Managed by admin*, titipan pickup di toko rekanan (*Pickups here*).
+- [x] Peta "What's close by?" dengan cluster, panel notifikasi, verifikasi email, edit keranjang.
+- [x] `is_published`: seller/admin bisa menyembunyikan toko.
+- [x] Hapus akun mandiri (`/account/delete`), anonimisasi bila ada order.
+- [x] Voucher diskon (ditanggung toko, kode di checkout, batas per voucher).
+- [ ] Dari production lama, ditunda: API mobile (Sanctum) dan import bisnis dari Google Maps.
+
 ## Fase 5 — Testing
 
 Target realistis: ±40–60 feature test di jalur yang bernilai.

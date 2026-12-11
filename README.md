@@ -24,16 +24,19 @@ It began as a two-year-old production app with no tests, unauthenticated data ex
 - Delivery or pickup. The delivery fee follows each store's own rules (flat, per km or both, plus a weight charge). It uses Google Distance Matrix, or a suburb-based estimate when no Maps key is configured.
 - Card payment with Stripe (authorise now, capture when the store accepts). Order tracking, PDF invoices, and chat with the store or with support.
 - Password reset, Google sign-in, and email at each step: order received, accepted, on the way, delivered, cancelled, refunded.
+- Discount vouchers typed at checkout, a clustered map of nearby places, and self-service account deletion.
 
 **Stores (sellers)**
 - An onboarding checklist, menu and option-group management, and delivery and pickup settings.
 - Accept or reject orders within 12 hours. Unanswered orders are cancelled automatically and the card hold is released.
-- Deliver themselves or hand the order to a courier.
+- Deliver themselves, or have their delivery partner (an Indonesian export partner) pick orders up automatically.
+- Hide the store from the site, and see "Pickups here": partner stores' orders that customers collect at this store.
 - Revenue charts, best sellers, review replies, and a payouts page with an encrypted bank account and payout history.
 
 **Admin**
 - Approve new stores and ownership claims.
-- Assign couriers, refund orders (full or partial), and record payouts against each store's owed balance.
+- Link stores to delivery partners, run stores without an owner ("managed by admin"), refund orders (full or partial), and record payouts against each store's owed balance.
+- Create discount vouchers for chosen stores, with dates, minimum spend and usage limits.
 - Traffic analytics, a news/events/Q&A CMS, Excel/PDF/Word exports, and event registration with QR check-in.
 
 ## Tech stack
@@ -42,7 +45,7 @@ It began as a two-year-old production app with no tests, unauthenticated data ex
 - **Frontend:** Blade + Tailwind CSS + Alpine.js, built with Vite.
 - **Integrations:** Stripe (PaymentIntents with manual capture, refunds, webhooks), Google Maps / Distance Matrix, Google OAuth.
 - **Infrastructure:** database queue for all mail, scheduler for order expiry and clean-up, and dompdf for invoices. It runs on Laravel Sail locally and on plain cPanel shared hosting in production ([deploy guide](docs/DEPLOY-CPANEL.md)).
-- **Quality:** 262 feature tests, Larastan level 5 and Pint, all run in GitHub Actions against MySQL.
+- **Quality:** 319 feature tests, Larastan level 5 and Pint, all run in GitHub Actions against MySQL.
 
 ## How it's built
 
@@ -81,7 +84,7 @@ More detail: [architecture](docs/ARCHITECTURE.md), [database](docs/DATABASE.md),
 
 ## Running it locally
 
-Requirements: Docker. Ports are non-default (web `8080`, MySQL `3307`, Vite `5174`, Mailpit `8026`).
+Requirements: Docker. Ports are non-default (web `8081`, MySQL `3308`, Vite `5174`, Mailpit `8026`).
 
 ```bash
 git clone https://github.com/Ftih07/Taste-of-Indonesia.git && cd Taste-of-Indonesia
@@ -95,7 +98,7 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/htm
 ./vendor/bin/sail npm install && ./vendor/bin/sail npm run build
 ```
 
-Open http://localhost:8080. Emails land in Mailpit at http://localhost:8026. To reset the demo data: `./vendor/bin/sail artisan demo:reset` (only runs on an empty database or one that already holds the demo data).
+Open http://localhost:8081. Emails land in Mailpit at http://localhost:8026. To reset the demo data: `./vendor/bin/sail artisan demo:reset` (only runs on an empty database or one that already holds the demo data).
 
 ### Demo accounts
 
@@ -105,7 +108,7 @@ All demo accounts use the password `Demo12345`.
 |---|---|---|
 | Customer | `customer@demo.test` | `/login` |
 | Seller (Rumah Makan Minang Jaya) | `seller@demo.test` | `/login` → `/dashboard` |
-| Courier | `courier@demo.test` | `/partner/login` |
+| Delivery partner (Nusantara Ekspor) | `courier@demo.test` | `/partner/login` |
 | Admin | `admin@demo.test` | `/admin` |
 
 The demo data is a made-up marketplace: ten Indonesian food businesses in Melbourne and Sydney (plus one waiting for approval), each with its own owner account (`mbok.sri@demo.test`, `made@demo.test`, … see `DemoSeeder`). It also has about 190 orders over three months, reviews with replies, chats, payouts, news, events and a month of page views for the admin charts. The same data is generated on every run. The food photos are Creative Commons images from Openverse, credited on `/image-credits` (shown in demo mode) and in `database/seeders/Demo/images/credits.json`.
@@ -113,7 +116,7 @@ The demo data is a made-up marketplace: ten Indonesian food businesses in Melbou
 The demo works without any API keys:
 - Without a Google Maps key, checkout asks for a suburb and estimates the distance.
 - Payments need Stripe test keys (`STRIPE_KEY`, `STRIPE_SECRET`) in `.env`. Pay with card `4242 4242 4242 4242`, any future date and any CVC.
-- For webhooks, run `stripe listen --forward-to localhost:8080/stripe/webhook` and put the printed secret in `STRIPE_WEBHOOK_SECRET`.
+- For webhooks, run `stripe listen --forward-to localhost:8081/stripe/webhook` and put the printed secret in `STRIPE_WEBHOOK_SECRET`.
 
 Setting `APP_DEMO=true` shows a demo banner, lists the demo accounts on the sign-in page, and resets the data every night at 04:00.
 

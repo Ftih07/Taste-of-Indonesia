@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Host (dari laptop/DBeaver) | `localhost:3307` |
+| Host (dari laptop/DBeaver) | `localhost:3308` |
 | Host (dari container app) | `mysql:3306` |
 | DB / user / password | `rasaindonesia` / `sail` / `password` |
 | DB untuk test | `testing` (dibuat otomatis oleh Sail, di-set di `phpunit.xml`) |
@@ -44,6 +44,7 @@ erDiagram
     orders ||--o{ order_items : contains
     products ||--o{ order_items : ""
     users |o--o{ orders : "partner_id (kurir)"
+    users |o--o{ businesses : "partner_id (partner pengiriman)"
     orders |o--o| testimonials : "review terverifikasi"
     businesses ||--o{ testimonials : ""
     testimonials ||--o{ testimonial_likes : ""
@@ -64,7 +65,7 @@ erDiagram
 | Auth & role | `users`, `roles`, `role_user`, `password_reset_tokens`, `sessions`, `personal_access_tokens` | 8 user |
 | Direktori bisnis | `businesses`, `types`, `food_categories`, `business_food_category`, `gallery_businesses`, `business_claims`, `qr_links`, `stickers`, `virtual_pickup_locations` | 19 bisnis |
 | Katalog | `products`, `categories`, `category_product`, `product_option_groups`, `product_options`, `product_option_group_product` | 12 produk |
-| Transaksi | `carts`, `cart_items`, `orders`, `order_items`, `payments`, `refunds`, `payouts` | 22 order |
+| Transaksi | `carts`, `cart_items`, `orders`, `order_items`, `payments`, `refunds`, `payouts`, `vouchers`, `business_voucher` | 22 order |
 | Sosial | `testimonials`, `testimonial_images`, `testimonial_likes`, `testimonial_users` (legacy), `chats`, `messages`, `notifications`, `activities` | 108 pesan |
 | CMS | `news`, `events`, `galleries`, `qn_a_s` | — |
 | Prosperity Expo | `participant_register_prosperity_expo`, `prosperity_expo_sent_emails` | 465 email |
@@ -79,6 +80,9 @@ erDiagram
 ### `businesses`
 - `slug` (unique), dibuat sekali saat create (`HasStableSlug`).
 - `type_id` → `types` (RESTRICT), `qr_link_id` → `qr_links` (SET NULL), `user_id` → `users` (nullable; null berarti bisnis belum diklaim).
+- `partner_id` → `users` (SET NULL, nullable): partner pengiriman (perusahaan ekspor, role `partner`) yang mengantar order delivery toko ini; diisi admin. Kosong = toko mengantar sendiri / pickup. One-to-many: satu partner bisa untuk banyak toko (`User::deliveryStores()`), satu toko maksimal satu partner (`Business::partner()`).
+- `managed_by_admin` (bool, default false): toko yang dijalankan admin tanpa pemilik (mis. toko milik partner). Tetap bisa berjualan tanpa `user_id`, order barunya dikirim ke semua admin (notifikasi + email) dan di-accept di admin panel, tidak muncul di klaim. Menyalakannya ikut memverifikasi toko.
+- `is_published` (bool, default true, index): tampil di situs publik (direktori, home, peta, sitemap, klaim). Mati = tersembunyi, halaman hanya untuk pemilik/admin, tidak bisa dipesan. Diatur seller (*Store profile*) atau admin; otomatis mati saat pemilik menghapus akunnya.
 - `is_verified` = verifikasi pemilik. `orders_status` enum `not_requested | pending | approved | rejected` = izin berjualan (otomatis `approved` saat terverifikasi; `rejected` = dihentikan admin).
 - Rekening payout: `payout_account_name`, `payout_bsb`, `payout_account_number` (kolom `text`, cast `encrypted` dengan `APP_KEY`, `$hidden`).
 - `status_mode` enum `auto | manual_open | manual_closed`. Kolom `is_open` di tabel ini **tertimpa** oleh accessor `getIsOpenAttribute()` yang menghitung buka/tutup dari `open_hours`.
@@ -88,17 +92,21 @@ erDiagram
 
 ### `orders`
 - `order_number` unique, format `TOI-XXXXXXXX`.
-- Uang (`decimal(10,2)`, AUD): `subtotal`, `tax`, `delivery_fee`, `shipping_cost`, `order_fee`, `total_price`, `gross_price`. Rumusnya ada di [ARCHITECTURE.md §5.2](ARCHITECTURE.md#52-cart--checkout--order-inti-marketplace).
+- Uang (`decimal(10,2)`, AUD): `subtotal`, `discount`, `tax`, `delivery_fee`, `shipping_cost`, `order_fee`, `total_price`, `gross_price`. `total_price` = subtotal − discount + fee lain, jadi diskon voucher ditanggung toko (payout = total − order_fee − refund).
+- Voucher: `voucher_id` → `vouchers` (SET NULL), `voucher_code` (snapshot), `discount`. Rumusnya ada di [ARCHITECTURE.md §5.2](ARCHITECTURE.md#52-cart--checkout--order-inti-marketplace).
 - Logistik: `total_weight_actual`, `total_volume`, `total_weight_volumetric`, `chargeable_weight`, `shipping_lat/lng`, `delivery_option` enum `pickup | delivery`.
 - `delivery_status` enum `waiting | confirmed | assigned | pickup | on_delivery | delivered | canceled`. Nilai `pickup` ada di enum tapi tidak pernah dipakai kode.
 - `order_date` default `CURRENT_TIMESTAMP` (tidak di-set eksplisit oleh kode).
-- `fulfilled_by` enum `seller | courier` (diisi saat accept delivery).
+- `fulfilled_by` enum `seller | courier` (diisi saat accept delivery: `courier` bila toko punya `businesses.partner_id`).
 - `payment_id` → `payments` (SET NULL), `partner_id` → `users` (SET NULL), `pickup_business_id` → `businesses` (SET NULL).
 
 ### `payments`
 `status` enum `incomplete | pending | paid | failed`, `transaction_id` = Stripe PaymentIntent id. Relasinya 1:1 dengan order lewat `orders.payment_id`. `incomplete` = belum dibayar, `pending` = kartu diotorisasi (menunggu accept), `paid` = di-capture, `failed` = dibatalkan. Refund **tidak** mengubah status ini; lihat `refunds`.
 
 Data lokal (dump produksi, per 5 Des 2026): 9 order `confirmed` yang payment-nya masih `pending`. Kemungkinan statusnya diubah manual lewat admin lama tanpa capture Stripe, jadi datanya tidak konsisten (tidak diubah). Order `waiting` + `pending` lama sudah dibatalkan oleh `orders:expire-unaccepted`.
+
+### `vouchers` / `business_voucher`
+Kode diskon dari admin: `code` (unik, huruf besar), `discount_type` enum `percent | fixed` (`DiscountType`), `discount_value`, `max_discount` (batas untuk persen), `min_subtotal`, `usage_limit` (total, null = tak terbatas), `per_customer_limit` (default 1), `starts_at`/`ends_at`, `is_active`. Berlaku hanya di toko pada pivot `business_voucher` (CASCADE). Satu pemakaian = order dengan payment `pending`/`paid` yang tidak dibatalkan. Voucher yang sudah dipakai tidak bisa dihapus dari admin (matikan saja).
 
 ### `refunds`
 Satu baris per refund: `order_id` (RESTRICT), `amount` decimal(10,2), `reason`, `provider_refund_id` (unique, id refund Stripe), `refunded_by` → `users` (SET NULL; null = otomatis/webhook).
@@ -127,7 +135,7 @@ Sejak Fase 2, `Business` dan `Product` memakai **soft delete**, dan FK data keua
 | FK | Aturan |
 |---|---|
 | `businesses.type_id`, `orders.business_id`, `orders.user_id`, `order_items.product_id`, `payouts.business_id`, `refunds.order_id` | **RESTRICT**: hapus permanen ditolak selama masih ada data terkait |
-| `businesses.qr_link_id` | SET NULL |
+| `businesses.qr_link_id`, `businesses.partner_id` | SET NULL |
 | `orders.payment_id/partner_id/pickup_business_id`, `testimonials.replied_by`, `qr_links.business_id` | SET NULL |
 | FK lain (`products.business_id`, `cart_items.*`, `messages.chat_id`, …) | CASCADE (aman karena induknya di-soft-delete) |
 
