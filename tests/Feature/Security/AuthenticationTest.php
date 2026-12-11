@@ -3,6 +3,8 @@
 namespace Tests\Feature\Security;
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -23,15 +25,21 @@ class AuthenticationTest extends TestCase
             'password_confirmation' => 'abc',
         ])->assertSessionHasErrors(['username', 'password']);
 
+        Notification::fake();
+
         $this->post('/register', [
             'username' => 'siti@example.com',
             'password' => 'nasigoreng1',
             'password_confirmation' => 'nasigoreng1',
-        ])->assertRedirect(route('login'));
+        ])->assertRedirect(route('home'));
 
+        // Signed in straight away, with a link to confirm the address.
         $user = User::where('email', 'siti@example.com')->sole();
+        $this->assertAuthenticatedAs($user);
         $this->assertTrue($user->hasRole('customer'));
         $this->assertSame('siti', $user->name);
+        $this->assertFalse($user->hasVerifiedEmail());
+        Notification::assertSentTo($user, VerifyEmail::class);
     }
 
     public function test_login_matches_email_only_not_display_name(): void

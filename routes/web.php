@@ -3,6 +3,7 @@
 use App\Exports\BusinessesExport;
 use App\Http\Controllers\Api\EventCheckInController;
 use App\Http\Controllers\Api\ReviewScrapperController;
+use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -98,7 +99,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-password', [PasswordResetController::class, 'update'])->name('password.update');
 
     Route::get('/auth/google', [GoogleController::class, 'redirectToGoogle'])->name('google.redirect');
-    Route::get('/auth/google/callback', [GoogleController::class, 'handleGoogleCallback']);
+    Route::get('/auth/google/callback', [GoogleController::class, 'handleGoogleCallback'])->name('google.callback');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
@@ -114,6 +115,10 @@ Route::permanentRedirect('/testimonial/register', '/register');
 */
 
 Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])->middleware(['signed:relative', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])->middleware('throttle:6,1')->name('verification.send');
+
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
 
@@ -153,13 +158,17 @@ Route::middleware(['auth', 'check.role:customer'])->group(function () {
     // Review of a delivered order (URL kept for the existing orders page form).
     Route::post('/partner/orders/review', [OrderTrackingController::class, 'storeReview'])->name('partner.orders.review.store');
 
-    Route::get('/register-business', [BusinessController::class, 'create'])->name('business.register');
-    Route::post('/register-business', [BusinessController::class, 'store'])->name('business.register.store');
-    Route::get('/claim-business', [BusinessClaimController::class, 'create'])->name('business.claim');
-    Route::post('/claim-business', [BusinessClaimController::class, 'store'])->name('business.claim.store');
+    // A confirmed email is needed to list or claim a business.
+    Route::middleware('verified')->group(function () {
+        Route::get('/register-business', [BusinessController::class, 'create'])->name('business.register');
+        Route::post('/register-business', [BusinessController::class, 'store'])->name('business.register.store');
+        Route::get('/claim-business', [BusinessClaimController::class, 'create'])->name('business.claim');
+        Route::post('/claim-business', [BusinessClaimController::class, 'store'])->name('business.claim.store');
+    });
 });
 
-Route::middleware(['auth', 'check.role:customer,seller,superadmin'])->group(function () {
+// Checkout needs a confirmed email (browsing and the cart don't).
+Route::middleware(['auth', 'verified', 'check.role:customer,seller,superadmin'])->group(function () {
     Route::get('/cart/validate/{business}', [CartController::class, 'validateCart'])->name('cart.validate');
     Route::get('/checkout/{business}', [CheckoutController::class, 'showCheckout'])->name('checkout.show');
     Route::post('/checkout/process', [CheckoutController::class, 'checkout'])->name('checkout.process');

@@ -5,14 +5,19 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\RoleName;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\ReturnUrl;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class RegisterController extends Controller
 {
-    public function show()
+    public function show(Request $request)
     {
+        ReturnUrl::remember($request);
+
         return view('auth.register');
     }
 
@@ -24,6 +29,11 @@ class RegisterController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
             'address' => 'nullable|string|max:255',
             'contact' => 'nullable|string|max:255',
+        ], [
+            'username.email' => 'Enter a valid email address, like name@example.com. You sign in with it.',
+            'username.unique' => 'There is already an account with this email. Sign in instead, or reset the password.',
+        ], [
+            'username' => 'email',
         ]);
 
         $user = User::create([
@@ -36,6 +46,13 @@ class RegisterController extends Controller
 
         $user->addRole(RoleName::Customer->value);
 
-        return redirect()->route('login')->with('success', 'Account registered successfully!');
+        // Sends the confirmation link (VerifyEmail, themed in AppServiceProvider).
+        event(new Registered($user));
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('home'))
+            ->with('success', "Welcome! We sent a link to {$user->email}: confirm it before your first checkout.");
     }
 }

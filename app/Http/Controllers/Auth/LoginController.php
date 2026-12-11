@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Concerns\AuthenticatesByEmail;
 use App\Http\Controllers\Controller;
+use App\Support\ReturnUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -14,8 +15,10 @@ class LoginController extends Controller
 {
     use AuthenticatesByEmail;
 
-    public function show()
+    public function show(Request $request)
     {
+        ReturnUrl::remember($request);
+
         return view('auth.login');
     }
 

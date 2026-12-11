@@ -3,7 +3,7 @@
         <form method="POST" action="{{ route('login') }}" class="space-y-5">
             @csrf
             {{-- The field is named "username" for backwards compatibility; it holds the email. --}}
-            <x-form.input name="username" label="Email" type="text" autocomplete="username" required autofocus />
+            <x-form.input name="username" label="Email address" type="text" inputmode="email" autocomplete="username" placeholder="name@example.com" required autofocus />
             <x-form.input name="password" label="Password" type="password" autocomplete="current-password" required />
             <p class="-mt-3 text-right text-sm"><a href="{{ route('password.request') }}" class="font-medium text-brand-600 hover:underline">Forgot password?</a></p>
 

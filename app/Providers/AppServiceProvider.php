@@ -11,6 +11,7 @@ use App\Services\Payments\StripePaymentGateway;
 use App\View\Composers\DashboardComposer;
 use App\View\Composers\NavbarComposer;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -60,6 +61,23 @@ class AppServiceProvider extends ServiceProvider
             ->line('Someone (hopefully you) asked to reset the password for your Taste of Indonesia account.')
             ->action('Choose a new password', route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()]))
             ->line('The link works for '.config('auth.passwords.users.expire').' minutes. If you didn\'t ask for this, ignore this email: your password stays the same.')
+            ->salutation('Terima kasih, the Taste of Indonesia team'));
+
+        // Signed without scheme/host (route uses signed:relative), so links keep
+        // working behind HTTPS proxies and tunnels that reach PHP as plain http.
+        VerifyEmail::createUrlUsing(fn ($user) => url(URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes((int) config('auth.verification.expire', 60)),
+            ['id' => $user->getKey(), 'hash' => sha1($user->getEmailForVerification())],
+            absolute: false,
+        )));
+
+        VerifyEmail::toMailUsing(fn ($user, string $url) => (new MailMessage)
+            ->subject('Confirm your email for Taste of Indonesia')
+            ->greeting('Hi '.($user->name && ! str_contains($user->name, '@') ? strtok($user->name, ' ') : 'there').',')
+            ->line('Thanks for joining Taste of Indonesia. Confirm this is your email address so you can check out and list a business.')
+            ->action('Confirm my email', $url)
+            ->line('The link works for '.config('auth.verification.expire', 60).' minutes. If you didn\'t create an account, ignore this email.')
             ->salutation('Terima kasih, the Taste of Indonesia team'));
     }
 }

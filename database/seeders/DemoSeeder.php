@@ -213,7 +213,8 @@ class DemoSeeder extends Seeder
     {
         $user = User::firstOrCreate(['email' => $email], ['name' => $name, 'password' => self::PASSWORD, ...$extra]);
         $user->addRole($role);
-        $user->forceFill(['created_at' => now()->subMonths($monthsAgo)->subDays(mt_rand(0, 27))])->saveQuietly();
+        $joined = now()->subMonths($monthsAgo)->subDays(mt_rand(0, 27));
+        $user->forceFill(['created_at' => $joined, 'email_verified_at' => $joined])->saveQuietly();
 
         return $user;
     }

@@ -2,7 +2,8 @@
     <x-auth-card title="Create your account" subtitle="Order from Indonesian businesses near you, or list your own.">
         <form method="POST" action="{{ route('register') }}" class="space-y-5">
             @csrf
-            <x-form.input name="username" label="Email" type="email" autocomplete="email" required autofocus />
+            <x-form.input name="username" label="Email address" type="email" autocomplete="email" placeholder="name@example.com" required autofocus
+                          hint="You sign in with this email, and we send a link to confirm it before your first order." />
             <x-form.input name="password" label="Password" type="password" autocomplete="new-password" required
                           hint="At least 8 characters, with letters and numbers." />
             <x-form.input name="password_confirmation" label="Confirm password" type="password" autocomplete="new-password" required />
