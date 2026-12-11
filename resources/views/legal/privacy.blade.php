@@ -36,7 +36,8 @@
     <h2>Your choices and rights</h2>
     <ul>
         <li>You can see and update most of your details on your profile page.</li>
-        <li>You can ask for a copy of your personal information, ask us to correct it, or ask us to close your account by emailing <x-legal.field key="email" placeholder="contact email" />. We'll reply within 30 days.</li>
+        <li>You can ask for a copy of your personal information, or ask us to correct it, by emailing <x-legal.field key="email" placeholder="contact email" />. We'll reply within 30 days.</li>
+        <li>You can delete your account yourself from your profile (<a href="{{ route('account.delete') }}">Delete account</a>). Your personal details are erased; order records are kept without them for as long as tax law requires, and reviews stay as "Deleted user".</li>
     </ul>
 
     <h2>Complaints</h2>

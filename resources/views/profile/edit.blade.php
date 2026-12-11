@@ -37,5 +37,13 @@
                 <button type="submit" class="btn-primary">Save changes</button>
             </div>
         </form>
+
+        <div class="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 px-6 py-5">
+            <div>
+                <h2 class="font-bold text-red-700">Delete account</h2>
+                <p class="text-sm text-ink-muted">Erase your personal details and close this account.</p>
+            </div>
+            <a href="{{ route('account.delete') }}" class="btn-ghost text-red-600 hover:bg-red-50">Delete account…</a>
+        </div>
     </section>
 </x-layouts.public>

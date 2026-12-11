@@ -3,6 +3,7 @@
 use App\Exports\BusinessesExport;
 use App\Http\Controllers\Api\EventCheckInController;
 use App\Http\Controllers\Api\ReviewScrapperController;
+use App\Http\Controllers\Auth\DeleteAccountController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\LoginController;
@@ -122,6 +123,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/account/delete', [DeleteAccountController::class, 'show'])->name('account.delete');
+    Route::delete('/account', [DeleteAccountController::class, 'destroy'])->middleware('throttle:6,1')->name('account.destroy');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
