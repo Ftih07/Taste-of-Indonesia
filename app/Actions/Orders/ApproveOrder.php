@@ -14,24 +14,22 @@ use Illuminate\Validation\ValidationException;
 /**
  * Seller/admin accepts an order: reserve stock, capture the authorised
  * payment, mark it paid and confirmed.
+ *
+ * Who delivers follows from the store: a store with a delivery partner hands
+ * its delivery orders to that partner straight away (confirmed → assigned);
+ * any other store delivers them itself. Pickup orders have no deliverer.
  */
 class ApproveOrder
 {
     public function __construct(private readonly PaymentGateway $gateway) {}
 
     /**
-     * @param  FulfilledBy|null  $fulfilledBy  who delivers; required for delivery orders, ignored for pickup
-     *
      * @throws OrderStateException|ValidationException
      */
-    public function handle(Order $order, ?FulfilledBy $fulfilledBy = null): void
+    public function handle(Order $order): void
     {
-        if ($order->delivery_option === 'delivery' && $fulfilledBy === null) {
-            throw ValidationException::withMessages(['fulfilled_by' => 'Choose who will deliver this order.']);
-        }
-
-        DB::transaction(function () use ($order, $fulfilledBy) {
-            $order = Order::with('items', 'payment')->lockForUpdate()->findOrFail($order->id);
+        DB::transaction(function () use ($order) {
+            $order = Order::with('items', 'payment', 'business.partner')->lockForUpdate()->findOrFail($order->id);
 
             if ($order->payment?->status !== PaymentStatus::Pending || $order->delivery_status !== DeliveryStatus::Waiting) {
                 throw new OrderStateException('This order cannot be approved in its current state.');
@@ -57,11 +55,27 @@ class ApproveOrder
                 $products->get($productId)->decrement('stock', $quantity);
             }
 
+            $partner = $order->delivery_option === 'delivery' ? $order->business?->partner : null;
+            $partner = $partner?->hasRole('partner') ? $partner : null;
+
             $order->payment->update(['status' => PaymentStatus::Paid->value]);
             $order->update([
                 'delivery_status' => DeliveryStatus::Confirmed->value,
-                'fulfilled_by' => $order->delivery_option === 'delivery' ? $fulfilledBy?->value : null,
+                'fulfilled_by' => match (true) {
+                    $order->delivery_option !== 'delivery' => null,
+                    $partner !== null => FulfilledBy::Courier->value,
+                    default => FulfilledBy::Seller->value,
+                },
             ]);
+
+            // Two saves, so the customer hears "accepted" and then "handed to a
+            // delivery partner", and the partner gets the new job (NotifyOrderStatusChange).
+            if ($partner) {
+                $order->update([
+                    'partner_id' => $partner->id,
+                    'delivery_status' => DeliveryStatus::Assigned->value,
+                ]);
+            }
         });
     }
 }

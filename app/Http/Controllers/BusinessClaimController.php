@@ -22,6 +22,7 @@ class BusinessClaimController extends Controller
 
         return view('business.claim', [
             'businesses' => Business::whereNull('user_id')
+                ->where('managed_by_admin', false)
                 ->with('type:id,title')
                 ->orderBy('name')
                 ->get(['id', 'name', 'address', 'city', 'logo', 'type_id']),
@@ -41,7 +42,7 @@ class BusinessClaimController extends Controller
         $request->validate(['business_id' => 'required|integer|exists:businesses,id']);
         $business = Business::findOrFail($request->integer('business_id'));
 
-        if ($business->user_id !== null) {
+        if ($business->user_id !== null || $business->managed_by_admin) {
             return back()->with('error', 'This business already has an owner.');
         }
 

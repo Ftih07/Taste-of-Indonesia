@@ -6,7 +6,6 @@ use App\Actions\Orders\ApproveOrder;
 use App\Actions\Orders\OrderStateException;
 use App\Actions\Orders\RejectOrder;
 use App\Enums\DeliveryStatus;
-use App\Enums\FulfilledBy;
 use App\Enums\OrdersActivation;
 use App\Enums\PaymentStatus;
 use App\Enums\ShippingType;
@@ -109,10 +108,8 @@ class OrderDashboardController extends Controller
     {
         $this->authorize('manage', $order);
 
-        $request->validate(['fulfilled_by' => ['nullable', Rule::enum(FulfilledBy::class)]]);
-
         try {
-            $approveOrder->handle($order, $request->enum('fulfilled_by', FulfilledBy::class));
+            $approveOrder->handle($order);
         } catch (OrderStateException $e) {
             return back()->withErrors(['order' => $e->getMessage()]);
         } catch (ValidationException $e) {

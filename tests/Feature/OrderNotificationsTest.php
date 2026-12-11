@@ -31,7 +31,7 @@ class OrderNotificationsTest extends TestCase
         $order = Order::factory()->for($business)->create();
         OrderItem::factory()->for($order)->create();
 
-        $this->actingAs($seller)->patch(route('dashboard.orders.approve', $order), ['fulfilled_by' => 'seller'])->assertSessionHasNoErrors();
+        $this->actingAs($seller)->patch(route('dashboard.orders.approve', $order))->assertSessionHasNoErrors();
         $this->actingAs($seller)->patch(route('dashboard.orders.updateStatus', $order), ['delivery_status' => 'on_delivery']);
 
         $this->assertSame(

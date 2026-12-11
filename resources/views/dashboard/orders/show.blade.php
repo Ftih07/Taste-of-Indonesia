@@ -119,9 +119,11 @@
                         @method('PATCH')
                         @if ($pickup)
                             <button type="submit" class="btn-primary w-full"><i class="fa-solid fa-check"></i>Accept order</button>
+                        @elseif ($business->partner)
+                            <button type="submit" class="btn-primary w-full"><i class="fa-solid fa-check"></i>Accept order</button>
+                            <p class="pt-1 text-xs text-ink-muted"><i class="fa-solid fa-truck-fast mr-1"></i>{{ $business->partner->name }}, your delivery partner, picks it up and delivers it.</p>
                         @else
-                            <button type="submit" name="fulfilled_by" value="seller" class="btn-primary w-full"><i class="fa-solid fa-check"></i>Accept, I'll deliver it</button>
-                            <button type="submit" name="fulfilled_by" value="courier" class="btn-secondary w-full"><i class="fa-solid fa-motorcycle"></i>Accept and request a courier</button>
+                            <button type="submit" class="btn-primary w-full"><i class="fa-solid fa-check"></i>Accept, I'll deliver it</button>
                         @endif
                     </form>
                     <form method="POST" action="{{ route('dashboard.orders.reject', $order->id) }}" class="mt-2"
@@ -136,7 +138,7 @@
                         @if ($order->partner)
                             <span class="font-semibold text-ink">{{ $order->partner->name }}</span> collects this order and updates the delivery status. Have it packed and ready.
                         @else
-                            The Taste of Indonesia team is assigning a courier. Have the order packed and ready.
+                            The Taste of Indonesia team is choosing a delivery partner. Have the order packed and ready.
                         @endif
                     </p>
                 @elseif ($nextStatuses)

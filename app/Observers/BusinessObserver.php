@@ -11,6 +11,17 @@ use App\Models\User;
 class BusinessObserver
 {
     /**
+     * Admin-managed stores are approved by definition: turning the flag on
+     * verifies the store (creating/updating below then let it sell).
+     */
+    public function saving(Business $business): void
+    {
+        if ($business->managed_by_admin && $business->isDirty('managed_by_admin')) {
+            $business->is_verified = true;
+        }
+    }
+
+    /**
      * A business an admin creates already verified (Filament) sells straight away.
      */
     public function creating(Business $business): void
@@ -54,9 +65,12 @@ class BusinessObserver
                 $user->removeRole('seller');
             }
 
-            // An unowned business can't sell until someone claims it again.
-            $business->is_verified = false;
-            $business->orders_status = OrdersActivation::NotRequested;
+            // An unowned business can't sell until someone claims it again,
+            // unless the admins run it.
+            if (! $business->managed_by_admin) {
+                $business->is_verified = false;
+                $business->orders_status = OrdersActivation::NotRequested;
+            }
         }
     }
 

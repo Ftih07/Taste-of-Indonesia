@@ -5,7 +5,16 @@
 
 @include('emails.orders.partials.items', ['notes' => true])
 
+@if ($forAdmin)
+This store is managed by the admins: open the order in the admin panel to accept or reject it.
+@if ($order->delivery_option === 'delivery' && $order->business?->partner)
+Once accepted it goes to **{{ $order->business->partner->name }}** for delivery.
+@endif
+
+Store payout: **A${{ number_format($order->sellerPayout(), 2) }}**
+@else
 Your payout: **A${{ number_format($order->sellerPayout(), 2) }}**
+@endif
 
 The customer's card is authorised but not charged yet: accepting the order charges it.
 @if ($deadline)

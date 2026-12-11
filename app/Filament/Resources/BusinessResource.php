@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Enums\RoleName;
 use App\Filament\Resources\BusinessResource\Pages;
 use App\Filament\Resources\BusinessResource\RelationManagers;
 use App\Filament\Support\DeletionGuard;
@@ -616,6 +617,22 @@ class BusinessResource extends Resource
                                     ])
                                     ->columns(2),
 
+                                Forms\Components\Toggle::make('managed_by_admin')
+                                    ->label('Managed by admin')
+                                    ->helperText('For stores without their own owner (e.g. a delivery partner\'s store): admins get its new orders and accept them under Orders, it sells without an owner and can\'t be claimed. Turning this on also verifies the store.'),
+
+                                Select::make('partner_id')
+                                    ->label('Delivery partner')
+                                    ->relationship(
+                                        name: 'partner',
+                                        titleAttribute: 'name',
+                                        modifyQueryUsing: fn ($query) => $query->whereHas('roles', fn ($q) => $q->where('name', 'partner')),
+                                    )
+                                    ->preload()
+                                    ->searchable()
+                                    ->nullable()
+                                    ->helperText('Delivery orders of this store go to this partner automatically once accepted. Leave empty when the store delivers its own orders (or only offers pickup).'),
+
                                 Select::make('pickupLocations')
                                     ->label('Pickup Locations')
                                     ->multiple()
@@ -668,17 +685,21 @@ class BusinessResource extends Resource
                 Tables\Columns\TextColumn::make('user_id')
                     ->label('Status Klaim')
                     ->badge() // Aktifkan tampilan badge
-                    ->formatStateUsing(function ($state) {
-                        return $state === null ? 'Belum diklaim' : 'Sudah diklaim';
+                    ->getStateUsing(fn (Business $record) => match (true) {
+                        $record->user_id !== null => 'Sudah diklaim',
+                        $record->managed_by_admin => 'Dikelola admin',
+                        default => 'Belum diklaim',
                     })
-                    ->color(function ($state) {
-                        return $state === null ? 'warning' : 'success';
+                    ->color(fn (string $state) => match ($state) {
+                        'Belum diklaim' => 'warning',
+                        'Dikelola admin' => 'info',
+                        default => 'success',
                     }),
 
                 Tables\Columns\TextColumn::make('owner.name')
                     ->label('Pemilik')
                     ->default('-')
-                    ->formatStateUsing(fn ($state, $record) => $record->owner ? $record->owner->name : 'Belum diklaim')
+                    ->formatStateUsing(fn ($state, $record) => $record->owner ? $record->owner->name : ($record->managed_by_admin ? 'Admin' : 'Belum diklaim'))
                     ->sortable(),
 
                 // Displays the business logo.
@@ -1011,20 +1032,44 @@ class BusinessResource extends Resource
                     }),
             ])
             ->actions([
+                // Hand an unowned store to an account that will run it from the seller
+                // dashboard. One account runs one store; partners' stores that the
+                // admins run use "Managed by admin" instead.
                 Action::make('assignOwner')
                     ->label('Assign Kepemilikan')
                     ->icon('heroicon-o-user-plus')
-                    ->requiresConfirmation()
+                    ->modalDescription('The new owner runs this store from the seller dashboard (it is verified, and "Managed by admin" is turned off). One account can own one store: for a partner\'s store the admins run, turn on "Managed by admin" instead.')
                     ->form([
                         Select::make('user_id')
-                            ->label('Pilih Partner')
-                            ->options(User::whereHas('roles', fn ($q) => $q->where('name', 'partner'))
-                                ->pluck('name', 'id'))
+                            ->label('Owner')
                             ->searchable()
+                            ->getSearchResultsUsing(fn (string $search) => self::ownerCandidates()
+                                ->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))
+                                ->orderBy('name')
+                                ->limit(50)
+                                ->get()
+                                ->mapWithKeys(fn (User $user) => [$user->id => "{$user->name} ({$user->email})"]))
+                            ->getOptionLabelUsing(fn ($value) => ($user = User::find($value)) ? "{$user->name} ({$user->email})" : null)
+                            ->helperText('Search by name or email. Admins and accounts that already own a store are not listed.')
+                            ->rules([fn () => function (string $attribute, $value, \Closure $fail) {
+                                if (! self::ownerCandidates()->whereKey($value)->exists()) {
+                                    $fail('This account is an admin or already owns a store.');
+                                }
+                            }])
                             ->required(),
                     ])
-                    ->action(function ($record, array $data) {
-                        $record->update(['user_id' => $data['user_id']]);
+                    ->action(function (Business $record, array $data) {
+                        // BusinessObserver gives the new owner the seller role.
+                        $record->update(['user_id' => $data['user_id'], 'is_verified' => true, 'managed_by_admin' => false]);
+
+                        NotificationHelper::send(
+                            $data['user_id'],
+                            'You now manage '.$record->name,
+                            "An admin made you the owner of {$record->name}. Manage its menu and orders from your seller dashboard.",
+                            route('dashboard'),
+                        );
+
+                        Notification::make()->title('Owner assigned.')->success()->send();
                     })
                     ->hidden(fn ($record) => $record->user_id !== null), // sembunyi kalau udah ada owner
 
@@ -1036,9 +1081,9 @@ class BusinessResource extends Resource
                             $userId = $record->user_id;
                             $businessName = $record->name;
 
-                            // Cabut kepemilikan
+                            // Cabut kepemilikan (an admin-managed store keeps selling)
                             $record->user_id = null;
-                            $record->is_verified = false;
+                            $record->is_verified = $record->managed_by_admin;
                             $record->save();
 
                             // Hapus role seller dari user
@@ -1192,6 +1237,18 @@ class BusinessResource extends Resource
      * Defines the relationships to be managed with this resource.
      * Currently, no relation managers are defined.
      */
+    /**
+     * Accounts that can be made a store's owner: not admins, not already owning a store.
+     *
+     * @return Builder<User>
+     */
+    private static function ownerCandidates(): Builder
+    {
+        return User::query()
+            ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', [RoleName::Superadmin->value, RoleName::Admin->value]))
+            ->whereDoesntHave('business');
+    }
+
     public static function getRelations(): array
     {
         return [

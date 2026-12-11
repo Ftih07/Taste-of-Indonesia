@@ -9,9 +9,12 @@ use App\Enums\DeliveryStatus;
 use App\Enums\FulfilledBy;
 use App\Enums\PaymentStatus;
 use App\Filament\Resources\OrderResource\Pages;
+use App\Helpers\NotificationHelper;
+use App\Mail\Orders\DeliveryAssigned;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\ChatService;
+use App\Support\OrderStatusFlow;
 use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
@@ -29,6 +32,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\HtmlString;
 
 class OrderResource extends Resource
@@ -430,52 +434,49 @@ class OrderResource extends Resource
                     }),
             ])
             ->actions([
+                // Courier orders go to the store's delivery partner when accepted
+                // (ApproveOrder); admins can hand one to another partner until it leaves.
                 Tables\Actions\Action::make('assignPartner')
-                    ->label('Assign Partner')
+                    ->label(fn (Order $record) => $record->partner_id ? 'Change partner' : 'Assign partner')
                     ->icon('heroicon-o-user')
-                    ->requiresConfirmation()
-                    ->form([
+                    ->form(fn (Order $record) => [
                         Select::make('partner_id')
-                            ->relationship(
-                                'partner',
-                                'name',
-                                fn ($query) => $query->whereHas('roles', fn ($q) => $q->where('name', 'partner'))
-                            )
+                            ->label('Delivery partner')
+                            ->options(User::whereHas('roles', fn ($q) => $q->where('name', 'partner'))->orderBy('name')->pluck('name', 'id'))
+                            ->default($record->partner_id)
                             ->required(),
                     ])
-                    ->action(function ($record, array $data) {
-                        $record->update(array_filter([
-                            'partner_id' => $data['partner_id'],
-                            // Handing a confirmed order to a courier moves it to "Courier assigned" (customer is notified).
-                            'delivery_status' => $record->delivery_status === DeliveryStatus::Confirmed ? DeliveryStatus::Assigned->value : null,
-                        ]));
+                    ->action(function (Order $record, array $data) {
+                        $previous = $record->partner_id;
+                        $partnerId = (int) $data['partner_id'];
 
-                        self::messagePartner((int) $data['partner_id'], "Good on ya! Order #{$record->order_number} is now yours to handle.");
+                        if ($previous === $partnerId) {
+                            return;
+                        }
+
+                        $record->update([
+                            'partner_id' => $partnerId,
+                            // Handing a confirmed order to a partner moves it to "Courier assigned"; the observer tells everyone.
+                            'delivery_status' => DeliveryStatus::Assigned->value,
+                        ]);
+
+                        if ($previous) {
+                            self::messagePartner($previous, "Order #{$record->order_number} has been handed to another delivery partner.");
+
+                            // Status didn't change, so tell the new partner here.
+                            NotificationHelper::send($partnerId, 'New delivery', "Order #{$record->order_number} is now yours to deliver.", route('partner.orders.show', $record->id));
+                            Mail::to($record->partner)->queue(new DeliveryAssigned($record));
+                        }
+
+                        self::messagePartner($partnerId, "Order #{$record->order_number} is now yours to deliver.");
 
                         Notification::make()
-                            ->title('Partner assigned successfully')
+                            ->title('Delivery partner '.($previous ? 'changed' : 'assigned'))
                             ->success()
                             ->send();
                     })
-                    ->visible(fn ($record) => ! $record->partner),
-
-                Tables\Actions\Action::make('removePartner')
-                    ->label('Remove Partner')
-                    ->icon('heroicon-o-user')
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->action(function ($record) {
-                        $partner = $record->partner;
-                        $record->update(['partner_id' => null]);
-
-                        self::messagePartner($partner->id, "You've been unassigned from Order #{$record->order_number}.");
-
-                        Notification::make()
-                            ->title('Partner removed successfully')
-                            ->success()
-                            ->send();
-                    })
-                    ->visible(fn ($record) => $record->partner),
+                    ->visible(fn (Order $record) => OrderStatusFlow::isCourierOrder($record)
+                        && in_array($record->delivery_status, [DeliveryStatus::Confirmed, DeliveryStatus::Assigned], true)),
 
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
@@ -486,33 +487,9 @@ class OrderResource extends Resource
                     ->icon('heroicon-o-check')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->form(fn (Order $record) => $record->delivery_option === 'delivery' ? [
-                        Select::make('fulfilled_by')
-                            ->label('Who delivers?')
-                            ->options(FulfilledBy::options())
-                            ->default(FulfilledBy::Courier->value)
-                            ->required(),
-                    ] : [])
-                    ->action(function (Order $record, array $data) {
-                        try {
-                            app(ApproveOrder::class)->handle($record, FulfilledBy::tryFrom($data['fulfilled_by'] ?? ''));
-
-                            Notification::make()
-                                ->title('Payment confirmed successfully!')
-                                ->success()
-                                ->send();
-                        } catch (\Exception $e) {
-                            Notification::make()
-                                ->title('Failed to confirm payment')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    })
-                    ->visible(
-                        fn (Order $record) => $record->delivery_status === DeliveryStatus::Waiting &&
-                            $record->payment?->status === PaymentStatus::Pending
-                    ),
+                    ->modalDescription(fn (Order $record) => self::acceptDescription($record))
+                    ->action(fn (Order $record) => self::accept($record))
+                    ->visible(fn (Order $record) => self::awaitingAcceptance($record)),
 
                 // Cancel Payment
                 Tables\Actions\Action::make('cancelPayment')
@@ -520,26 +497,8 @@ class OrderResource extends Resource
                     ->icon('heroicon-o-x-mark')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->action(function (Order $record) {
-                        try {
-                            app(RejectOrder::class)->handle($record);
-
-                            Notification::make()
-                                ->title('Payment canceled successfully!')
-                                ->success()
-                                ->send();
-                        } catch (\Exception $e) {
-                            Notification::make()
-                                ->title('Failed to cancel payment')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    })
-                    ->visible(
-                        fn (Order $record) => $record->delivery_status === DeliveryStatus::Waiting &&
-                            $record->payment?->status === PaymentStatus::Pending
-                    ),
+                    ->action(fn (Order $record) => self::reject($record))
+                    ->visible(fn (Order $record) => self::awaitingAcceptance($record)),
 
                 Tables\Actions\Action::make('refund')
                     ->label('Refund')
@@ -623,6 +582,44 @@ class OrderResource extends Resource
 
         if ($chat) {
             ChatService::sendMessage($chat->id, User::supportAgent()->id, $text, 'system');
+        }
+    }
+
+    /**
+     * A paid-for order the store (or, for an admin-managed store, an admin) still has to accept.
+     */
+    public static function awaitingAcceptance(Order $order): bool
+    {
+        return $order->delivery_status === DeliveryStatus::Waiting
+            && $order->payment?->status === PaymentStatus::Pending;
+    }
+
+    public static function acceptDescription(Order $order): ?string
+    {
+        return $order->delivery_option === 'delivery' && $order->business?->partner
+            ? 'The order goes to '.$order->business->partner->name.' for delivery.'
+            : null;
+    }
+
+    /** Accept (capture the payment); shared by the table and the order page. */
+    public static function accept(Order $order): void
+    {
+        try {
+            app(ApproveOrder::class)->handle($order);
+            Notification::make()->title('Payment confirmed successfully!')->success()->send();
+        } catch (\Exception $e) {
+            Notification::make()->title('Failed to confirm payment')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    /** Reject (release the card hold); shared by the table and the order page. */
+    public static function reject(Order $order): void
+    {
+        try {
+            app(RejectOrder::class)->handle($order);
+            Notification::make()->title('Payment canceled successfully!')->success()->send();
+        } catch (\Exception $e) {
+            Notification::make()->title('Failed to cancel payment')->body($e->getMessage())->danger()->send();
         }
     }
 

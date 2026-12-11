@@ -54,7 +54,11 @@ class UserResource extends Resource
                         'purple' => 'courier',
                     ]),
             ])
-            ->filters([])
+            ->filters([
+                Tables\Filters\SelectFilter::make('role')
+                    ->relationship('roles', 'name')
+                    ->label('Role'),
+            ])
             ->actions([
                 Action::make('setPartner')
                     ->label('Assign Partner')

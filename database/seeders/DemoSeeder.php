@@ -76,7 +76,10 @@ class DemoSeeder extends Seeder
         ] as [$handle, $name]) {
             $this->customers[] = $this->user("{$handle}@demo.test", $name, 'customer', monthsAgo: mt_rand(4, 9));
         }
-        $courier = $this->user('courier@demo.test', 'Budi Santoso', 'partner', ['contact' => '0433 221 100']);
+        // Delivery partners: Indonesian export companies that deliver for the stores they work with.
+        $courier = $this->user('courier@demo.test', 'Nusantara Ekspor', 'partner', ['contact' => '0433 221 100']);
+        $jawaPartner = $this->user('partner2@demo.test', 'Jawa Dwipa Trading', 'partner', ['contact' => '0433 552 210']);
+        $sulawesiPartner = $this->user('partner3@demo.test', 'Sulawesi Rasa Export', 'partner', ['contact' => '0433 870 415']);
 
         $types = collect(['Restaurant', 'Shop', 'Cafe'])->mapWithKeys(fn ($title) => [$title => Type::firstOrCreate(['title' => $title])]);
         $cuisines = collect(['Halal', 'Padang', 'Javanese', 'Balinese', 'Street food', 'Desserts', 'Groceries', 'Noodles', 'Coffee', 'Manadonese'])
@@ -164,6 +167,13 @@ class DemoSeeder extends Seeder
             'flat_rate' => 6,
         ], ['Manadonese'], $cuisines, closedOn: 'Monday', monthsAgo: 1);
 
+        // Stores whose delivery orders go to a partner; the rest deliver themselves.
+        // Martabak Malam is pickup only: partner goods collected at Minang Jaya.
+        $toko->update(['partner_id' => $courier->id]);
+        $martabak->update(['partner_id' => $courier->id]);
+        $kopi->update(['partner_id' => $jawaPartner->id]);
+        $manado->update(['partner_id' => $sulawesiPartner->id]);
+
         // Waiting for admin approval (Filament → Business approvals).
         $tini = $this->user('tini@demo.test', 'Tini Rahayu', 'customer', monthsAgo: 0);
         Business::create([
@@ -182,9 +192,9 @@ class DemoSeeder extends Seeder
             [$minang, 46], [$jawa, 24], [$bali, 20], [$toko, 14], [$martabak, 16],
             [$sate, 18], [$mie, 15], [$geprek, 14], [$kopi, 12], [$manado, 7],
         ] as [$store, $count]) {
-            $this->history($store, $count, $reviews[$store->id] ?? [], $courier);
+            $this->history($store, $count, $reviews[$store->id] ?? []);
         }
-        $this->liveOrders($minang, $customer, $courier);
+        $this->liveOrders($minang, $toko, $customer);
         $this->order($jawa, $this->customers[4], [['Soto Ayam Lamongan', 2], ['Tempe Mendoan (5)', 1]], 'delivery', DeliveryStatus::Waiting, PaymentStatus::Pending, now()->subMinutes(40));
         $this->order($mie, $this->customers[5], [['Mie Ayam Bakso', 1], ['Pangsit Goreng (6)', 1]], 'pickup', DeliveryStatus::Waiting, PaymentStatus::Pending, now()->subMinutes(15));
         $this->order($geprek, $customer, [['Ayam Geprek Sambal Bawang', 2]], 'delivery', DeliveryStatus::Confirmed, PaymentStatus::Paid, now()->subMinutes(55), FulfilledBy::Seller);
@@ -465,7 +475,7 @@ class DemoSeeder extends Seeder
      *
      * @param  list<array{0: int, 1: string}>  $reviews  [rating, text]
      */
-    private function history(Business $store, int $count, array $reviews, User $courier): void
+    private function history(Business $store, int $count, array $reviews): void
     {
         $menu = $store->products()->pluck('name')->all();
         $reviewed = 0;
@@ -494,13 +504,17 @@ class DemoSeeder extends Seeder
                 continue;
             }
 
-            $fulfilledBy = $pickup ? null : (mt_rand(1, 3) === 1 ? FulfilledBy::Courier : FulfilledBy::Seller);
+            $fulfilledBy = match (true) {
+                $pickup => null,
+                $store->partner_id !== null => FulfilledBy::Courier,
+                default => FulfilledBy::Seller,
+            };
             $review = $reviews !== [] && mt_rand(1, 100) <= 38 ? $reviews[$reviewed++ % count($reviews)] : null;
 
             $order = $this->order(
                 $store, $buyer, $lines, $pickup ? 'pickup' : 'delivery',
                 $roll <= 6 ? DeliveryStatus::Canceled : DeliveryStatus::Delivered, PaymentStatus::Paid, $at,
-                $fulfilledBy, $fulfilledBy === FulfilledBy::Courier ? $courier : null,
+                $fulfilledBy, $fulfilledBy === FulfilledBy::Courier ? $store->partner : null,
                 review: $roll <= 6 ? null : $review,
             );
 
@@ -511,15 +525,18 @@ class DemoSeeder extends Seeder
         }
     }
 
-    /** The main demo store's dashboard: an order in every live state. */
-    private function liveOrders(Business $store, User $customer, User $courier): void
+    /**
+     * Orders in every live state: the main demo store delivers its own, the
+     * grocery store's deliveries are with its partner (courier portal).
+     */
+    private function liveOrders(Business $store, Business $partnerStore, User $customer): void
     {
         [$tom, $rina, $james] = array_slice($this->customers, 1, 3);
         $this->order($store, $customer, [['Nasi Rendang', 2], ['Es Cendol', 2]], 'delivery', DeliveryStatus::Waiting, PaymentStatus::Pending, now()->subMinutes(25), note: 'Pedas banget please!');
         $this->order($store, $tom, [['Nasi Padang Komplit', 1]], 'pickup', DeliveryStatus::Waiting, PaymentStatus::Pending, now()->subMinutes(70));
         $this->order($store, $customer, [['Nasi Gulai Ikan', 1], ['Gulai Nangka', 1]], 'delivery', DeliveryStatus::OnDelivery, PaymentStatus::Paid, now()->subHours(1), FulfilledBy::Seller);
-        $this->order($store, $rina, [['Nasi Rendang', 3]], 'delivery', DeliveryStatus::Assigned, PaymentStatus::Paid, now()->subHours(2), FulfilledBy::Courier, $courier);
-        $this->order($store, $james, [['Nasi Padang Komplit', 2]], 'delivery', DeliveryStatus::Confirmed, PaymentStatus::Paid, now()->subHours(3), FulfilledBy::Courier);
+        $this->order($partnerStore, $rina, [['Kecap Manis 600 ml', 2], ['Mi Goreng (5 pack)', 3]], 'delivery', DeliveryStatus::Assigned, PaymentStatus::Paid, now()->subHours(2), FulfilledBy::Courier, $partnerStore->partner);
+        $this->order($partnerStore, $james, [['Dried Chilli & Spices Pack', 1]], 'delivery', DeliveryStatus::OnDelivery, PaymentStatus::Paid, now()->subHours(3), FulfilledBy::Courier, $partnerStore->partner);
     }
 
     /**

@@ -110,7 +110,8 @@ class SellerDashboardTest extends TestCase
 
         $this->get(route('dashboard.orders.show', $order->id))
             ->assertOk()
-            ->assertSee('Accept and request a courier')
+            ->assertSee("Accept, I'll deliver it", false)
+            ->assertDontSee('request a courier')
             ->assertSee('No peanuts please')
             ->assertSee('Let the store suggest a replacement')
             ->assertDontSee('merchant_recommendation')
@@ -119,12 +120,12 @@ class SellerDashboardTest extends TestCase
 
     public function test_approve_errors_are_shown_on_the_order_page(): void
     {
-        $order = Order::factory()->for($this->business)->create(['delivery_status' => 'waiting']);
+        $order = Order::factory()->for($this->business)->create(['delivery_status' => 'confirmed']);
 
         $this->from(route('dashboard.orders.show', $order->id))
             ->followingRedirects()
             ->patch(route('dashboard.orders.approve', $order))
-            ->assertSee('Choose who will deliver this order.');
+            ->assertSee('This order cannot be approved in its current state.');
     }
 
     public function test_profile_saves_opening_hours_closed_days_and_photo_captions(): void

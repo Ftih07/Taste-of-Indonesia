@@ -61,6 +61,8 @@ class Business extends Model
         'order',            // Information related to ordering (e.g., ubereast, doordash).
         'reserve',          // Information related to reservations.
         'user_id',
+        'partner_id',       // Delivery partner for this store's delivery orders (set by admin).
+        'managed_by_admin', // Run by the admins (no owner needed, admins accept its orders, not claimable).
         'is_verified',
         'is_open',
         'orders_status',
@@ -91,6 +93,8 @@ class Business extends Model
         'order' => 'array',    // Casts 'order' JSON string to a PHP array.
         'reserve' => 'array',    // Casts 'reserve' JSON string to a PHP array.
         'orders_status' => OrdersActivation::class,
+        'managed_by_admin' => 'boolean',
+        'is_published' => 'boolean',
         'shipping_type' => ShippingType::class,
         'payout_account_name' => 'encrypted',
         'payout_bsb' => 'encrypted',
@@ -399,6 +403,16 @@ class Business extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The delivery partner that delivers this store's delivery orders, if any.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'partner_id');
     }
 
     public function productOptionGroups()

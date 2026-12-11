@@ -80,6 +80,17 @@
                         </li>
                     @endforeach
                 </ol>
+                @if (App\Support\OrderStatusFlow::needsCourier($order))
+                    <p class="mt-6 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900">
+                        <i class="fa-solid fa-truck-fast mr-1"></i>
+                        {{ $order->business->name ?? 'The store' }} accepted your order. We're choosing a delivery partner to bring it to you.
+                    </p>
+                @elseif ($order->delivery_status === DeliveryStatus::Assigned && $order->partner)
+                    <p class="mt-6 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900">
+                        <i class="fa-solid fa-truck-fast mr-1"></i>
+                        <strong>{{ $order->partner->name }}</strong> will pick up your order and deliver it.
+                    </p>
+                @endif
                 @if ($deadline = $order->acceptDeadline())
                     <p class="mt-6 rounded-xl bg-saffron/15 px-4 py-3 text-sm">
                         <i class="fa-regular fa-clock mr-1 text-amber-600"></i>

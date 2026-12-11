@@ -3,9 +3,11 @@
 namespace App\Listeners;
 
 use App\Events\OrderPlaced;
+use App\Filament\Resources\OrderResource;
 use App\Helpers\NotificationHelper;
 use App\Mail\Orders\NewOrderForStore;
 use App\Mail\Orders\OrderReceived;
+use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -27,6 +29,19 @@ class NotifyNewOrder
                 route('dashboard.orders.show', $order->id),
             );
             Mail::to($seller)->queue(new NewOrderForStore($order));
+        }
+
+        // Admin-managed stores (usually without an owner) are accepted in the admin panel.
+        if ($order->business?->managed_by_admin) {
+            foreach (User::admins()->reject(fn (User $admin) => $admin->id === $seller?->id) as $admin) {
+                NotificationHelper::send(
+                    $admin->id,
+                    'New order for '.$order->business->name,
+                    "Order #{$order->order_number} is waiting to be accepted (admin-managed store).",
+                    OrderResource::getUrl('view', ['record' => $order], panel: 'admin'),
+                );
+                Mail::to($admin)->queue(new NewOrderForStore($order, forAdmin: true));
+            }
         }
 
         if ($order->user) {

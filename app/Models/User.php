@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -76,6 +77,18 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             ->first());
     }
 
+    /**
+     * Everyone who can use the admin panel (superadmin and admin roles).
+     *
+     * @return Collection<int, self>
+     */
+    public static function admins(): Collection
+    {
+        return self::query()
+            ->whereHas('roles', fn ($query) => $query->whereIn('name', [RoleName::Superadmin->value, RoleName::Admin->value]))
+            ->get();
+    }
+
     public function isAdmin(): bool
     {
         return $this->roles()->whereIn('name', [RoleName::Superadmin->value, RoleName::Admin->value])->exists();
@@ -85,6 +98,17 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public function business(): HasOne
     {
         return $this->hasOne(Business::class);
+    }
+
+    /**
+     * Stores this delivery partner delivers for (businesses.partner_id).
+     * Not the stores the user owns: that is business() / businesses.user_id.
+     *
+     * @return HasMany<Business, $this>
+     */
+    public function deliveryStores(): HasMany
+    {
+        return $this->hasMany(Business::class, 'partner_id');
     }
 
     /** @return BelongsToMany<Role, $this> */
