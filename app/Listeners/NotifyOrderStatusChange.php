@@ -7,6 +7,7 @@ use App\Events\OrderStatusChanged;
 use App\Helpers\NotificationHelper;
 use App\Mail\Orders\DeliveryAssigned;
 use App\Mail\Orders\OrderStatusUpdated;
+use App\Mail\Orders\PickupAtYourStore;
 use App\Services\ChatService;
 use Illuminate\Support\Facades\Mail;
 
@@ -50,6 +51,40 @@ class NotifyOrderStatusChange
 
         if ($event->to === DeliveryStatus::Assigned && $order->partner) {
             Mail::to($order->partner)->queue(new DeliveryAssigned($order));
+        }
+
+        $this->notifyPickupHost($event);
+    }
+
+    /**
+     * A virtual store's pickup order is collected at another (physical) store:
+     * that store hears when it is coming, when it is called off, and the
+     * virtual store hears when it was handed over.
+     */
+    private function notifyPickupHost(OrderStatusChanged $event): void
+    {
+        $order = $event->order;
+
+        if ($order->delivery_option !== 'pickup' || $order->pickup_business_id === null) {
+            return;
+        }
+
+        $order->loadMissing('business', 'pickupBusiness.user');
+        $host = $order->pickupBusiness?->user;
+        $from = $order->business->name ?? 'a partner store';
+
+        if ($host && $event->to === DeliveryStatus::Confirmed) {
+            NotificationHelper::send($host->id, 'Pickup coming to your store', "Order #{$order->order_number} from {$from} will be collected at your store.", route('dashboard.pickups'));
+            Mail::to($host)->queue(new PickupAtYourStore($order));
+        }
+
+        if ($host && $event->to === DeliveryStatus::Canceled && $event->from === DeliveryStatus::Confirmed) {
+            NotificationHelper::send($host->id, 'Pickup cancelled', "Order #{$order->order_number} from {$from} was cancelled: don't hand it over.", route('dashboard.pickups'));
+        }
+
+        $owner = $order->business?->user_id;
+        if ($event->to === DeliveryStatus::Delivered && $owner && $owner !== $event->actorId) {
+            NotificationHelper::send($owner, 'Order collected', "Order #{$order->order_number} was collected at {$order->pickupBusiness?->name}.", route('dashboard.orders.show', $order->id));
         }
     }
 

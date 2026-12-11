@@ -28,6 +28,7 @@ use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\Partner\AuthController as PartnerAuthController;
 use App\Http\Controllers\Partner\OrderController as PartnerOrderController;
 use App\Http\Controllers\PayoutDashboardController;
+use App\Http\Controllers\PickupHandoverController;
 use App\Http\Controllers\ProductDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProsperityExpoRegistrationController;
@@ -212,6 +213,10 @@ Route::prefix('dashboard')->name('dashboard')->middleware(['auth', 'idle.logout:
     Route::patch('/orders/{order}/status', [OrderDashboardController::class, 'updateStatus'])->name('.orders.updateStatus');
     Route::patch('/orders/{order}/approve', [OrderDashboardController::class, 'approve'])->name('.orders.approve');
     Route::patch('/orders/{order}/reject', [OrderDashboardController::class, 'reject'])->name('.orders.reject');
+
+    // Virtual stores' orders collected at this store.
+    Route::get('/pickups', [PickupHandoverController::class, 'index'])->name('.pickups');
+    Route::patch('/pickups/{order}/collected', [PickupHandoverController::class, 'collected'])->name('.pickups.collected');
 
     Route::get('/payouts', [PayoutDashboardController::class, 'index'])->name('.payouts');
     Route::put('/payouts/details', [PayoutDashboardController::class, 'updateDetails'])->name('.payouts.details');

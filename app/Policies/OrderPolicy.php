@@ -19,6 +19,19 @@ class OrderPolicy
     }
 
     /**
+     * The physical store a virtual store's pickup order is collected from:
+     * it sees the order on its "Pickups here" page and hands it over.
+     */
+    public function handOver(User $user, Order $record): bool
+    {
+        $businessId = $user->business?->id;
+
+        return $businessId !== null
+            && $record->delivery_option === 'pickup'
+            && (int) $record->pickup_business_id === $businessId;
+    }
+
+    /**
      * The invoice carries the customer's details: only the buyer, the store and admins.
      */
     public function viewInvoice(User $user, Order $record): bool

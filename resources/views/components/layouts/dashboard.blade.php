@@ -13,6 +13,10 @@
         : [
             ['Overview', route('dashboard'), 'fa-chart-line', request()->routeIs('dashboard'), 0],
             ['Orders', route('dashboard.orders'), 'fa-receipt', request()->routeIs('dashboard.orders', 'dashboard.orders.show'), $panel['newOrders'] ?? 0],
+            // Only for stores that are a pickup location of a virtual store.
+            ...(($panel['hostsPickups'] ?? false) || ($panel['readyPickups'] ?? 0) > 0
+                ? [['Pickups here', route('dashboard.pickups'), 'fa-box-open', request()->routeIs('dashboard.pickups'), $panel['readyPickups'] ?? 0]]
+                : []),
             ['Menu', route('dashboard.product'), 'fa-utensils', request()->routeIs('dashboard.product*'), 0],
             ['Delivery & pickup', route('dashboard.orders.shipping'), 'fa-truck-fast', request()->routeIs('dashboard.orders.shipping'), 0],
             ['Payouts', route('dashboard.payouts'), 'fa-building-columns', request()->routeIs('dashboard.payouts'), 0],

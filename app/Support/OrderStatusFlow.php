@@ -11,6 +11,7 @@ use App\Models\Order;
  * Who may move an accepted order to which delivery status.
  *
  *   pickup:            seller   confirmed → delivered (collected)
+ *                      the store hosting a virtual store's pickup: the same step
  *   seller delivers:   seller   confirmed → on_delivery → delivered
  *   platform courier:  admin    confirmed → assigned (by assigning a partner)
  *                      partner  assigned → on_delivery → delivered
@@ -51,6 +52,22 @@ class OrderStatusFlow
             DeliveryStatus::OnDelivery => [DeliveryStatus::Delivered],
             default => [],
         };
+    }
+
+    /**
+     * What the physical store a virtual store's order is collected from may
+     * do: hand it over (confirmed → delivered).
+     *
+     * @return list<DeliveryStatus>
+     */
+    public static function forPickupHost(Order $order): array
+    {
+        return self::isAccepted($order)
+            && $order->delivery_option === 'pickup'
+            && $order->pickup_business_id !== null
+            && $order->delivery_status === DeliveryStatus::Confirmed
+                ? [DeliveryStatus::Delivered]
+                : [];
     }
 
     /**

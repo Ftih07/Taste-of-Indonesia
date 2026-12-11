@@ -40,6 +40,14 @@ class DashboardComposer
                     ->whereHas('payment', fn ($q) => $q->where('status', PaymentStatus::Pending->value))
                     ->count()
                 : 0,
+            // Virtual stores' orders waiting to be collected here ("Pickups here", only for host stores).
+            'hostsPickups' => $business !== null && $business->virtualBusinesses()->exists(),
+            'readyPickups' => $business
+                ? Order::where('pickup_business_id', $business->id)
+                    ->where('delivery_option', 'pickup')
+                    ->where('delivery_status', DeliveryStatus::Confirmed->value)
+                    ->count()
+                : 0,
             'activeDeliveries' => Order::where('partner_id', $user->id)
                 ->whereIn('delivery_status', [DeliveryStatus::Assigned->value, DeliveryStatus::OnDelivery->value])
                 ->count(),
