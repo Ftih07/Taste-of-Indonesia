@@ -66,7 +66,7 @@ class SitemapController extends Controller
         $url(route('legal.privacy'));
         $url(route('legal.refunds'));
 
-        Business::query()->select('slug', 'updated_at')->whereNotNull('slug')->orderBy('id')
+        Business::published()->select('slug', 'updated_at')->whereNotNull('slug')->orderBy('id')
             ->each(fn (Business $business) => $url(route('business.show', $business->slug), $business->updated_at));
 
         News::query()->select('slug', 'updated_at')->where('status', 'published')->whereNotNull('slug')->latest('date_published')

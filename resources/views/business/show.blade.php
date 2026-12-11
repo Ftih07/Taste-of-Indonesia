@@ -26,7 +26,17 @@
                 'aggregateRating' => $ratingCount > 0 ? ['@type' => 'AggregateRating', 'ratingValue' => round($ratingAverage, 1), 'reviewCount' => $ratingCount] : null,
             ]), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
         </script>
+        @unless ($business->is_published)
+            <meta name="robots" content="noindex">
+        @endunless
     </x-slot:head>
+
+    @unless ($business->is_published)
+        <div class="bg-saffron/20 px-4 py-3 text-center text-sm text-ink" role="status">
+            <i class="fa-solid fa-eye-slash mr-1"></i>
+            This store is hidden: only its owner and the admins can see this page, and it can't take orders.
+        </div>
+    @endunless
 
     @include('business.partials.hero')
 

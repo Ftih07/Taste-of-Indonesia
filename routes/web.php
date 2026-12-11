@@ -189,6 +189,7 @@ Route::prefix('dashboard')->name('dashboard')->middleware(['auth', 'idle.logout:
 
     Route::get('/business', [DashboardBusinessController::class, 'index'])->name('.business');
     Route::put('/business', [DashboardBusinessController::class, 'update'])->name('.business.update');
+    Route::patch('/business/visibility', [DashboardBusinessController::class, 'visibility'])->name('.business.visibility');
 
     Route::get('/product', [ProductDashboardController::class, 'index'])->name('.product');
     Route::get('/product/create', [ProductDashboardController::class, 'create'])->name('.product.create');

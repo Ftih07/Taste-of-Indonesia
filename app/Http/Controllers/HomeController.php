@@ -18,7 +18,7 @@ class HomeController extends Controller
     // Display the home page with filtered businesses
     public function home()
     {
-        $featured = Business::query()
+        $featured = Business::published()
             ->with('type', 'galleries')
             ->withAvg('testimonials', 'rating')
             ->withCount('testimonials')
@@ -34,9 +34,9 @@ class HomeController extends Controller
             'galleries' => Gallery::latest()->take(8)->get(),
             'faqs' => QnA::all(),
             'counts' => [
-                'places' => Business::count(),
+                'places' => Business::published()->count(),
                 'orderable' => Business::takingOnlineOrders()->count(),
-                'cities' => Business::whereNotNull('city')->where('city', '!=', '')->distinct()->count('city'),
+                'cities' => Business::published()->whereNotNull('city')->where('city', '!=', '')->distinct()->count('city'),
             ],
         ]);
     }
@@ -53,7 +53,7 @@ class HomeController extends Controller
             'radius' => 'nullable|integer|min:1|max:100',
         ]);
 
-        $businesses = Business::query()
+        $businesses = Business::published()
             ->with('type')
             ->withAvg('testimonials', 'rating')
             ->whereNotNull('latitude')
@@ -85,7 +85,7 @@ class HomeController extends Controller
     {
         $filled = fn (string $key) => $request->filled($key) && $request->query($key) !== 'all';
 
-        $businesses = Business::query()
+        $businesses = Business::published()
             ->with('type', 'galleries')
             ->withAvg('testimonials', 'rating')
             ->withCount('testimonials')
@@ -107,7 +107,7 @@ class HomeController extends Controller
             'businesses' => $businesses,
             'types' => Type::orderBy('title')->pluck('title'),
             'categories' => FoodCategory::orderBy('title')->pluck('title'),
-            'cities' => Business::whereNotNull('city')->where('city', '!=', '')->distinct()->orderBy('city')->pluck('city'),
+            'cities' => Business::published()->whereNotNull('city')->where('city', '!=', '')->distinct()->orderBy('city')->pluck('city'),
         ]);
     }
 }

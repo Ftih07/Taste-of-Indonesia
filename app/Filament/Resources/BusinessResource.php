@@ -140,6 +140,11 @@ class BusinessResource extends Resource
                                             ->required()
                                             ->native(false),
 
+                                        Forms\Components\Toggle::make('is_published')
+                                            ->label('Listed on the site')
+                                            ->default(true)
+                                            ->helperText('Off hides the store from the directory, map, search and sitemap; its page opens only for the owner and admins, and it takes no orders. Sellers can switch this themselves.'),
+
                                         Forms\Components\Toggle::make('is_virtual')
                                             ->label('Virtual Store')
                                             ->helperText('Enable if this business is only for online/delivery with flat shipping fee')
@@ -696,6 +701,16 @@ class BusinessResource extends Resource
                         default => 'success',
                     }),
 
+                Tables\Columns\IconColumn::make('is_published')
+                    ->label('Listed')
+                    ->boolean()
+                    ->toggleable(),
+
+                Tables\Columns\TextColumn::make('partner.name')
+                    ->label('Delivery partner')
+                    ->placeholder('Self-delivery')
+                    ->toggleable(),
+
                 Tables\Columns\TextColumn::make('owner.name')
                     ->label('Pemilik')
                     ->default('-')
@@ -936,6 +951,10 @@ class BusinessResource extends Resource
             })
             ->filters([
                 Tables\Filters\TrashedFilter::make(),
+                Tables\Filters\TernaryFilter::make('is_published')
+                    ->label('Listed on the site'),
+                Tables\Filters\TernaryFilter::make('managed_by_admin')
+                    ->label('Managed by admin'),
                 SelectFilter::make('orders_status')
                     ->label('Orders Status')
                     ->options([

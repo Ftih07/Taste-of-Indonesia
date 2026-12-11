@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateBusinessRequest;
 use App\Models\FoodCategory;
 use App\Models\Type;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class DashboardBusinessController extends Controller
@@ -52,6 +53,20 @@ class DashboardBusinessController extends Controller
 
             return ['day' => $day, 'open' => $unreadable || $hours === [], 'from' => '', 'to' => '', 'saved' => $unreadable ? $saved : ''];
         }, ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
+    }
+
+    /**
+     * List the store on the public site or hide it (it keeps its data; hidden stores take no orders).
+     */
+    public function visibility(Request $request)
+    {
+        $business = $request->user()->business;
+        abort_if($business === null, 404);
+
+        $published = $request->validate(['is_published' => 'required|boolean'])['is_published'];
+        $business->update(['is_published' => (bool) $published]);
+
+        return back()->with('success', $published ? 'Your store is listed again.' : 'Your store is hidden from the public.');
     }
 
     public function update(UpdateBusinessRequest $request)

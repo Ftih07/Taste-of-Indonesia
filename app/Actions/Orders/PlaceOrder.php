@@ -144,6 +144,12 @@ class PlaceOrder
     {
         $business = $cart->business;
 
+        if (! $business->takes_online_orders) {
+            throw ValidationException::withMessages([
+                'business' => "{$business->name} is not taking online orders right now.",
+            ]);
+        }
+
         if (! $business->is_open) {
             throw ValidationException::withMessages([
                 'business' => "The business {$business->name} is currently closed and cannot accept orders.",

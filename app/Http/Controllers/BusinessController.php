@@ -22,6 +22,10 @@ class BusinessController extends Controller
             'products' => fn ($query) => $query->with('optionGroups.options', 'categories')->orderByDesc('is_sell')->orderBy('name'),
         ])->where('slug', $slug)->firstOrFail();
 
+        // Hidden stores are only shown to their owner and the admins (with a notice).
+        $viewer = $request->user();
+        abort_unless($business->is_published || ($viewer && ($viewer->id === $business->user_id || $viewer->isAdmin())), 404);
+
         $menu = $business->products->map(fn (Product $product) => [
             'id' => $product->id,
             'name' => $product->name,
@@ -53,7 +57,7 @@ class BusinessController extends Controller
             ->groupBy('rating')
             ->pluck('total', 'rating');
 
-        $otherBusinesses = Business::with('type', 'galleries')
+        $otherBusinesses = Business::published()->with('type', 'galleries')
             ->where('id', '!=', $business->id)
             ->where('type_id', $business->type_id)
             ->orderByRaw("CASE WHEN orders_status = 'approved' THEN 0 ELSE 1 END")

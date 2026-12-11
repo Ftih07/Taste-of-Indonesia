@@ -81,6 +81,13 @@ class CartController extends Controller
             ], 400);
         }
 
+        if (! $product->business?->takes_online_orders) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This store is not taking online orders right now.',
+            ], 400);
+        }
+
         $cart = Cart::firstOrCreate([
             'user_id' => Auth::id(),
             'business_id' => $product->business_id,

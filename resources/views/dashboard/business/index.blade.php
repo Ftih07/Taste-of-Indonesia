@@ -46,6 +46,30 @@
                 </div>
             @endif
 
+            {{-- Visibility: listed on the public site or hidden (data kept, no orders). --}}
+            <section @class(['card flex flex-wrap items-center justify-between gap-4 p-6', 'ring-2 ring-saffron' => ! $business->is_published])>
+                <div class="min-w-0">
+                    <h2 class="flex items-center gap-2 text-xl font-bold">
+                        <i @class(['fa-solid', 'fa-eye text-brand-500' => $business->is_published, 'fa-eye-slash text-ink-muted' => ! $business->is_published])></i>
+                        {{ $business->is_published ? 'Your store is listed' : 'Your store is hidden' }}
+                    </h2>
+                    <p class="mt-1 text-sm text-ink-muted">
+                        {{ $business->is_published
+                            ? 'Customers can find it in the directory, on the map and through search, and order online.'
+                            : 'Only you and our team can open your store page. It is not in the directory or on the map, and it can\'t take orders.' }}
+                    </p>
+                </div>
+                <form method="POST" action="{{ route('dashboard.business.visibility') }}">
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="is_published" value="{{ $business->is_published ? 0 : 1 }}">
+                    <button type="submit" @class(['btn-secondary' => $business->is_published, 'btn-primary' => ! $business->is_published])>
+                        <i @class(['fa-solid', 'fa-eye-slash' => $business->is_published, 'fa-eye' => ! $business->is_published])></i>
+                        {{ $business->is_published ? 'Hide my store' : 'List my store' }}
+                    </button>
+                </form>
+            </section>
+
             <form id="profile" method="POST" action="{{ route('dashboard.business.update') }}" enctype="multipart/form-data" class="space-y-6"
                   x-data="businessProfile({
                       contacts: @js($withUid(old('contact', $business->contact ?: []))),

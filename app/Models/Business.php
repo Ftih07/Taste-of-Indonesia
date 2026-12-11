@@ -64,6 +64,7 @@ class Business extends Model
         'partner_id',       // Delivery partner for this store's delivery orders (set by admin).
         'managed_by_admin', // Run by the admins (no owner needed, admins accept its orders, not claimable).
         'is_verified',
+        'is_published',     // Listed on the public site (hidden stores can't be ordered from).
         'is_open',
         'orders_status',
         'shipping_type',
@@ -141,8 +142,19 @@ class Business extends Model
      */
     public function getTakesOnlineOrdersAttribute(): bool
     {
-        return $this->orders_status === OrdersActivation::Approved
+        return $this->is_published !== false
+            && $this->orders_status === OrdersActivation::Approved
             && ($this->supports_delivery || $this->supports_pickup);
+    }
+
+    /**
+     * Businesses listed on the public site.
+     *
+     * @param  Builder<Business>  $query
+     */
+    public function scopePublished(Builder $query): void
+    {
+        $query->where('businesses.is_published', true);
     }
 
     /**
@@ -150,7 +162,8 @@ class Business extends Model
      */
     public function scopeTakingOnlineOrders(Builder $query): void
     {
-        $query->where('orders_status', OrdersActivation::Approved->value)
+        $query->where('is_published', true)
+            ->where('orders_status', OrdersActivation::Approved->value)
             ->where(fn ($q) => $q->where('supports_delivery', true)->orWhere('supports_pickup', true));
     }
 
